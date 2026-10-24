@@ -1,0 +1,48 @@
+import { Review, ReviewStatus, UserRole } from "@/types/domain";
+
+export const mockReviews: Review[] = [
+  {
+    id: "rev-1",
+    businessId: "biz-1",
+    reviewerId: "inv-1",
+    reviewerName: "Sarah Ahmed",
+    reviewerRole: "investor" as UserRole,
+    rating: 5,
+    text: "Excellent team with a clear vision. Their technology has real potential to transform agriculture in Pakistan. Professional and responsive throughout the process.",
+    status: "published" as ReviewStatus,
+    createdAt: new Date("2024-09-20"),
+  },
+  {
+    id: "rev-2",
+    businessId: "biz-1",
+    reviewerId: "inv-3",
+    reviewerName: "Fatima Malik",
+    reviewerRole: "investor" as UserRole,
+    rating: 4,
+    text: "Strong technical foundation and good market fit. Would have liked to see more detailed financial projections in the initial pitch.",
+    status: "published" as ReviewStatus,
+    createdAt: new Date("2024-09-25"),
+  },
+  {
+    id: "rev-3",
+    businessId: "biz-3",
+    reviewerId: "inv-2",
+    reviewerName: "Ahmed Khan",
+    reviewerRole: "investor" as UserRole,
+    rating: 5,
+    text: "Outstanding operational efficiency and clear growth strategy. One of the best logistics startups I've evaluated in the region.",
+    status: "published" as ReviewStatus,
+    createdAt: new Date("2024-10-01"),
+  },
+  {
+    id: "rev-4",
+    businessId: "biz-2",
+    reviewerId: "inv-1",
+    reviewerName: "Sarah Ahmed",
+    reviewerRole: "investor" as UserRole,
+    rating: 3,
+    text: "Good concept but still early stage. Need to see more traction before making an investment decision.",
+    status: "pending" as ReviewStatus,
+    createdAt: new Date("2024-10-12"),
+  },
+];
