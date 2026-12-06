@@ -1,0 +1,51 @@
+"""API-21 analytics and API-22 fundability report."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Response
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.analytics import report, service
+from app.core.errors import AppError
+from app.database.models import BusinessProfile, FinancialRecord, User
+from app.database.session import get_db
+from app.security.deps import get_current_user, require_role
+
+router = APIRouter(prefix="/api", tags=["analytics"])
+
+
+def visible_business(db: Session, business_id: int, user: User) -> BusinessProfile:
+    b = db.get(BusinessProfile, business_id)
+    if b is None:
+        raise AppError(404, "not_found", "Business not found")
+    if user.role == "business" and b.user_id != user.id:
+        raise AppError(403, "forbidden", "You can only view analytics for your own business")
+    return b
+
+
+@router.get("/businesses/me/fundability-report", summary="Fundability Diagnostic Report PDF (API-22)",
+            response_class=Response, responses={200: {"content": {"application/pdf": {}}}})
+def fundability_report(user: User = Depends(require_role("business")), db: Session = Depends(get_db)):
+    b = db.scalar(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
+    if b is None:
+        raise AppError(409, "incomplete_profile", "Create your business profile first", {"missing": ["profile"]})
+    recs = db.scalars(select(FinancialRecord).where(FinancialRecord.business_id == b.id).order_by(FinancialRecord.year)).all()
+    missing = report.missing_fields(b, recs)
+    if missing:
+        raise AppError(409, "incomplete_profile", "Profile is incomplete", {"missing": missing})
+    pdf = report.build_pdf(b, recs, service.business_analytics(db, b.id))
+    return Response(pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="fundability-report-{b.id}.pdf"', "Cache-Control": "no-store"})
+
+
+@router.get("/businesses/{business_id}/analytics", summary="Prediction, risk, ROI, health, runway (API-21)")
+def analytics(business_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    b = visible_business(db, business_id, user)
+    return service.business_analytics(db, b.id)
+
+
+@router.get("/analytics/model", summary="Model card / metrics for the funding-success model")
+def model_info(user: User = Depends(get_current_user)):
+    from app.analytics import predictor
+    _, meta = predictor.load()
+    return meta

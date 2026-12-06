@@ -1,0 +1,11 @@
+flowchart TD
+  S([Register as investor]) --> P[Display name, sectors, stages, ticket min/max, visibility]
+  P --> V{ticket_min <= ticket_max and sectors non-empty?}
+  V -- no --> P
+  V -- yes --> SV[PUT /api/investors/me]
+  SV --> RC[compute_recommendations]
+  RC --> FEED[Discovery feed with match %, tier, Trust Score]
+  FEED --> ACT{Action}
+  ACT --> CHAT[Open chat with matched business]
+  ACT --> REV[Rate / review]
+  ACT --> SRCH[Search and filter]

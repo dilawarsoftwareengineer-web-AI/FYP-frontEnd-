@@ -1,27 +1,20 @@
 import { cn } from "@/lib/utils";
 
-interface BadgeProps {
-  children: React.ReactNode;
-  variant?: "default" | "success" | "warning" | "error" | "info" | "emerald";
-  className?: string;
-}
+export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export function Badge({ children, variant = "default", className }: BadgeProps) {
+export function Badge({ tone = "neutral", children, className }: { tone?: BadgeTone; children: React.ReactNode; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium",
+        "inline-flex items-center rounded px-2 py-0.5 text-xs font-medium",
         {
-          "bg-surface border border-border text-primary-text": variant === "default",
-          "bg-success/10 text-success border border-success/20": variant === "success",
-          "bg-warning/10 text-warning border border-warning/20": variant === "warning",
-          "bg-error/10 text-error border border-error/20": variant === "error",
-          "bg-information/10 text-information border border-information/20":
-            variant === "info",
-          "bg-primary-emerald/10 text-primary-emerald border border-primary-emerald/20":
-            variant === "emerald",
+          "bg-page text-muted border border-border": tone === "neutral",
+          "bg-success/10 text-success": tone === "success",
+          "bg-warning/10 text-warning": tone === "warning",
+          "bg-danger/10 text-danger": tone === "danger",
+          "bg-primary/10 text-primary": tone === "info",
         },
-        className
+        className,
       )}
     >
       {children}

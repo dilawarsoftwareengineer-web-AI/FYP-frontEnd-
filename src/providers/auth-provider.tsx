@@ -1,102 +1,100 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { UserRole } from "@/types/domain";
-import { AuthService } from "@/features/auth/services/auth.service";
-import { toast } from "sonner";
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ApiError, onUnauthorized } from "@/lib/api/client";
+import { authApi } from "@/lib/api/endpoints";
+import type { CurrentUser, Role } from "@/lib/api/types";
 
-interface AuthContextType {
-  user: { id: string; email: string; role: UserRole; name: string } | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  loginAsRole: (role: UserRole) => void;
-  logout: () => void;
-  isAuthenticated: boolean;
+export type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
+
+interface AuthContextValue {
+  user: CurrentUser | null;
+  status: AuthStatus;
+  error: unknown;
+  login: (email: string, password: string) => Promise<CurrentUser>;
+  logout: () => Promise<void>;
+  refresh: () => Promise<unknown>;
+  hasRole: (...roles: Role[]) => boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export const ME_KEY = ["auth", "me"] as const;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthContextType["user"]>(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
-    // Restore session from storage on mount
-    const storedUser = AuthService.getCurrentUser();
-    if (storedUser) {
-      setUser({
-        ...storedUser,
-        role: storedUser.role as UserRole,
-      });
-      setIsAuthenticated(true);
-    }
-  }, []);
-
-  const login = async (email: string, password: string): Promise<boolean> => {
-    const success = await AuthService.login(email, password);
-    if (success) {
-      const userData = AuthService.getCurrentUser();
-      if (userData) {
-        setUser({
-          ...userData,
-          role: userData.role as UserRole,
-        });
-        setIsAuthenticated(true);
-        toast.success("Welcome back!");
+  const qc = useQueryClient();
+  const me = useQuery({
+    queryKey: ME_KEY,
+    queryFn: async () => {
+      try {
+        return await authApi.me();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
       }
-    } else {
-      toast.error("Invalid credentials. Please try again.");
-    }
-    return success;
-  };
+    },
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
 
-  const loginAsRole = (role: UserRole) => {
-    console.log("loginAsRole called with:", role);
-    const account = accounts[role];
-    console.log("Account found:", account);
-    
-    const userData = {
-      id: account.userId,
-      email: account.email,
-      role: role as UserRole,
-      name:
-        role === "business"
-          ? "TechStartup Pakistan"
-          : role === "investor"
-          ? "Sarah Ahmed"
-          : "Platform Admin",
-    };
-    
-    console.log("Setting user data:", userData);
-    
-    // Set user state immediately
-    setUser(userData);
-    setIsAuthenticated(true);
-    
-    // Also save to storage
-    mockStorage.setCurrentUser(userData);
-    
-    console.log("Auth state updated - isAuthenticated: true");
-    toast.success(`Welcome, ${role === "business" ? "Business" : role === "investor" ? "Investor" : "Admin"}!`);
-  };
-
-  const logout = () => {
-    AuthService.logout();
-    setUser(null);
-    setIsAuthenticated(false);
-    toast.success("Logged out successfully");
-  };
-
-  return (
-    <AuthContext.Provider value={{ user, login, loginAsRole, logout, isAuthenticated }}>
-      {children}
-    </AuthContext.Provider>
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        qc.setQueryData(ME_KEY, null);
+      }),
+    [qc],
   );
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      await authApi.login(email, password);
+      const user = await authApi.me();
+      qc.setQueryData(ME_KEY, user);
+      return user;
+    },
+    [qc],
+  );
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } finally {
+      qc.clear();
+      qc.setQueryData(ME_KEY, null);
+    }
+  }, [qc]);
+
+  const user = me.data ?? null;
+  const status: AuthStatus = me.isPending
+    ? "loading"
+    : me.isError
+      ? "error"
+      : user
+        ? "authenticated"
+        : "anonymous";
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      status,
+      error: me.error,
+      login,
+      logout,
+      refresh: () => me.refetch(),
+      hasRole: (...roles) => !!user && roles.includes(user.role),
+    }),
+    [user, status, me, login, logout],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  return ctx;
+}
+
+export function homeForRole(role: Role): string {
+  return role === "admin" ? "/dashboard/admin" : "/dashboard";
 }

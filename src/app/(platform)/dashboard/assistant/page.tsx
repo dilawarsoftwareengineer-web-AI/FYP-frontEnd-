@@ -1,161 +1,83 @@
 "use client";
 
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { assistantApi } from "@/lib/api/endpoints";
+import { ApiError, errorMessage } from "@/lib/api/client";
+import { containsPrivateData } from "@/lib/privacy";
+import { PageHeader } from "@/components/shared/misc";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Bot, Send, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { Textarea } from "@/components/ui/textarea";
+
+interface Turn {
+  q: string;
+  a?: string;
+  disclaimer?: string;
+  error?: string;
+}
 
 export default function AssistantPage() {
-  const [messages, setMessages] = useState([
-    {
-      role: "assistant",
-      content: "Hello! I'm your AI assistant. How can I help you today?",
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [question, setQuestion] = useState("");
+  const [warning, setWarning] = useState<string | null>(null);
+  const ask = useMutation({
+    mutationFn: (q: string) => assistantApi.ask(q),
+    onSuccess: (res, q) => setTurns((t) => t.map((x) => (x.q === q && !x.a && !x.error ? { ...x, a: res.answer, disclaimer: res.disclaimer } : x))),
+    onError: (e, q) => {
+      const msg = e instanceof ApiError && (e.status === 503 || e.status === 504) ? "The assistant is unavailable right now. The rest of the platform keeps working. Please try again." : errorMessage(e);
+      setTurns((t) => t.map((x) => (x.q === q && !x.a && !x.error ? { ...x, error: msg } : x)));
     },
-  ]);
-  const [input, setInput] = useState("");
-
-  const suggestedQuestions = [
-    "How can I improve my funding readiness?",
-    "Explain my Trust Score",
-    "What does my runway mean?",
-    "How do I attract more investors?",
-  ];
-
-  const predefinedResponses: Record<string, string> = {
-    "funding readiness":
-      "To improve your funding readiness, focus on: 1) Completing your profile with accurate financial data, 2) Getting all documents verified, 3) Maintaining consistent growth, 4) Building a strong team profile. Your current readiness score is 78%.",
-    "trust score":
-      "Your Trust Score of 85 is based on: Document completeness (90%), Profile consistency (85%), and Financial data quality (80%). Higher scores indicate greater credibility to investors.",
-    "runway":
-      "Your current runway is 8 months, meaning you have enough cash to operate for 8 months at your current burn rate. Aim for at least 12-18 months of runway when seeking funding.",
-    "investors":
-      "To attract more investors: 1) Update your business profile regularly, 2) Respond promptly to messages, 3) Share milestones and achievements, 4) Network through industry events. Your Tier 1 status already signals strong credibility.",
+  });
+  const submit = (q: string) => {
+    if (containsPrivateData(q)) {
+      setWarning("Your question appears to contain a CNIC number. Remove it before sending; CNIC numbers are never sent to the assistant.");
+      return;
+    }
+    setWarning(null);
+    setTurns((t) => [...t, { q }]);
+    setQuestion("");
+    ask.mutate(q);
   };
-
-  const handleSendMessage = () => {
-    if (!input.trim()) return;
-
-    const userMessage = { role: "user", content: input };
-    setMessages([...messages, userMessage]);
-    setInput("");
-
-    // Simulate AI response
-    setTimeout(() => {
-      let response = "I'd be happy to help with that. Could you provide more specific details?";
-
-      const lowerInput = input.toLowerCase();
-      for (const [key, value] of Object.entries(predefinedResponses)) {
-        if (lowerInput.includes(key)) {
-          response = value;
-          break;
-        }
-      }
-
-      setMessages((prev) => [...prev, { role: "assistant", content: response }]);
-    }, 1000);
-  };
-
-  const handleSuggestedQuestion = (question: string) => {
-    setInput(question);
-  };
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-primary-text mb-2">
-          AI Assistant
-        </h1>
-        <p className="text-secondary-text">
-          Get help with your business and investment questions
-        </p>
-      </div>
-
-      <Card>
-        <CardContent className="p-6">
-          <div className="space-y-4 max-h-[500px] overflow-y-auto mb-4">
-            {messages.map((msg, index) => (
-              <div
-                key={index}
-                className={`flex ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                <div
-                  className={`flex items-start gap-3 max-w-[80%] ${
-                    msg.role === "user" ? "flex-row-reverse" : ""
-                  }`}
-                >
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                      msg.role === "user"
-                        ? "bg-primary-emerald text-white"
-                        : "bg-light-emerald text-primary-emerald"
-                    }`}
-                  >
-                    {msg.role === "user" ? (
-                      <span className="text-sm font-semibold">U</span>
-                    ) : (
-                      <Bot className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div
-                    className={`rounded-lg p-3 ${
-                      msg.role === "user"
-                        ? "bg-primary-emerald text-white"
-                        : "bg-primary-background text-primary-text"
-                    }`}
-                  >
-                    <p className="text-sm">{msg.content}</p>
-                  </div>
+    <>
+      <PageHeader title="AI Assistant" description="Ask about investment concepts or how to use the platform." />
+      <p role="note" className="mb-4 rounded-md border border-border bg-surface px-4 py-3 text-sm text-muted">
+        Answers are informational and are not financial advice. CNIC numbers, uploaded documents and other users&apos; private data are never sent to the assistant provider.
+      </p>
+      <div className="space-y-4" aria-live="polite">
+        {turns.map((t, i) => (
+          <Card key={i}>
+            <CardContent className="space-y-2">
+              <p className="text-sm font-medium">{t.q}</p>
+              {t.a ? (
+                <>
+                  <p className="whitespace-pre-wrap text-sm">{t.a}</p>
+                  {t.disclaimer && <p className="text-xs text-muted">{t.disclaimer}</p>}
+                </>
+              ) : t.error ? (
+                <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-danger">
+                  {t.error}
+                  <Button variant="secondary" size="sm" onClick={() => { setTurns((all) => all.filter((_, j) => j !== i)); submit(t.q); }}>Retry</Button>
                 </div>
-              </div>
-            ))}
-          </div>
-
-          {messages.length === 1 && (
-            <div className="mb-4">
-              <p className="text-sm text-secondary-text mb-2">Suggested questions:</p>
-              <div className="flex flex-wrap gap-2">
-                {suggestedQuestions.map((question) => (
-                  <Button
-                    key={question}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleSuggestedQuestion(question)}
-                    className="text-xs"
-                  >
-                    <Sparkles className="w-3 h-3 mr-1" />
-                    {question}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex gap-2">
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask a question..."
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
-            />
-            <Button onClick={handleSendMessage}>
-              <Send className="w-4 h-4" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="text-sm text-secondary-text text-center py-4">
-        * AI responses are powered by advanced machine learning models.
+              ) : (
+                <p className="text-sm text-muted" role="status">Waiting for answer...</p>
+              )}
+            </CardContent>
+          </Card>
+        ))}
       </div>
-    </div>
+      <form
+        className="mt-6 space-y-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = question.trim();
+          if (q.length >= 3) submit(q);
+        }}
+      >
+        <Textarea label="Your question" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={1000} error={warning ?? undefined} />
+        <Button type="submit" loading={ask.isPending} disabled={question.trim().length < 3}>Ask</Button>
+      </form>
+    </>
   );
 }

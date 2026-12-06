@@ -1,0 +1,19 @@
+flowchart TD
+  U[POST /api/documents multipart] --> C{Type PDF/JPG/PNG and <= 10 MB?}
+  C -- no --> E[400/413/415]
+  C -- yes --> ST[Store encrypted file; status=uploaded]
+  ST --> PV[process_verification]
+  PV --> AV{OCR engine available?}
+  AV -- no --> NA[status=ocr_unavailable; badge Pending; no score fabricated]
+  AV -- yes --> PRE[Preprocess: grayscale, denoise, threshold]
+  PRE --> T1[Tesseract]
+  T1 --> CF{confidence >= 0.6?}
+  CF -- no --> T2[EasyOCR fallback]
+  CF -- yes --> X
+  T2 --> X{Text empty?}
+  X -- yes --> UR[Mark Unreadable]
+  X -- no --> EX[Extract name, owner, CNIC, reg. no.]
+  EX --> SIM[Levenshtein similarity vs profile]
+  EX --> RUL[Rule checks: CNIC and number patterns]
+  SIM & RUL --> TS[[Trust Score calculation]]
+  UR --> TS

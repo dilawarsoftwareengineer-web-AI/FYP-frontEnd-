@@ -1,304 +1,125 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/providers/auth-provider";
-import { InvestorService } from "@/features/investor-profile/services/investor.service";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { BusinessStage } from "@/types/domain";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { investorApi } from "@/lib/api/endpoints";
+import { ApiError, errorMessage } from "@/lib/api/client";
+import type { InvestorProfile, InvestorProfileInput } from "@/lib/api/types";
+import { SECTORS, STAGES, validateInvestor } from "@/lib/validation";
+import { PageHeader } from "@/components/shared/misc";
+import { QueryState } from "@/components/shared/states";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { cn, humanize } from "@/lib/utils";
+
+function MultiCheck({ legend, options, value, onChange, error }: { legend: string; options: string[]; value: string[]; onChange: (v: string[]) => void; error?: string }) {
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((o) => {
+          const on = value.includes(o);
+          return (
+            <label key={o} className={cn("cursor-pointer rounded-md border px-3 py-1.5 text-sm", on ? "border-primary bg-primary/5 text-primary" : "border-border")}>
+              <input type="checkbox" className="sr-only" checked={on} onChange={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])} />
+              {humanize(o)}
+            </label>
+          );
+        })}
+      </div>
+      {error && <p role="alert" className="mt-1 text-sm text-danger">{error}</p>}
+    </fieldset>
+  );
+}
+
+function Form({ initial }: { initial: InvestorProfile | null }) {
+  const qc = useQueryClient();
+  const [f, setF] = useState<InvestorProfileInput>({
+    display_name: initial?.display_name ?? "",
+    sectors: initial?.sectors ?? [],
+    stages: initial?.stages ?? [],
+    ticket_min: initial?.ticket_min ?? null,
+    ticket_max: initial?.ticket_max ?? null,
+    visibility: initial?.visibility ?? "verified_businesses",
+    organization: initial?.organization ?? "",
+    interest_text: initial?.interest_text ?? "",
+    bio: initial?.bio ?? "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = useMutation({
+    mutationFn: (x: InvestorProfileInput) => investorApi.saveMe(x),
+    onSuccess: (d) => {
+      qc.setQueryData(["investor", "me"], d);
+      qc.invalidateQueries({ queryKey: ["recommendations"] });
+      toast.success("Preferences saved. Recommendations will refresh.");
+    },
+    onError: (e) => {
+      if (e instanceof ApiError && e.kind === "validation") setErrors(e.fieldErrors());
+      toast.error(errorMessage(e));
+    },
+  });
+  const num = (s: string) => (s === "" ? null : Number(s));
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const errs = validateInvestor(f);
+        setErrors(errs);
+        if (!Object.keys(errs).length) save.mutate(f);
+      }}
+    >
+      <Card>
+        <CardHeader title="Investment preferences" description="Used by the recommendation engine. Changes take effect on the next refresh." />
+        <CardContent className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Display name" required value={f.display_name} onChange={(e) => setF({ ...f, display_name: e.target.value })} error={errors.display_name} />
+            <Select
+              label="Profile visibility"
+              options={[
+                { value: "verified_businesses", label: "Visible to verified businesses" },
+                { value: "hidden", label: "Hidden" },
+              ]}
+              value={f.visibility}
+              onChange={(e) => setF({ ...f, visibility: e.target.value })}
+            />
+            <Input label="Minimum ticket (PKR)" type="number" required value={f.ticket_min ?? ""} onChange={(e) => setF({ ...f, ticket_min: num(e.target.value) })} error={errors.ticket_min} />
+            <Input label="Maximum ticket (PKR)" type="number" required value={f.ticket_max ?? ""} onChange={(e) => setF({ ...f, ticket_max: num(e.target.value) })} error={errors.ticket_max} />
+          </div>
+          <MultiCheck legend="Sectors" options={SECTORS} value={f.sectors} onChange={(v) => setF({ ...f, sectors: v })} error={errors.sectors} />
+          <MultiCheck legend="Stages" options={STAGES} value={f.stages} onChange={(v) => setF({ ...f, stages: v })} error={errors.stages} />
+          <Input label="Organisation" value={f.organization ?? ""} onChange={(e) => setF({ ...f, organization: e.target.value })} />
+          <Textarea label="Interests (used for matching)" value={f.interest_text ?? ""} onChange={(e) => setF({ ...f, interest_text: e.target.value })} placeholder="Keywords describing the businesses you want to see, e.g. B2B logistics software." />
+          <Textarea label="Bio" value={f.bio ?? ""} onChange={(e) => setF({ ...f, bio: e.target.value })} placeholder="What you look for in a business." />
+        </CardContent>
+        <CardFooter className="flex justify-end">
+          <Button type="submit" loading={save.isPending}>Save changes</Button>
+        </CardFooter>
+      </Card>
+    </form>
+  );
+}
 
 export default function InvestorProfilePage() {
-  const { user, isAuthenticated } = useAuth();
-  const router = useRouter();
-  const [investor, setInvestor] = useState<any>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    type: "",
-    biography: "",
-    minInvestment: "",
-    maxInvestment: "",
-    preferredGeography: "",
-  });
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-
-    if (user?.role === "investor") {
-      const investorData = InvestorService.getInvestorByUserId(user.id);
-      if (investorData) {
-        setInvestor(investorData);
-        setFormData({
-          name: investorData.name,
-          type: investorData.type,
-          biography: investorData.biography,
-          minInvestment: investorData.minInvestment.toString(),
-          maxInvestment: investorData.maxInvestment.toString(),
-          preferredGeography: investorData.preferredGeography.join(", "),
-        });
+  const q = useQuery({
+    queryKey: ["investor", "me"],
+    queryFn: async () => {
+      try {
+        return await investorApi.me();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
       }
-    }
-  }, [isAuthenticated, user, router]);
-
-  const handleSave = () => {
-    if (!investor) return;
-
-    InvestorService.updateInvestorProfile(investor.id, {
-      name: formData.name,
-      type: formData.type,
-      biography: formData.biography,
-      minInvestment: parseInt(formData.minInvestment),
-      maxInvestment: parseInt(formData.maxInvestment),
-      preferredGeography: formData.preferredGeography
-        .split(",")
-        .map((g) => g.trim()),
-    });
-
-    setInvestor({
-      ...investor,
-      ...formData,
-      minInvestment: parseInt(formData.minInvestment),
-      maxInvestment: parseInt(formData.maxInvestment),
-      preferredGeography: formData.preferredGeography
-        .split(",")
-        .map((g) => g.trim()),
-    });
-
-    setIsEditing(false);
-    toast.success("Profile updated successfully");
-  };
-
-  if (!investor) {
-    return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-primary-text mb-2">
-          No investor profile found
-        </h2>
-      </div>
-    );
-  }
-
-  const typeOptions = [
-    { value: "Angel Investor", label: "Angel Investor" },
-    { value: "Venture Capital", label: "Venture Capital" },
-    { value: "Private Equity", label: "Private Equity" },
-    { value: "Corporate Investor", label: "Corporate Investor" },
-  ];
-
+    },
+  });
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-primary-text mb-2">
-            Investor Profile
-          </h1>
-          <p className="text-secondary-text">
-            Manage your investment preferences and portfolio
-          </p>
-        </div>
-        {!isEditing && (
-          <Button onClick={() => setIsEditing(true)}>Edit Profile</Button>
-        )}
-      </div>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg bg-light-emerald flex items-center justify-center text-primary-emerald font-bold text-xl">
-                {investor.name.slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold text-primary-text">
-                  {investor.name}
-                </h2>
-                <p className="text-sm text-secondary-text">{investor.type}</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-secondary-text">Profile Complete</p>
-              <p className="text-lg font-semibold text-primary-text">
-                {investor.profileCompleteness}%
-              </p>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {isEditing ? (
-            <div className="space-y-4">
-              <Input
-                label="Name"
-                value={formData.name}
-                onChange={(e) =>
-                  setFormData({ ...formData, name: e.target.value })
-                }
-              />
-              <Select
-                label="Investor Type"
-                options={typeOptions}
-                value={formData.type}
-                onChange={(value) => setFormData({ ...formData, type: value })}
-              />
-              <Textarea
-                label="Biography"
-                value={formData.biography}
-                onChange={(e) =>
-                  setFormData({ ...formData, biography: e.target.value })
-                }
-                rows={4}
-              />
-              <div className="grid grid-cols-2 gap-4">
-                <Input
-                  label="Minimum Investment (PKR)"
-                  type="number"
-                  value={formData.minInvestment}
-                  onChange={(e) =>
-                    setFormData({ ...formData, minInvestment: e.target.value })
-                  }
-                />
-                <Input
-                  label="Maximum Investment (PKR)"
-                  type="number"
-                  value={formData.maxInvestment}
-                  onChange={(e) =>
-                    setFormData({ ...formData, maxInvestment: e.target.value })
-                  }
-                />
-              </div>
-              <Input
-                label="Preferred Geography (comma-separated)"
-                value={formData.preferredGeography}
-                onChange={(e) =>
-                  setFormData({ ...formData, preferredGeography: e.target.value })
-                }
-                placeholder="e.g., Lahore, Islamabad, Karachi"
-              />
-              <div className="flex gap-3">
-                <Button onClick={handleSave}>Save Changes</Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setIsEditing(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-secondary-text mb-1">Biography</p>
-                <p className="text-primary-text">{investor.biography}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-secondary-text mb-1">
-                    Investment Range
-                  </p>
-                  <p className="text-lg font-semibold text-primary-text">
-                    {investor.minInvestment.toLocaleString()} -{" "}
-                    {investor.maxInvestment.toLocaleString()} PKR
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-secondary-text mb-1">
-                    Preferred Geography
-                  </p>
-                  <p className="text-primary-text">
-                    {investor.preferredGeography.join(", ")}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm text-secondary-text mb-1">
-                  Preferred Sectors
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {investor.preferredSectors.map((sector: string) => (
-                    <span
-                      key={sector}
-                      className="px-3 py-1 rounded-full bg-light-emerald text-primary-emerald text-sm"
-                    >
-                      {sector}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <p className="text-sm text-secondary-text mb-1">
-                  Preferred Stages
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {investor.preferredStages.map((stage: BusinessStage) => (
-                    <span
-                      key={stage}
-                      className="px-3 py-1 rounded-full bg-light-emerald text-primary-emerald text-sm capitalize"
-                    >
-                      {stage}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Portfolio */}
-      {investor.portfolio && investor.portfolio.length > 0 && (
-        <Card>
-          <CardHeader>
-            <h3 className="font-semibold text-primary-text">Portfolio</h3>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Business
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Sector
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Investment
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      ROI
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {investor.portfolio.map((entry: any) => (
-                    <tr key={entry.id} className="border-b border-border">
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {entry.businessName}
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {entry.sector}
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {entry.investmentAmount.toLocaleString()} PKR
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {entry.roi}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+    <>
+      <PageHeader title="Investment Preferences" description="Your sectors, stages and ticket size drive your recommendations." />
+      <QueryState query={q} loadingRows={5}>{(d) => <Form key={d?.investor_id ?? "new"} initial={d} />}</QueryState>
+    </>
   );
 }

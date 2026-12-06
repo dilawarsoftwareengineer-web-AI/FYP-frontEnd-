@@ -43,3 +43,27 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# --- VentureBridge devops ---
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.db
+*.sqlite3
+backend/storage/
+storage/
+backups/
+nginx/certs/*
+!nginx/certs/.gitkeep
+tests/perf/*.html
+
+# backend encrypted uploads (integrator)
+backend/storage_private/
+storage_private/
+
+# playwright output
+e2e/test-results/
+playwright-report/

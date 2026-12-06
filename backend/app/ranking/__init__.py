@@ -1,0 +1,1 @@
+"""VentureBridge ranking module (INTELLIGENCE)."""

@@ -1,0 +1,1 @@
+"""VentureBridge analytics module (INTELLIGENCE)."""

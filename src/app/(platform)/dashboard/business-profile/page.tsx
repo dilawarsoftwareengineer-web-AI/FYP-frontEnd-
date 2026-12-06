@@ -1,312 +1,105 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/providers/auth-provider";
-import { BusinessService } from "@/features/business-profile/services/business.service";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/shared/status-badge";
-import { ScoreIndicator } from "@/components/shared/score-indicator";
-import { formatCurrency } from "@/lib/utils";
-import { BusinessStage } from "@/types/domain";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { useMyBusiness, MY_BUSINESS_KEY } from "@/lib/hooks/use-my-business";
+import { businessApi } from "@/lib/api/endpoints";
+import { ApiError, errorMessage } from "@/lib/api/client";
+import type { BusinessProfile, BusinessProfileInput } from "@/lib/api/types";
+import { PageHeader, TierBadge, VerificationBadge } from "@/components/shared/misc";
+import { ErrorState, LoadingBlock } from "@/components/shared/states";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { SECTORS, validateBusiness } from "@/lib/validation";
 
-export default function BusinessProfilePage() {
-  const { user, isAuthenticated } = useAuth();
-  const router = useRouter();
-  const [business, setBusiness] = useState<any>(null);
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState({
-    businessName: "",
-    description: "",
-    sector: "",
-    yearEstablished: "",
-    stage: "",
-    location: "",
-    fundingRequirement: "",
+function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState<BusinessProfileInput>({
+    name: initial?.name ?? "",
+    sector: initial?.sector ?? "",
+    year_established: initial?.year_established ?? null,
+    funding_sought: initial?.funding_sought ?? null,
+    business_type: initial?.business_type ?? "startup",
+    owner_cnic: initial?.owner_cnic ?? "",
+    description: initial?.description ?? "",
+    city: initial?.location ?? "",
   });
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
-      return;
-    }
-
-    if (user?.role === "business") {
-      const businessData = BusinessService.getBusinessByUserId(user.id);
-      if (businessData) {
-        setBusiness(businessData);
-        setFormData({
-          businessName: businessData.businessName,
-          description: businessData.description,
-          sector: businessData.sector,
-          yearEstablished: businessData.yearEstablished.toString(),
-          stage: businessData.stage,
-          location: businessData.location,
-          fundingRequirement: businessData.fundingRequirement.toString(),
-        });
-      }
-    }
-  }, [isAuthenticated, user, router]);
-
-  const handleSave = () => {
-    if (!business) return;
-
-    BusinessService.updateBusinessProfile(business.id, {
-      businessName: formData.businessName,
-      description: formData.description,
-      sector: formData.sector,
-      yearEstablished: parseInt(formData.yearEstablished),
-      stage: formData.stage as BusinessStage,
-      location: formData.location,
-      fundingRequirement: parseInt(formData.fundingRequirement),
-    });
-
-    setBusiness({
-      ...business,
-      ...formData,
-      yearEstablished: parseInt(formData.yearEstablished),
-      fundingRequirement: parseInt(formData.fundingRequirement),
-    });
-
-    setIsEditing(false);
-    toast.success("Profile updated successfully");
-  };
-
-  if (!business) {
-    return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-primary-text mb-2">
-          No business profile found
-        </h2>
-      </div>
-    );
-  }
-
-  const sectorOptions = [
-    { value: "Agriculture Technology", label: "Agriculture Technology" },
-    { value: "Health Technology", label: "Health Technology" },
-    { value: "Fintech", label: "Fintech" },
-    { value: "Logistics", label: "Logistics" },
-    { value: "Climate Technology", label: "Climate Technology" },
-    { value: "E-commerce", label: "E-commerce" },
-    { value: "Software", label: "Software" },
-  ];
-
-  const stageOptions = [
-    { value: "idea", label: "Idea Stage" },
-    { value: "mvp", label: "MVP" },
-    { value: "early", label: "Early Stage" },
-    { value: "growth", label: "Growth Stage" },
-    { value: "established", label: "Established" },
-  ];
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const save = useMutation({
+    mutationFn: (input: BusinessProfileInput) => businessApi.saveMe(input),
+    onSuccess: (data) => {
+      qc.setQueryData(MY_BUSINESS_KEY, data);
+      qc.invalidateQueries({ queryKey: ["business", "versions"] });
+      toast.success("Profile saved. A new version was recorded.");
+    },
+    onError: (err) => {
+      if (err instanceof ApiError && err.kind === "validation") setErrors(err.fieldErrors());
+      toast.error(errorMessage(err));
+    },
+  });
+  const set = <K extends keyof BusinessProfileInput>(k: K, v: BusinessProfileInput[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const num = (s: string) => (s === "" ? null : Number(s));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-primary-text mb-2">
-            Business Profile
-          </h1>
-          <p className="text-secondary-text">
-            Manage your business information and financial data
-          </p>
-        </div>
-        {!isEditing && (
-          <Button onClick={() => setIsEditing(true)}>Edit Profile</Button>
-        )}
-      </div>
-
-      {/* Overview Card */}
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        const errs = validateBusiness(form, true);
+        setErrors(errs);
+        if (Object.keys(errs).length) return;
+        save.mutate({ ...form, owner_cnic: form.owner_cnic.trim() });
+      }}
+    >
       <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg bg-light-emerald flex items-center justify-center text-primary-emerald font-bold text-xl">
-                {business.businessName.slice(0, 2).toUpperCase()}
-              </div>
-              <div>
-                <h2 className="text-xl font-semibold text-primary-text">
-                  {business.businessName}
-                </h2>
-                <p className="text-sm text-secondary-text">{business.sector}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <StatusBadge status={business.verificationStatus} type="verification" />
-              <StatusBadge status={business.tier} type="tier" />
-            </div>
+        <CardHeader
+          title="Company details"
+          description="Fields marked * are required. The owner CNIC is masked wherever other users can see the profile."
+          actions={initial ? <><VerificationBadge badge={initial.badge} /><TierBadge tier={initial.tier} /></> : undefined}
+        />
+        <CardContent className="grid gap-4 sm:grid-cols-2">
+          <Input label="Business name" required value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
+          <Select label="Sector" required placeholder="Select sector" options={SECTORS.map((s) => ({ value: s, label: s }))} value={form.sector} onChange={(e) => set("sector", e.target.value)} error={errors.sector} />
+          <Input label="Year established" required type="number" inputMode="numeric" value={form.year_established ?? ""} onChange={(e) => set("year_established", num(e.target.value))} error={errors.year_established} />
+          <Input label="Funding sought (PKR)" required type="number" inputMode="numeric" min={0} value={form.funding_sought ?? ""} onChange={(e) => set("funding_sought", num(e.target.value))} error={errors.funding_sought} />
+          <Select
+            label="Business type"
+            options={[{ value: "startup", label: "Startup" }, { value: "established", label: "Established business" }]}
+            value={form.business_type}
+            onChange={(e) => set("business_type", e.target.value as BusinessProfileInput["business_type"])}
+          />
+          <Input
+            label="Owner CNIC"
+            required
+            placeholder="12345-1234567-1"
+            value={form.owner_cnic ?? ""}
+            onChange={(e) => set("owner_cnic", e.target.value)}
+            error={errors.owner_cnic}
+            autoComplete="off"
+          />
+          <Input label="City" value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} />
+          <div className="sm:col-span-2">
+            <Textarea label="Description" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="What the business does, its customers and what the funding is for." />
           </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div>
-              <p className="text-sm text-secondary-text">Trust Score</p>
-              <ScoreIndicator score={business.trustScore} size="sm" showLabel={false} />
-            </div>
-            <div>
-              <p className="text-sm text-secondary-text">Profile Complete</p>
-              <p className="text-lg font-semibold text-primary-text">
-                {business.profileCompleteness}%
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-secondary-text">Founded</p>
-              <p className="text-lg font-semibold text-primary-text">
-                {business.yearEstablished}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-secondary-text">Location</p>
-              <p className="text-lg font-semibold text-primary-text">
-                {business.location}
-              </p>
-            </div>
-          </div>
-
-          {isEditing ? (
-            <div className="space-y-4">
-              <Input
-                label="Business Name"
-                value={formData.businessName}
-                onChange={(e) =>
-                  setFormData({ ...formData, businessName: e.target.value })
-                }
-              />
-              <Textarea
-                label="Description"
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                rows={3}
-              />
-              <Select
-                label="Sector"
-                options={sectorOptions}
-                value={formData.sector}
-                onChange={(value) => setFormData({ ...formData, sector: value })}
-              />
-              <Input
-                label="Year Established"
-                type="number"
-                value={formData.yearEstablished}
-                onChange={(e) =>
-                  setFormData({ ...formData, yearEstablished: e.target.value })
-                }
-              />
-              <Select
-                label="Business Stage"
-                options={stageOptions}
-                value={formData.stage}
-                onChange={(value) => setFormData({ ...formData, stage: value })}
-              />
-              <Input
-                label="Location"
-                value={formData.location}
-                onChange={(e) =>
-                  setFormData({ ...formData, location: e.target.value })
-                }
-              />
-              <Input
-                label="Funding Requirement (PKR)"
-                type="number"
-                value={formData.fundingRequirement}
-                onChange={(e) =>
-                  setFormData({ ...formData, fundingRequirement: e.target.value })
-                }
-              />
-              <div className="flex gap-3">
-                <Button onClick={handleSave}>Save Changes</Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setIsEditing(false)}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-secondary-text mb-1">Description</p>
-                <p className="text-primary-text">{business.description}</p>
-              </div>
-              <div>
-                <p className="text-sm text-secondary-text mb-1">
-                  Funding Required
-                </p>
-                <p className="text-lg font-semibold text-primary-text">
-                  {formatCurrency(business.fundingRequirement)}
-                </p>
-              </div>
-            </div>
-          )}
         </CardContent>
+        <CardFooter className="flex justify-end">
+          <Button type="submit" loading={save.isPending}>Save changes</Button>
+        </CardFooter>
       </Card>
+    </form>
+  );
+}
 
-      {/* Financial Data */}
-      <Card>
-        <CardHeader>
-          <h3 className="font-semibold text-primary-text">Financial Data</h3>
-        </CardHeader>
-        <CardContent>
-          {business.financials.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Year
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Revenue
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Profit
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Growth Rate
-                    </th>
-                    <th className="text-left py-2 px-3 text-sm font-medium text-secondary-text">
-                      Valuation
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {business.financials.map((financial: any) => (
-                    <tr key={financial.id} className="border-b border-border">
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {financial.year}
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {formatCurrency(financial.revenue)}
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {formatCurrency(financial.profit)}
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {financial.growthRate}%
-                      </td>
-                      <td className="py-2 px-3 text-sm text-primary-text">
-                        {formatCurrency(financial.valuation)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <p className="text-sm text-secondary-text">
-              No financial data available
-            </p>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+export default function BusinessProfilePage() {
+  const biz = useMyBusiness();
+  return (
+    <>
+      <PageHeader title="Business Profile" description="This information is shown to investors and used for verification and matching." />
+      {biz.isPending ? <LoadingBlock rows={5} /> : biz.isError ? <ErrorState error={biz.error} onRetry={() => biz.refetch()} /> : <ProfileForm key={biz.data?.business_id ?? "new"} initial={biz.data ?? null} />}
+    </>
   );
 }

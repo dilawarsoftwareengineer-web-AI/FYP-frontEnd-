@@ -1,0 +1,11 @@
+flowchart TD
+  I[Investor profile: sectors, stages, ticket range] --> CORP[Corpus: investor interests + business sectors]
+  CORP --> TF[TfidfVectorizer]
+  TF --> LOOP{For each verified business}
+  LOOP --> S[S = cosine similarity]
+  LOOP --> T[T = 1 exact stage, 0.5 adjacent, 0 otherwise]
+  LOOP --> G[gap to ticket range]
+  G --> A["A = max(0, 1 - gap/tmax)"]
+  S & T & A --> SC["score = 0.5 S + 0.3 T + 0.2 A (BR-5)"]
+  SC --> SORT[Sort desc, ties by Trust Score]
+  SORT --> PG[Paginate items/total/page/size + explanation]

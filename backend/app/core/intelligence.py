@@ -1,0 +1,49 @@
+"""Lazy bridges to INTELLIGENCE-owned service functions.
+
+Core never hard-depends on the intelligence modules: if a module is missing or
+raises, the core request still succeeds and the failure is logged. Nothing is
+fabricated in its place.
+"""
+from __future__ import annotations
+
+import importlib
+import logging
+
+from sqlalchemy.orm import Session
+
+logger = logging.getLogger("venturebridge.intelligence")
+
+
+def _call(module: str, func: str, *args, **kwargs):
+    try:
+        mod = importlib.import_module(module)
+        fn = getattr(mod, func)
+    except (ImportError, AttributeError):
+        logger.info("intelligence function %s.%s not available", module, func)
+        return None
+    try:
+        return fn(*args, **kwargs)
+    except Exception:  # noqa: BLE001
+        logger.exception("intelligence function %s.%s failed", module, func)
+        return None
+
+
+def recompute_tier(db: Session, business_id: int):
+    result = _call("app.ranking.service", "recompute_tier", db, business_id)
+    try:
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+    return result
+
+
+def process_verification(db: Session, business_id: int):
+    return _call("app.verification.service", "process_verification", db, business_id)
+
+
+def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20):
+    return _call("app.recommendation.service", "compute_recommendations", db, investor_id, page, size)
+
+
+def business_analytics(db: Session, business_id: int):
+    return _call("app.analytics.service", "business_analytics", db, business_id)

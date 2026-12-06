@@ -1,0 +1,1 @@
+"""VentureBridge recommendation module (INTELLIGENCE)."""

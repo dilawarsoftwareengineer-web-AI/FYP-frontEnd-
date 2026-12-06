@@ -1,0 +1,325 @@
+/** Types mirroring the SRS data dictionary (Table 4.3) and REST catalogue (Table 5.2). */
+
+export type Role = "business" | "investor" | "admin";
+
+export interface Paginated<T> {
+  items: T[];
+  total: number;
+  page: number;
+  size: number;
+}
+
+export interface CurrentUser {
+  user_id: number;
+  email: string;
+  role: Role;
+  profile_status?: string | null;
+  profile_id?: number | null;
+  display_name?: string | null;
+  is_active?: boolean;
+}
+
+export type BusinessType = "startup" | "established";
+export type Badge = "verified" | "pending" | "not_verified" | string;
+export type Tier = "tier_1" | "tier_2" | "tier_3" | string;
+
+export interface BusinessProfile {
+  business_id: number;
+  user_id?: number;
+  name: string;
+  owner_cnic?: string | null; // masked by the backend except for owner/admin
+  sector: string;
+  year_established: number | null;
+  funding_sought: number | null;
+  business_type: BusinessType;
+  description?: string | null;
+  location?: string | null;
+  stage?: string | null;
+  trust_score: number | null;
+  badge: Badge | null;
+  tier: Tier | null;
+  average_rating?: number | null;
+  review_count?: number | null;
+  updated_at?: string | null;
+}
+
+export type BusinessProfileInput = Pick<
+  BusinessProfile,
+  "name" | "sector" | "year_established" | "funding_sought" | "business_type"
+> & { owner_cnic: string; description?: string; city?: string; owner_name?: string; registration_number?: string };
+
+export interface FinancialRecord {
+  record_id?: number;
+  year: number;
+  revenue: number | null;
+  profit_margin: number | null;
+  growth_rate: number | null;
+  future_valuation: number | null;
+  customers: number | null;
+  prior_funding: number | null;
+  monthly_expenses: number | null;
+  cash_balance: number | null;
+}
+
+export interface ProfileVersion {
+  version_id: number;
+  version_number: number | null;
+  saved_at: string;
+  changed_fields: string[] | null;
+  snapshot: Record<string, unknown> | null;
+}
+
+export type Visibility = "verified_businesses" | "hidden" | string;
+
+export interface InvestorProfile {
+  investor_id: number;
+  user_id?: number;
+  display_name: string;
+  organization?: string | null;
+  interest_text?: string | null;
+  sectors: string[];
+  stages: string[];
+  ticket_min: number | null;
+  ticket_max: number | null;
+  visibility: Visibility;
+  bio?: string | null;
+}
+
+export type InvestorProfileInput = Omit<InvestorProfile, "investor_id" | "user_id">;
+
+export interface PortfolioEntry {
+  entry_id: number;
+  company: string;
+  sector?: string | null;
+  amount: number | null;
+  roi: number | null;
+  year?: number | null;
+}
+
+export type DocType = "registration" | "tax" | "cnic";
+export type DocumentStatus =
+  | "uploaded"
+  | "processing"
+  | "passed"
+  | "failed"
+  | "needs_review"
+  | "unreadable"
+  | "approved"
+  | "rejected"
+  | string;
+
+export interface VerificationDocument {
+  document_id: number;
+  doc_type: DocType;
+  status: DocumentStatus;
+  similarity: number | null;
+  rules_passed: number | null;
+  rules_total?: number | null;
+  uploaded_at: string;
+  original_filename?: string | null;
+  checks?: { name: string; passed: boolean; detail?: string | null }[];
+  message?: string | null;
+}
+
+export interface VerificationStatus {
+  trust_score: number | null;
+  badge: Badge | null;
+  documents: VerificationDocument[];
+  missing?: string[];
+}
+
+export interface Recommendation {
+  business_id: number;
+  name?: string;
+  sector?: string;
+  score: number;
+  tier: Tier | null;
+  trust_score: number | null;
+  badge?: Badge | null;
+  sector_sim?: number | null;
+  stage_match?: number | null;
+  amount_compat?: number | null;
+  explanation?: string[] | string | null;
+}
+
+export interface SearchResult {
+  business_id: number;
+  name: string;
+  sector: string;
+  tier: Tier | null;
+  badge: Badge | null;
+  trust_score: number | null;
+  revenue?: number | null;
+  growth_rate?: number | null;
+  funding_sought?: number | null;
+  average_rating?: number | null;
+}
+
+export interface SearchParams {
+  q?: string;
+  sector?: string;
+  tier?: string;
+  verified?: "verified" | "pending" | "not_verified";
+  min_revenue?: number;
+  max_revenue?: number;
+  min_growth?: number;
+  sort?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface Conversation {
+  conv_id: number;
+  counterpart_id?: number;
+  counterpart_name?: string | null;
+  counterpart_role?: Role | null;
+  last_message?: string | null;
+  last_message_at?: string | null;
+  unread_count?: number;
+  created_at: string;
+}
+
+export interface Message {
+  msg_id: number;
+  conv_id?: number;
+  sender_id: number;
+  /** Backend decrypts at the service boundary for participants; field name follows API-18/19. */
+  ciphertext?: string;
+  body?: string;
+  sent_at: string;
+  read_flag?: boolean;
+}
+
+export interface Notification {
+  notification_id: number;
+  type: string;
+  title: string;
+  body?: string | null;
+  link?: string | null;
+  read: boolean;
+  created_at: string;
+}
+
+export interface BusinessAnalytics {
+  success_prob: number | null;
+  risk: string | null;
+  expected_roi: number | null;
+  expected_roi_basis?: string | null;
+  runway_note?: string | null;
+  model_synthetic?: boolean;
+  disclaimer?: string | null;
+  health_score: number | null;
+  runway: number | null;
+  burn_rate?: number | null;
+  model_version?: string | null;
+  insufficient_data?: boolean;
+  reasons?: string[];
+  computed_at?: string | null;
+}
+
+export interface ChartSeries {
+  labels: (string | number)[];
+  datasets: { label: string; data: (number | null)[] }[];
+  unit?: string | null;
+}
+
+export interface Review {
+  review_id: number;
+  business_id: number;
+  investor_id?: number;
+  investor_name?: string | null;
+  stars: number;
+  text: string;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+
+export interface BusinessReviews {
+  average: number | null;
+  count?: number;
+  reviews: Review[];
+  my_rating?: number | null;
+}
+
+export interface AssistantAnswer {
+  answer: string;
+  disclaimer: string;
+}
+
+export interface AdminUser {
+  user_id: number;
+  email: string;
+  role: Role;
+  is_active: boolean;
+  created_at: string;
+  last_login_at?: string | null;
+}
+
+export interface AdminVerification {
+  business_id: number;
+  business_name: string;
+  trust_score: number | null;
+  badge: Badge | null;
+  documents: VerificationDocument[];
+  submitted_at?: string | null;
+}
+
+export interface FraudAlert {
+  alert_id: number;
+  business_id?: number | null;
+  user_id?: number | null;
+  type: string;
+  severity: "low" | "medium" | "high" | string;
+  description: string;
+  status: string;
+  created_at: string;
+  resolution_reason?: string | null;
+}
+
+export interface ModerationItem {
+  id: number;
+  kind: "review" | "report" | string;
+  status: string;
+  content: string;
+  stars?: number | null;
+  business_id?: number | null;
+  business_name?: string | null;
+  author?: string | null;
+  created_at: string;
+}
+
+export interface AuditLog {
+  id: number | string;
+  actor_id: number | null;
+  action: string;
+  entity?: string | null;
+  entity_id?: string | number | null;
+  target?: string | null;
+  reason?: string | null;
+  details?: unknown;
+  timestamp: string;
+}
+
+export interface PlatformAnalytics {
+  period_days?: number;
+  user_growth: { total: Record<string, number>; new_in_period: Record<string, number> } | null;
+  match_conversion: { matched_pairs: number; conversations_total: number; conversations_in_period: number; rate: number | null } | null;
+  verification_throughput: {
+    documents_uploaded: number;
+    documents_processed: number;
+    businesses_verified_in_period: number;
+    badges: Record<string, number>;
+  } | null;
+  moderation?: { pending_reviews: number; open_alerts: number } | null;
+}
+
+export interface Introduction {
+  id: number;
+  investor_id: number;
+  investor_name: string | null;
+  business_id: number;
+  business_name: string | null;
+  status: "pending" | "accepted" | "declined" | string;
+  note: string | null;
+  created_at: string;
+}

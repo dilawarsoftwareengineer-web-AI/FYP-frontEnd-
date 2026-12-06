@@ -1,0 +1,10 @@
+flowchart LR
+  U[User question] --> API[POST /api/assistant/ask]
+  API --> CTX[Build context from own non-sensitive data]
+  CTX --> RED[Redact CNIC, emails, phone, document text, other users' data - BR-15]
+  RED --> KEY{LLM key configured?}
+  KEY -- no --> E503[503 friendly unavailable]
+  KEY -- yes --> LLM[Provider adapter, 10 s timeout]
+  LLM -- timeout --> E504[504 friendly retry]
+  LLM --> ANS[answer + disclaimer: informational, not financial advice]
+  ANS --> LOG[Log metadata only, no prompt content]

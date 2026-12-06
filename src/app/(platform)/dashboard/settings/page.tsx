@@ -1,130 +1,92 @@
 "use client";
 
-import { useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { authApi } from "@/lib/api/endpoints";
+import { ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/providers/auth-provider";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { passwordIssues, humanize } from "@/lib/utils";
+import { PageHeader } from "@/components/shared/misc";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 
 export default function SettingsPage() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, logout } = useAuth();
   const router = useRouter();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/login");
+  async function changePassword(e: React.FormEvent) {
+    e.preventDefault();
+    const errs: Record<string, string> = {};
+    if (!current) errs.current = "Enter your current password.";
+    const issues = passwordIssues(next);
+    if (issues.length) errs.next = `Password needs ${issues.join(", ")}.`;
+    if (next !== confirm) errs.confirm = "Passwords do not match.";
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setSaving(true);
+    try {
+      await authApi.changePassword(current, next);
+      setCurrent(""); setNext(""); setConfirm("");
+      toast.success("Password changed.");
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 400 || err.status === 401)) setErrors({ current: "Current password is incorrect." });
+      else toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
-  }, [isAuthenticated, router]);
-
-  const handleSave = () => {
-    toast.success("Settings saved successfully");
-  };
-
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
-  };
-
-  if (!user) {
-    return (
-      <div className="text-center py-12">
-        <h2 className="text-xl font-semibold text-primary-text mb-2">
-          Please log in
-        </h2>
-      </div>
-    );
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-primary-text mb-2">Settings</h1>
-        <p className="text-secondary-text">
-          Manage your account settings and preferences
-        </p>
+    <>
+      <PageHeader title="Settings" />
+      <div className="max-w-2xl space-y-6">
+        <Card>
+          <CardHeader title="Account" />
+          <CardContent>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div><dt className="text-muted">Email</dt><dd className="font-medium">{user?.email}</dd></div>
+              <div><dt className="text-muted">Role</dt><dd className="font-medium">{humanize(user?.role)}</dd></div>
+            </dl>
+          </CardContent>
+        </Card>
+        <form onSubmit={changePassword} noValidate>
+          <Card>
+            <CardHeader title="Change password" />
+            <CardContent className="space-y-4">
+              <Input label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} error={errors.current} />
+              <Input label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={errors.next} />
+              <Input label="Confirm new password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
+            </CardContent>
+            <CardFooter className="flex justify-end">
+              <Button type="submit" loading={saving}>Change password</Button>
+            </CardFooter>
+          </Card>
+        </form>
+        <Card>
+          <CardHeader title="Session" description="Log out of VentureBridge on this device." />
+          <CardContent>
+            <Button
+              variant="danger"
+              loading={loggingOut}
+              onClick={async () => {
+                setLoggingOut(true);
+                await logout();
+                router.replace("/login");
+              }}
+            >
+              Log out
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-
-      <Card>
-        <CardHeader>
-          <h3 className="font-semibold text-primary-text">Account Information</h3>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Input label="Name" value={user.name} disabled />
-            <Input label="Email" value={user.email} disabled />
-            <Input label="Role" value={user.role} disabled />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <h3 className="font-semibold text-primary-text">Change Password</h3>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <Input label="Current Password" type="password" placeholder="••••••••" />
-            <Input label="New Password" type="password" placeholder="••••••••" />
-            <Input
-              label="Confirm New Password"
-              type="password"
-              placeholder="••••••••"
-            />
-            <Button onClick={handleSave}>Update Password</Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <h3 className="font-semibold text-primary-text">Preferences</h3>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-primary-text">Email Notifications</p>
-                <p className="text-sm text-secondary-text">
-                  Receive email updates about your account
-                </p>
-              </div>
-              <input type="checkbox" className="rounded border-border" defaultChecked />
-            </div>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-primary-text">Message Notifications</p>
-                <p className="text-sm text-secondary-text">
-                  Get notified when you receive new messages
-                </p>
-              </div>
-              <input type="checkbox" className="rounded border-border" defaultChecked />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <h3 className="font-semibold text-primary-text text-error">
-            Danger Zone
-          </h3>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div>
-              <p className="font-medium text-primary-text mb-1">Sign Out</p>
-              <p className="text-sm text-secondary-text mb-4">
-                Sign out of your account on this device
-              </p>
-              <Button variant="danger" onClick={handleLogout}>
-                Sign Out
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    </>
   );
 }

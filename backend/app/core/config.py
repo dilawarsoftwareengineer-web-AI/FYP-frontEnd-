@@ -1,0 +1,125 @@
+"""Application configuration (pydantic-settings).
+
+All secrets come from the environment. Development/test environments get
+clearly-insecure defaults; production refuses to start without real values.
+"""
+from __future__ import annotations
+
+import base64
+import logging
+from functools import cached_property
+from typing import Literal
+
+from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger("venturebridge.config")
+
+_DEV_SECRET = "dev-insecure-secret-key-change-me-0000000000"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False)
+
+    environment: Literal["development", "test", "production"] = "development"
+    app_name: str = "VentureBridge API"
+    log_level: str = "INFO"
+
+    secret_key: str = _DEV_SECRET
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
+    bcrypt_rounds: int = 12
+
+    database_url: str = "sqlite:///./venturebridge.db"
+
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    frontend_url: str = "http://localhost:3000"
+    cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    cookie_domain: str | None = None
+    session_cookie_name: str = "vb_session"
+    csrf_cookie_name: str = "vb_csrf"
+    csrf_header_name: str = "X-CSRF-Token"
+
+    password_reset_expire_minutes: int = 30
+    login_max_failures: int = 5
+    login_window_minutes: int = 15
+    auth_rate_limit_per_minute: int = 30
+
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "no-reply@venturebridge.local"
+    smtp_starttls: bool = True
+
+    # base64-encoded 32-byte keys (AES-256-GCM)
+    message_encryption_key: str | None = None
+    storage_encryption_key: str | None = None
+    storage_dir: str = "./storage_private"
+    max_upload_mb: int = 10
+
+    trust_score_verified_threshold: int = 70
+
+    @model_validator(mode="after")
+    def _validate(self) -> "Settings":
+        if self.jwt_expire_minutes <= 0 or self.jwt_expire_minutes > 24 * 60:
+            raise ValueError("JWT_EXPIRE_MINUTES must be between 1 and 1440")
+        if not 4 <= self.bcrypt_rounds <= 16:
+            raise ValueError("BCRYPT_ROUNDS must be between 4 and 16")
+        for name in ("message_encryption_key", "storage_encryption_key"):
+            val = getattr(self, name)
+            if val:
+                try:
+                    raw = base64.b64decode(val, validate=True)
+                except Exception as exc:  # noqa: BLE001
+                    raise ValueError(f"{name.upper()} must be base64") from exc
+                if len(raw) != 32:
+                    raise ValueError(f"{name.upper()} must decode to 32 bytes")
+        if self.environment == "production":
+            problems = []
+            if self.secret_key == _DEV_SECRET or len(self.secret_key) < 32:
+                problems.append("SECRET_KEY must be set to a random value of at least 32 characters")
+            if not self.message_encryption_key:
+                problems.append("MESSAGE_ENCRYPTION_KEY is required")
+            if not self.storage_encryption_key:
+                problems.append("STORAGE_ENCRYPTION_KEY is required")
+            if not self.cookie_secure:
+                problems.append("COOKIE_SECURE must be true")
+            if "*" in self.cors_origin_list:
+                problems.append("CORS_ORIGINS must not contain '*'")
+            if problems:
+                raise ValueError("Invalid production configuration: " + "; ".join(problems))
+        if self.cookie_samesite == "none" and not self.cookie_secure:
+            raise ValueError("COOKIE_SAMESITE=none requires COOKIE_SECURE=true")
+        return self
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @cached_property
+    def message_key_bytes(self) -> bytes:
+        return self._key("message_encryption_key", b"vb-message-key")
+
+    @cached_property
+    def storage_key_bytes(self) -> bytes:
+        return self._key("storage_encryption_key", b"vb-storage-key")
+
+    def _key(self, name: str, info: bytes) -> bytes:
+        val = getattr(self, name)
+        if val:
+            return base64.b64decode(val)
+        # Development only: derive a key from SECRET_KEY (production requires explicit keys).
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+        logger.warning("%s not set; deriving development key from SECRET_KEY", name.upper())
+        return HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(self.secret_key.encode())
+
+
+settings = Settings()

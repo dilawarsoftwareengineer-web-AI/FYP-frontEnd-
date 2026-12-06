@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant U as Browser
+  participant F as Next.js
+  participant A as FastAPI /api/auth
+  participant D as DB
+  U->>F: submit login form
+  F->>A: GET /api/csrf
+  A-->>F: Set-Cookie vb_csrf
+  F->>A: POST /api/auth/login {email,password} + X-CSRF-Token
+  A->>D: load user by email
+  alt >=5 failures in 15 min
+    A-->>F: 429 error envelope
+  else bcrypt verify ok
+    A->>D: audit login
+    A-->>F: 200 {role, expires_in} + Set-Cookie vb_session (HttpOnly)
+    F->>A: GET /api/auth/me (cookie)
+    A-->>F: {user_id, role, profile_status}
+    F-->>U: redirect to role dashboard
+  else bad credentials
+    A-->>F: 401 generic message
+  end
