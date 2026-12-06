@@ -1,0 +1,12 @@
+flowchart TD
+  A[Inputs: readable docs, field similarities, rule results] --> N{Any document uploaded?}
+  N -- no --> NV[Badge Not Verified]
+  N -- yes --> C["C = readable / 3"]
+  C --> S["S = mean(similarities)"]
+  S --> V["V = passed / total"]
+  V --> SC["score = round(100*(0.45 S + 0.35 V + 0.20 C))"]
+  SC --> TH{"score >= 70 and all 3 readable? (TBD-1)"}
+  TH -- yes --> VE[Badge Verified]
+  TH -- no --> PE[Badge Pending / Not Verified]
+  VE & PE --> SAVE[Store TrustScoreRecord + audit]
+  SAVE --> RT[recompute_tier + refresh recommendations]

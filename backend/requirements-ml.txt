@@ -1,0 +1,12 @@
+# INTELLIGENCE module dependencies (verification OCR, recommendations, analytics, reports, assistant)
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+joblib>=1.3
+opencv-python-headless>=4.9
+pypdfium2>=4.30
+pytesseract>=0.3.10      # also requires the Tesseract binary (apt-get install tesseract-ocr)
+# easyocr>=1.7           # optional fallback engine (pulls in torch; large)
+reportlab>=4.0
+matplotlib>=3.8
+httpx>=0.27

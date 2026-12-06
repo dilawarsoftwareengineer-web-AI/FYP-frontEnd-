@@ -1,0 +1,73 @@
+erDiagram
+  USER { int id PK
+    string email UK
+    string password_hash
+    enum role "business|investor|admin"
+    datetime created_at }
+  BUSINESS_PROFILE { int id PK
+    int user_id FK
+    string name
+    string owner_cnic "encrypted, 15 chars"
+    string sector
+    int year_established
+    numeric funding_sought
+    enum business_type "startup|established"
+    int trust_score "0-100"
+    enum badge
+    enum tier "nullable" }
+  FINANCIAL_RECORD { int id PK
+    int business_id FK
+    int year "unique with business_id"
+    numeric revenue
+    float profit_margin
+    float growth_rate
+    numeric future_valuation
+    int customers
+    numeric prior_funding
+    numeric monthly_expenses
+    numeric cash_balance }
+  INVESTOR_PROFILE { int id PK
+    int user_id FK
+    string display_name
+    string stages
+    numeric ticket_min
+    numeric ticket_max
+    enum visibility }
+  VERIFICATION_DOCUMENT { int id PK
+    int business_id FK
+    enum doc_type "registration|tax|cnic"
+    string file_path
+    enum status
+    datetime uploaded_at }
+  RECOMMENDATION { int id PK
+    int investor_id FK
+    int business_id FK
+    float sector_sim
+    float stage_match
+    float amount_compat
+    float score }
+  MESSAGE { int id PK
+    int conversation_id FK
+    int sender_id FK
+    bytes ciphertext "AES-GCM"
+    datetime sent_at
+    bool read_flag }
+  REVIEW { int id PK
+    int business_id FK
+    int investor_id FK
+    int stars "1-5"
+    text text
+    enum status "pending|approved|rejected" }
+  AUDIT_LOG { int id PK
+    int actor_id FK
+    string action
+    string entity
+    int entity_id
+    json details
+    datetime created_at }
+  USER ||--o| BUSINESS_PROFILE : ""
+  USER ||--o| INVESTOR_PROFILE : ""
+  BUSINESS_PROFILE ||--o{ FINANCIAL_RECORD : ""
+  BUSINESS_PROFILE ||--o{ VERIFICATION_DOCUMENT : ""
+  INVESTOR_PROFILE ||--o{ RECOMMENDATION : ""
+  BUSINESS_PROFILE ||--o{ REVIEW : ""

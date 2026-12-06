@@ -1,21 +1,17 @@
 import { Suspense } from "react";
-import { AppSidebar } from "@/components/layout/app-sidebar";
-import { AppHeader } from "@/components/layout/app-header";
+import { AppShell } from "@/components/layout/app-shell";
+import { LoadingBlock } from "@/components/shared/states";
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex h-screen bg-primary-background">
-      <Suspense fallback={<div className="w-64 bg-surface border-r border-border" />}>
-        <AppSidebar />
-      </Suspense>
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <AppHeader />
-        <main className="flex-1 overflow-auto p-6">{children}</main>
-      </div>
-    </div>
+    <Suspense
+      fallback={
+        <div className="mx-auto w-full max-w-md p-8">
+          <LoadingBlock rows={2} />
+        </div>
+      }
+    >
+      <AppShell>{children}</AppShell>
+    </Suspense>
   );
 }

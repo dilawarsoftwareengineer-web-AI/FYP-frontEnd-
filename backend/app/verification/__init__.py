@@ -1,0 +1,1 @@
+"""VentureBridge verification module (INTELLIGENCE)."""

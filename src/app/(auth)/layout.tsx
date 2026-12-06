@@ -1,25 +1,14 @@
-import Link from "next/link";
+import { Logo } from "@/components/layout/marketing-header";
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-primary-background flex items-center justify-center p-4">
+    <main id="main" className="flex min-h-screen items-start justify-center bg-page px-4 py-10 sm:items-center">
       <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-10 h-10 rounded-lg bg-primary-emerald flex items-center justify-center">
-              <span className="text-white font-bold text-xl">V</span>
-            </div>
-            <span className="text-2xl font-semibold text-primary-text">
-              Venture Bridge
-            </span>
-          </Link>
+        <div className="mb-6 flex justify-center">
+          <Logo />
         </div>
-        {children}
+        <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">{children}</div>
       </div>
-    </div>
+    </main>
   );
 }

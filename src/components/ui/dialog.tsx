@@ -1,52 +1,62 @@
 "use client";
 
-import { forwardRef, ReactNode } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DialogProps {
   open: boolean;
   onClose: () => void;
-  title?: string;
-  children: ReactNode;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+  footer?: React.ReactNode;
   className?: string;
 }
 
-const Dialog = forwardRef<HTMLDivElement, DialogProps>(
-  ({ open, onClose, title, children, className }, ref) => {
-    if (!open) return null;
-
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center">
-        <div
-          className="absolute inset-0 bg-black/50"
-          onClick={onClose}
-        />
-        <div
-          ref={ref}
-          className={cn(
-            "relative bg-surface rounded-lg shadow-lg max-w-lg w-full mx-4 max-h-[90vh] overflow-auto",
-            className
-          )}
-        >
-          {title && (
-            <div className="flex items-center justify-between p-6 border-b border-border">
-              <h2 className="text-lg font-semibold text-primary-text">{title}</h2>
-              <button
-                onClick={onClose}
-                className="p-1 rounded hover:bg-primary-background transition-colors"
-              >
-                <X className="w-5 h-5 text-secondary-text" />
-              </button>
+/** Accessible modal built on the native <dialog> element (focus trap + Escape handled by the browser). */
+export function Dialog({ open, onClose, title, description, children, footer, className }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) {
+      if (typeof d.showModal === "function") d.showModal();
+      else d.setAttribute("open", "");
+    } else if (!open && d.open) {
+      if (typeof d.close === "function") d.close();
+      else d.removeAttribute("open");
+    }
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className={cn(
+        "m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-border bg-surface p-0 text-ink backdrop:bg-ink/40",
+        className,
+      )}
+    >
+      {open && (
+        <>
+          <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
+            <div>
+              <h2 id={titleId} className="text-base font-semibold">{title}</h2>
+              {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
             </div>
-          )}
-          <div className="p-6">{children}</div>
-        </div>
-      </div>
-    );
-  }
-);
-
-Dialog.displayName = "Dialog";
-
-export { Dialog };
+            <button type="button" onClick={onClose} aria-label="Close dialog" className="rounded p-1 text-muted hover:bg-page">
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+          <div className="px-5 py-4">{children}</div>
+          {footer && <div className="flex justify-end gap-2 border-t border-border px-5 py-3">{footer}</div>}
+        </>
+      )}
+    </dialog>
+  );
+}

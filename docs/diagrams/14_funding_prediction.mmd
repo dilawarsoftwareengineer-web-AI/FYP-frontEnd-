@@ -1,0 +1,10 @@
+flowchart LR
+  DS[(Documented training dataset - TBD-7)] --> FE[Features: growth, margin, age, trust, sector, stage, rating, ticket fit]
+  FE --> SP[80/20 stratified split; standardise]
+  SP --> CV[LogisticRegression balanced; C by 5-fold CV]
+  CV --> EV{Test F1 >= 0.75? NFR-A2}
+  EV -- no --> RJ[Model not served; API returns prediction unavailable]
+  EV -- yes --> ART[Versioned artefact + metrics file in backend/ml]
+  ART --> INF[business_analytics: p = predict_proba]
+  INF --> RISK[Risk: Low >= .80, Moderate .50-.80, High < .50]
+  INF --> OUT[success % + risk + basis disclosure]

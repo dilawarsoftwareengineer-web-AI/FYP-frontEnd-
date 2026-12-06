@@ -1,0 +1,18 @@
+flowchart LR
+  auth --> security
+  security --> database
+  businesses --> security & database & audit[core/audit]
+  investors --> security & database
+  businesses -.lazy.-> verification
+  verification --> storage
+  verification -.-> ranking
+  ranking -.-> recommendation
+  reviews --> ranking
+  recommendation --> investors
+  search --> businesses
+  messaging --> recommendation
+  messaging --> notifications
+  analytics --> businesses
+  visualization --> analytics
+  assistant --> analytics
+  admin --> verification & reviews & audit

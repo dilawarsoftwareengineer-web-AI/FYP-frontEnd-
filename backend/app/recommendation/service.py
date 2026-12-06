@@ -1,0 +1,42 @@
+"""Recommendation service: Algorithm 1 over Verified businesses, cached per investor."""
+from __future__ import annotations
+
+from datetime import date
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.recommendation.scoring import Candidate, rank, stage_of
+
+
+def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20) -> dict:
+    import app.database.models as m
+
+    inv = db.get(m.InvestorProfile, investor_id)
+    if inv is None:
+        raise ValueError("investor not found")
+    businesses = db.scalars(select(m.BusinessProfile).where(m.BusinessProfile.badge == "verified")).all()
+    year = date.today().year
+    cands = [Candidate(b.id, " ".join(filter(None, [b.sector, b.sector, b.description or ""])),
+                       stage_of(b.business_type, year - int(b.year_established)), float(b.funding_sought), b.trust_score)
+             for b in businesses]
+    sectors = [s.sector for s in inv.sectors]
+    investor_text = " ".join(filter(None, sectors + sectors + [inv.interest_text or ""]))
+    rows = rank(investor_text, inv.stages, float(inv.ticket_min), float(inv.ticket_max), cands)
+
+    db.execute(delete(m.Recommendation).where(m.Recommendation.investor_id == investor_id))
+    for r in rows:
+        db.add(m.Recommendation(investor_id=investor_id, business_id=r["business_id"], sector_sim=r["sector_sim"],
+                                stage_match=r["stage_match"], amount_compat=r["amount_compat"], score=r["score"],
+                                explanation={"reasons": r["explanation"], "stage": r["stage"]}))
+    db.commit()
+
+    by_id = {b.id: b for b in businesses}
+    page, size = max(1, page), max(1, min(100, size))
+    items = []
+    for r in rows[(page - 1) * size: page * size]:
+        b = by_id[r["business_id"]]
+        items.append({**r, "name": b.name, "sector": b.sector, "tier": b.tier, "badge": b.badge,
+                      "funding_sought": float(b.funding_sought), "city": b.city})
+    return {"items": items, "total": len(rows), "page": page, "size": size,
+            "weights": {"sector_similarity": 0.5, "stage_match": 0.3, "amount_compatibility": 0.2}}

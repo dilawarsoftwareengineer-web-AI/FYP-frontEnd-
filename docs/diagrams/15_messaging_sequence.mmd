@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant I as Investor browser
+  participant API as FastAPI
+  participant WS as /ws/chat/{conv_id}
+  participant D as DB
+  participant B as Business browser
+  I->>API: POST /api/conversations {counterpart_id}
+  API->>API: matched? (BR-8, TBD-4)
+  alt not matched
+    API-->>I: 403
+  else matched
+    API->>D: create Conversation + participants
+    API-->>I: 201 {conv_id}
+  end
+  I->>WS: connect (vb_session cookie)
+  B->>WS: connect
+  WS->>WS: verify JWT and participant (else close 4401/4403)
+  I->>WS: frame {text}
+  WS->>D: store AES-GCM ciphertext
+  WS-->>B: {msg_id, sender_id, body, sent_at}
+  WS->>D: Notification for offline recipient

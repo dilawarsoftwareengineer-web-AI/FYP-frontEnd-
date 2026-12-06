@@ -1,0 +1,7 @@
+flowchart LR
+  B[Business user] -->|HTTPS| VB((Venture Bridge))
+  I[Investor] -->|HTTPS/WSS| VB
+  A[Administrator] -->|HTTPS| VB
+  VB -->|HTTPS JSON, PII stripped| LLM[LLM API OpenAI/Anthropic]
+  VB -->|SMTP/TLS| MAIL[Email service]
+  VB -->|in-process| OCR[Tesseract / EasyOCR]

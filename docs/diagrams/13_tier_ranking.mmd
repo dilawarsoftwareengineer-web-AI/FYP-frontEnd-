@@ -1,0 +1,16 @@
+flowchart TD
+  B[Business] --> V{Badge Verified? BR-6}
+  V -- no --> UN[Unranked]
+  V -- yes --> F["R=min(1,rev/50M); G=min(1,CAGR/0.5); Ag=min(1,age/5); Tr=trust/100"]
+  F --> Q{>= 3 approved reviews?}
+  Q -- yes --> QA[Q = avg rating / 5]
+  Q -- no --> QN[Q = 0.5]
+  QA & QN --> TS["TS = .35R + .30G + .15Ag + .10Tr + .10Q"]
+  TS --> Y{years of data < 2?}
+  Y -- yes --> T3[Tier 3]
+  Y -- no --> T1C{TS >= 0.70 and years >= 3?}
+  T1C -- yes --> T1[Tier 1]
+  T1C -- no --> T2C{TS >= 0.40?}
+  T2C -- yes --> T2[Tier 2]
+  T2C -- no --> T3
+  T1 & T2 & T3 --> REC[TierRecord + audit]

@@ -1,0 +1,92 @@
+import type { Role } from "@/lib/api/types";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  icon: string; // lucide icon key, resolved in the sidebar
+}
+
+/** Role navigation per MasterPrompt Phase 5. Hidden items are also enforced by the backend. */
+export const NAV: Record<Role, NavItem[]> = {
+  business: [
+    { label: "Overview", href: "/dashboard", icon: "home" },
+    { label: "Business Profile", href: "/dashboard/business-profile", icon: "building" },
+    { label: "Financial Records", href: "/dashboard/financials", icon: "table" },
+    { label: "Version History", href: "/dashboard/versions", icon: "history" },
+    { label: "Document Verification", href: "/dashboard/verification", icon: "shield" },
+    { label: "Discover Investors", href: "/dashboard/investors", icon: "search" },
+    { label: "Predictive Analytics", href: "/dashboard/analytics", icon: "chart" },
+    { label: "Fundability Report", href: "/dashboard/fundability-report", icon: "file" },
+    { label: "Messages", href: "/dashboard/messages", icon: "message" },
+    { label: "Ratings and Reviews", href: "/dashboard/reviews", icon: "star" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+  ],
+  investor: [
+    { label: "Overview", href: "/dashboard", icon: "home" },
+    { label: "Recommendations", href: "/dashboard/recommendations", icon: "target" },
+    { label: "Discover Businesses", href: "/dashboard/discover", icon: "search" },
+    { label: "Compare Businesses", href: "/dashboard/compare", icon: "columns" },
+    { label: "Investment Preferences", href: "/dashboard/investor-profile", icon: "sliders" },
+    { label: "Portfolio Showcase", href: "/dashboard/portfolio", icon: "briefcase" },
+    { label: "Messages", href: "/dashboard/messages", icon: "message" },
+    { label: "Reviews", href: "/dashboard/reviews", icon: "star" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+  ],
+  admin: [
+    { label: "Overview", href: "/dashboard/admin", icon: "home" },
+    { label: "Users", href: "/dashboard/admin/users", icon: "users" },
+    { label: "Businesses", href: "/dashboard/admin/businesses", icon: "building" },
+    { label: "Investors", href: "/dashboard/admin/investors", icon: "briefcase" },
+    { label: "Document Verification", href: "/dashboard/admin/verification", icon: "shield" },
+    { label: "Fraud Alerts", href: "/dashboard/admin/fraud", icon: "alert" },
+    { label: "Review Moderation", href: "/dashboard/admin/moderation", icon: "star" },
+    { label: "Audit Logs", href: "/dashboard/admin/audit", icon: "history" },
+    { label: "Platform Analytics", href: "/dashboard/admin/analytics", icon: "chart" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+  ],
+};
+
+/** Which roles may open a given dashboard path. Longest prefix wins. */
+const ACCESS: [string, Role[]][] = [
+  ["/dashboard/admin", ["admin"]],
+  ["/dashboard/business-profile", ["business"]],
+  ["/dashboard/financials", ["business"]],
+  ["/dashboard/versions", ["business"]],
+  ["/dashboard/verification", ["business"]],
+  ["/dashboard/investors", ["business", "admin"]],
+  ["/dashboard/analytics", ["business"]],
+  ["/dashboard/fundability-report", ["business"]],
+  ["/dashboard/recommendations", ["investor"]],
+  ["/dashboard/discover", ["investor", "admin"]],
+  ["/dashboard/compare", ["investor"]],
+  ["/dashboard/investor-profile", ["investor"]],
+  ["/dashboard/portfolio", ["investor"]],
+  ["/dashboard/businesses", ["investor", "admin"]],
+  ["/dashboard/notifications", ["business", "investor"]],
+  ["/dashboard/messages", ["business", "investor"]],
+  ["/dashboard/reviews", ["business", "investor"]],
+  ["/dashboard", ["business", "investor", "admin"]],
+];
+
+export function rolesForPath(pathname: string): Role[] {
+  let best: [string, Role[]] | null = null;
+  for (const entry of ACCESS) {
+    const [prefix] = entry;
+    if (pathname === prefix || pathname.startsWith(prefix + "/")) {
+      if (!best || prefix.length > best[0].length) best = entry;
+    }
+  }
+  return best ? best[1] : [];
+}
+
+export function canAccess(role: Role, pathname: string): boolean {
+  return rolesForPath(pathname).includes(role);
+}
+
+export function isActive(pathname: string, href: string): boolean {
+  if (href === "/dashboard" || href === "/dashboard/admin") return pathname === href;
+  return pathname === href || pathname.startsWith(href + "/");
+}

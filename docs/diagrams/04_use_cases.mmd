@@ -1,0 +1,17 @@
+flowchart LR
+  B([Business user]) --- UC1[UC-1 Register and log in]
+  I([Investor]) --- UC1
+  A([Administrator]) --- UC1
+  B --- UC2[UC-2 Manage business profile]
+  B --- UC3[UC-3 Submit documents for verification]
+  I --- UC4[UC-4 View AI recommendations]
+  I --- UC5[UC-5 Search and filter]
+  B --- UC6[UC-6 Chat with matched party]
+  I --- UC6
+  B --- UC7[UC-7 Predictive analytics and Fundability report]
+  I --- UC7
+  I --- UC8[UC-8 Rate and review]
+  A --- UC9[UC-9 Override verification and moderate]
+  B --- UC10[UC-10 Ask the AI assistant]
+  I --- UC10
+  A --- UC10

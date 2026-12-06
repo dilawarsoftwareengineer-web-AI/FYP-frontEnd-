@@ -1,90 +1,53 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
+import { authApi } from "@/lib/api/endpoints";
+import { errorMessage } from "@/lib/api/client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setIsSubmitted(true);
-    toast.success("Password reset link sent to your email");
-  };
-
-  if (isSubmitted) {
-    return (
-      <Card>
-        <CardContent className="p-8 text-center">
-          <div className="w-16 h-16 rounded-full bg-light-emerald flex items-center justify-center mx-auto mb-4">
-            <svg
-              className="w-8 h-8 text-primary-emerald"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold text-primary-text mb-2">
-            Check your email
-          </h1>
-          <p className="text-sm text-secondary-text mb-6">
-            We've sent a password reset link to {email}
-          </p>
-          <Link href="/login">
-            <Button variant="primary" className="w-full">
-              Back to login
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
-    );
+    setError(null);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError("Enter a valid email address.");
+    setLoading(true);
+    try {
+      await authApi.forgotPassword(email.trim());
+      setSent(true);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setLoading(false);
+    }
   }
 
-  return (
-    <Card>
-      <CardContent className="p-8">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-primary-text mb-2">
-            Reset your password
-          </h1>
-          <p className="text-sm text-secondary-text">
-            Enter your email and we'll send you a reset link
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 mb-6">
-          <Input
-            label="Email"
-            type="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <Button type="submit" variant="primary" className="w-full">
-            Send reset link
-          </Button>
-        </form>
-
-        <p className="text-center text-sm text-secondary-text">
-          Remember your password?{" "}
-          <Link href="/login" className="text-primary-emerald hover:underline">
-            Sign in
-          </Link>
+  if (sent) {
+    return (
+      <div role="status">
+        <h1 className="text-xl font-semibold">Check your email</h1>
+        <p className="mt-2 text-sm text-muted">
+          If an account exists for {email}, a password reset link has been sent. The link expires after a short time and can be used once.
         </p>
-      </CardContent>
-    </Card>
+        <Link href="/login" className="mt-6 inline-block text-sm text-primary hover:underline">Back to log in</Link>
+      </div>
+    );
+  }
+  return (
+    <>
+      <h1 className="text-xl font-semibold">Reset your password</h1>
+      <p className="mt-1 text-sm text-muted">Enter your account email and we will send a reset link.</p>
+      <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+        <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} required />
+        <Button type="submit" className="w-full" loading={loading}>Send reset link</Button>
+      </form>
+      <Link href="/login" className="mt-4 inline-block text-sm text-primary hover:underline">Back to log in</Link>
+    </>
   );
 }

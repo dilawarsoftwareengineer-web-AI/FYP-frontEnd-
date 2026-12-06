@@ -1,0 +1,1 @@
+"""VentureBridge assistant module (INTELLIGENCE)."""

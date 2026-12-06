@@ -1,0 +1,13 @@
+flowchart TD
+  S([Register as business]) --> P[Enter name, CNIC, sector, year, funding sought, type]
+  P --> V{Fields valid? CNIC pattern}
+  V -- no --> P
+  V -- yes --> SV[PUT /api/businesses/me -> version snapshot + audit]
+  SV --> F[Enter year-wise financials PUT /financials/year]
+  F --> D{Mandatory fields complete? BR-3}
+  D -- no --> F
+  D -- yes --> U[Upload registration, tax, CNIC documents]
+  U --> OCR[[OCR verification]]
+  OCR --> T{Badge Verified?}
+  T -- yes --> R[Tier computed; visible in recommendations]
+  T -- no --> W[Pending / Not Verified; re-upload or admin review]

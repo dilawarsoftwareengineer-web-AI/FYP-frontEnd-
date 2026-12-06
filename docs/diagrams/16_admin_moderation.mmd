@@ -1,0 +1,12 @@
+flowchart TD
+  Q[Admin console queues] --> R[Pending reviews]
+  Q --> VQ[Verification cases]
+  Q --> FA[Fraud alerts z-score]
+  R --> D1{Approve / reject + reason}
+  D1 --> P1[PATCH /api/admin/moderation/id]
+  VQ --> D2{Override decision + reason required BR-12}
+  D2 --> P2[POST /api/admin/verifications/id/override]
+  P2 --> RT[recompute_tier]
+  FA --> D3[Investigate / dismiss]
+  P1 & P2 & D3 --> AU[(AuditLog: actor, time, reason)]
+  P1 --> RT

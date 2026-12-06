@@ -1,0 +1,2160 @@
+
+
+Software Requirement Specification & Software Design Specification Document 
+(SRS & SDS DOCUMENT)
+For
+
+Venture Bridge
+
+Version 1.0
+
+By
+Mashab Faraz      232581
+Dilawar Said      233116
+Shah Jahan Bukhari      231235
+
+Supervisor
+Dr. Madiha Yousaf
+
+
+Bachelor of Science in Software Engineering (2023-2027)
+
+
+
+Application Evaluation and Review History
+
+
+Approval
+
+
+
+
+Table of Contents
+
+
+
+	
+
+
+
+
+
+
+
+
+Chapter 1: Introduction
+This chapter introduces the software product, its intended readership, scope, major modules, terminology, and the organization of this SRS and SDS document.
+Purpose
+This document specifies the software requirements and the software design of Venture Bridge, an AI-driven web platform that modernises the startup-investor interaction lifecycle. Venture Bridge combines smart investor-startup matching, OCR-based document verification with a quantified Trust Score, predictive funding-success analytics, business growth dashboards and a conversational AI assistant in one role-aware system tailored to the Pakistani startup ecosystem [1]. The document is derived from the approved FYP-I scope document (Version 1.0) and is intended for the project supervisor (Dr. Madiha Yousaf), the Final Year Project Committee, the developers, testers, evaluators and anyone who will write user or technical documentation for the product.
+Scope
+Venture Bridge is a web-based investment intelligence platform for two primary user roles: businesses (startups and established businesses) seeking funding, and investors seeking curated, verified opportunities. Existing platforms such as AngelList [2], Crunchbase and local Pakistani portals act as passive directories: startups have little visibility to relevant investors, investors must manually screen unverified pitches, and neither side receives predictive or decision-support signals. Venture Bridge addresses this through a twelve-module architecture covering onboarding, profiles, document verification, recommendation, tier ranking, search, secure chat, predictive analytics, visualisation, ratings and administration. Committed work is limited to the items listed below; everything else is treated as future work.
+
+
+Modules
+Venture Bridge consists of twelve modules. Each module ID (M-n) is used throughout this document to trace requirements, design elements, implementation and tests.
+
+
+
+
+
+
+
+
+
+
+Definitions, Acronyms and Abbreviations
+Terms, acronyms and abbreviations used in this document are listed alphabetically.
+
+
+Document Overview
+Chapter 2 describes the product perspective, user classes, operating environment, constraints, assumptions, dependencies and the techniques used to elicit, prioritise and validate requirements. Chapter 3 specifies the functional requirements, use cases, business rules, non-functional requirements and external interfaces. Chapter 4 presents the system design: architecture, design models, data design, human interface design, security and error handling, risks and the sprint plan. Chapter 5 documents implementation and deployment, including core algorithms, external APIs, the REST API and the implemented user interface. Chapter 6 covers testing, evaluation, the requirements traceability matrix and the conclusion. References and appendices follow.
+Chapter Summary. This chapter introduced Venture Bridge, its purpose, scope, twelve modules, terminology and the structure of this document. Chapter 2 describes the overall product and the techniques used to elicit requirements.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Chapter 2: Overall Description and Requirements Elicitation
+This chapter presents the product context, anticipated users, operating environment, constraints, assumptions, dependencies, and techniques used to identify and validate requirements.
+2.1 Product Perspective
+Venture Bridge is a new, self-contained product; it does not replace or extend an existing system. It is conceived as an alternative to passive startup directories (AngelList, Crunchbase, Invest2Innovate Pakistan and Pitchbook), adding automated document verification, personalised matching, predictive analytics and secure messaging. The system follows a three-tier architecture: a Presentation layer (React.js with TypeScript), an Application layer (FastAPI REST and WebSocket services) and a Data/AI layer (PostgreSQL, MongoDB, a Python machine-learning engine and an OCR pipeline). It depends on one external service, an LLM API, for the conversational assistant. The context diagram below shows the system, its user roles and the external service.
+
+Figure 2.1: Context diagram of Venture Bridge
+2.2 User Classes and Characteristics
+The user classes of Venture Bridge, and the external actor it interacts with, are described below.
+
+
+2.3 Operating Environment	
+The operating environment of Venture Bridge is summarised below.
+
+
+OE-1: The system shall operate correctly on the current and previous major versions of Chrome, Edge, Firefox and Safari.
+OE-2: The user interface shall remain usable on viewport widths from 360 px (mobile) to 1920 px (desktop).
+OE-3: The system shall be deployable on a Linux server with PostgreSQL 15+ and MongoDB 7.x.
+
+2.4 Design and Implementation Constraints, Assumptions and Dependencies
+The table below lists design and implementation constraints, assumptions and dependencies. Constraints restrict the available design options; assumptions are believed true but not guaranteed; dependencies are external elements the project relies on. Limitations LI-1 to LI-6 of the scope document are carried over as CON/ASM/DEP entries.
+Assumptions ASM-1 to ASM-3 and dependencies DEP-1 to DEP-3 are listed in the table above so that each can be traced to a requirement, a risk (Chapter 4) or a test (Chapter 6).
+
+
+2.5 Requirement Identifying Techniques
+Elicitation: structured interviews, an online questionnaire, competitive benchmarking and storyboarding with mock-ups.
+Stakeholders: early-stage startup founders, angel investors, the entrepreneurship community (LUMS Centre for Entrepreneurship and NIC Islamabad network), the supervisor and the FYP committee.
+Prioritization: High / Medium / Low, where High = needed for the core matching-and-verification flow, Medium = important for decision support, Low = convenience or enhancement.
+Validation: supervisor review of the scope document, walkthrough of mock-ups with stakeholders, and acceptance criteria for every functional requirement.
+
+Following established requirements-engineering practice [3], techniques were selected to suit an interactive, role-based web application with an AI component. Interviews and the questionnaire capture the pain points and verification expectations of the two user groups; benchmarking shows feature gaps in existing platforms; use cases describe actor-system interaction; storyboarding (the mock-ups in the scope document) confirms the interface-heavy workflows. Their combined findings informed the twelve-module architecture and the composite scoring formula of Module 5.
+Use cases: appropriate for this interactive, role-based application; see Section 3.2.
+Interviews, questionnaires and benchmarking: used to elicit needs and identify feature gaps.
+Storyboarding and prototyping: mock-ups for the discovery feed, business profile, verification portal, analytics, chat and admin console were prepared in the scope document.
+
+Chapter Summary. This chapter described the product perspective, the user classes, the operating environment, the constraints, assumptions and dependencies, and the elicitation, prioritisation and validation techniques. Chapter 3 specifies the requirements in detail.
+
+
+
+
+Chapter 3: Software Requirements Specification
+This chapter specifies functional requirements, use cases, business rules, quality requirements and external interfaces. Requirements must be uniquely identified, clear, feasible, testable and traceable.
+3.1 Functional Requirement Catalogue
+Each functional requirement below is identified as FR-<module>.<n> and corresponds to feature FE-<n> of the same module in the FYP-I scope document, so that scope, requirements, design and tests can be traced to each other. FR-9.7 and FR-9.8 cover the conversational assistant, which the scope document lists as a technical pillar. Priority uses High / Medium / Low as defined in Section 2.5.
+
+
+3.2 Functional Requirement Specification
+The specification of every functional requirement follows, grouped by module. Each requirement states the expected behaviour for valid input and for invalid input or error conditions in its acceptance criteria.
+M-1 User Authentication and Role Management
+FR-1.1: Role-based registration
+
+FR-1.2: JWT-based authentication
+
+FR-1.3: Password hashing
+
+FR-1.4: Role-specific dashboard
+
+FR-1.5: Password recovery
+
+M-2 Business Profile Creation and Management
+FR-2.1: Business profile form
+
+FR-2.2: Year-wise financial data entry
+
+FR-2.3: Startup versus established differentiation
+
+FR-2.4: Revenue and growth chart on profile
+
+FR-2.5: Profile editing with version history
+
+M-3 Investor Profile Management
+FR-3.1: Investor profile fields
+
+FR-3.2: Portfolio showcase
+
+FR-3.3: Sector-interest multi-selection
+
+FR-3.4: Profile visibility control
+
+M-4 Document Verification System
+FR-4.1: Multi-document upload
+
+FR-4.2: OCR text extraction
+
+FR-4.3: String-similarity matching
+
+FR-4.4: Rule-based pattern validation
+
+FR-4.5: Composite Trust Score
+
+FR-4.6: Verification status badge
+
+M-5 AI-Based Recommendation System
+FR-5.1: TF-IDF vectorisation
+
+FR-5.2: Cosine similarity scoring
+
+FR-5.3: Weighted composite score
+
+FR-5.4: Ranked recommendation feed
+
+M-6 Tier-Based Ranking System
+FR-6.1: Tier 1 classification
+
+FR-6.2: Tier 2 classification
+
+FR-6.3: Tier 3 classification
+
+FR-6.4: Tier label display
+
+FR-6.5: Automatic re-tiering
+
+M-7 Search and Filtering System
+FR-7.1: Free-text search
+
+FR-7.2: Multi-dimensional filters
+
+FR-7.3: Combined filters with live count
+
+FR-7.4: Sorting options
+
+M-8 Investor-Business Interaction (Secure Chat)
+FR-8.1: One-to-one messaging channel
+
+FR-8.2: Persistent conversation history
+
+FR-8.3: Real-time delivery
+
+FR-8.4: End-to-end encryption
+
+FR-8.5: Message notifications
+
+M-9 AI Predictive Analytics Module
+FR-9.1: Funding success probability
+
+FR-9.2: Risk category
+
+FR-9.3: Expected ROI estimate
+
+FR-9.4: Business Health Score
+
+FR-9.5: Burn rate and runway
+
+FR-9.6: Fundability Diagnostic Report
+
+FR-9.7: Conversational AI assistant
+
+FR-9.8: Assistant disclaimer and data protection
+
+M-10 Data Visualisation Module
+FR-10.1: Revenue growth line chart
+
+FR-10.2: Profit trend and margin charts
+
+FR-10.3: Burn rate and runway indicators
+
+FR-10.4: Investment comparison dashboard
+
+FR-10.5: Chart rendering and export
+
+M-11 Rating and Review System
+FR-11.1: Star rating
+
+FR-11.2: Written review with moderation
+
+FR-11.3: Aggregated rating display
+
+FR-11.4: Rating as tier weighting factor
+
+M-12 Admin Panel
+FR-12.1: Activity monitoring and audit logs
+
+FR-12.2: Manual verification override
+
+FR-12.3: Fraud-detection alerts
+
+FR-12.4: Moderation queue
+
+FR-12.5: Platform analytics
+
+Use case Specification
+Use cases describe the interaction between actors and Venture Bridge. The actors are the Business User, the Investor, the Administrator and the external LLM API. The use case diagram below shows how they relate to the main use cases; detailed specifications follow.
+
+Figure 3.1: Use case diagram of Venture Bridge
+UC-1: Register and Log In
+
+UC-2: Create and Manage Business Profile
+
+UC-3: Submit Documents for Verification
+
+UC-4: View AI Recommendations
+
+UC-5: Search and Filter Businesses
+
+UC-6: Chat with a Matched Party
+
+UC-7: View Predictive Analytics and Fundability Report
+
+UC-8: Rate and Review a Business
+
+UC-9: Override Verification and Moderate Content
+
+UC-10: Ask the AI Assistant
+
+
+3.3 Business Rules
+The business rules below govern the functional behaviour of Venture Bridge.
+
+3.4 Non-Functional Requirements
+Quality requirements are grouped by category in the ID (P = performance, R = reliability and availability, A = accuracy, S = security, PR = privacy, U = usability, M = maintainability, SC = scalability). Accuracy targets come from the business objectives BO-1 to BO-6 of the scope document; the remaining numeric targets are proposed values to be confirmed with the supervisor.
+
+
+3.5 External Interface Requirements
+Venture Bridge communicates with users through a web interface and with external software and services through the interfaces below.
+
+User Interface Requirements
+The interface shall be a responsive single-page application built with React.js and Tailwind CSS, with a sidebar for primary navigation (Intelligent Feed, Startup Profiles, Verification System, Predictive Analytics, Secure Messaging, Admin Console).
+Fonts, icons, colour scheme and common controls shall follow one design system defined in Chapter 4; tier labels, verification badges and Trust Scores use consistent colours and wording on every screen.
+Layouts shall work from 360 px to 1920 px viewport width.
+A global search box, a notification bell and a clearly visible assistant entry point shall be available on every authenticated page.
+Validation errors shall appear next to the field; success and failure of actions shall appear as short notifications; destructive actions shall ask for confirmation.
+The initial release shall be English only.
+Text contrast, focus order and keyboard operation shall meet NFR-U3.
+The mock-ups in the scope document (Appendix A) are conceptual and will be replaced by the committed screens in Chapter 4.
+Software Interfaces
+The backend connects to the databases, ML and OCR components and the LLM API as listed in the interface table below. Interface IDs are used by the design and test chapters.
+SI-1: The system shall store structured data (users, profiles, financial data, scores, tiers, messages, reviews) in PostgreSQL 15+.
+SI-2: The system shall store analytics data, logs and audit records in MongoDB 7.x.
+SI-3: The system shall send assistant questions to the configured LLM API over HTTPS and shall process the JSON response.
+SI-4: The system shall pass uploaded document images to the Tesseract / EasyOCR pipeline and receive extracted text.
+Hardware Interfaces
+Venture Bridge has no dedicated hardware interface. Users may photograph or scan documents with their own device and upload them through the browser file selector (HI-1).
+HI-1: The system shall accept image (JPG, PNG) and PDF files uploaded through the browser.
+Communications Interfaces
+The system uses HTTPS for browser-server communication, WSS for chat and an email service for recovery and notification messages.
+CI-1: The system shall send password-recovery and notification emails through an SMTP or email service over TLS.
+CI-2: The system shall exchange chat messages through WebSocket (WSS) connections and shall reconnect automatically after a dropped connection.
+CI-3: The system shall expose its functions to the web client through a REST API with JSON over HTTPS.
+
+Chapter Summary. This chapter specified 60 functional requirements with acceptance criteria, ten use cases, sixteen business rules, twenty-three non-functional requirements and the external interfaces. Chapter 4 presents the design that satisfies them.
+
+
+
+
+
+Chapter 4: System Design
+This chapter translates approved requirements into architecture, models, data structures, interface design, security controls, operational behavior and an implementation plan.
+4.1 Design Methodology and Software Process Model
+Venture Bridge is developed with the Scrum framework [4], an iterative and incremental Agile process. The product backlog is the functional requirement catalogue of Chapter 3, ordered by the High / Medium / Low priorities. Work is organised in two-week sprints, each ending with a review with the supervisor and a working increment deployed to the staging environment. A requirement is done when its acceptance criteria pass, its unit tests pass, the code has been reviewed by a second team member and the feature runs on staging.
+The design follows an object-oriented methodology expressed in UML [5]. Use cases capture user goals, class diagrams capture the domain and service structure, and sequence, activity and state diagrams capture behaviour. This document is organised after the content recommended by IEEE Std 1016 for software design descriptions [6].
+This approach was chosen for four reasons. First, parts of the system, especially OCR accuracy and the prediction model, cannot be fully specified in advance, so short feedback cycles reduce the risk of building the wrong thing. Second, the twelve modules map naturally to backlog items and can be built and demonstrated one after another. Third, a three-member team with a fixed evaluation schedule benefits from timeboxed iterations and a visible priority order that lets low-priority features be dropped first. Fourth, the domain consists of clear roles and entities (users, profiles, documents, scores, conversations), which suits object-oriented decomposition.
+4.2 Architectural Design
+
+Figure 4.1: Layered architecture of Venture Bridge
+Architecture style. Venture Bridge uses a three-tier layered architecture in a client-server arrangement. The Presentation layer is a React.js single-page application. The Application layer is a modular FastAPI service that exposes a REST API and a WebSocket endpoint, with JWT-based authentication middleware in front of every protected route. The Data/AI layer contains PostgreSQL, MongoDB, encrypted document storage, the Scikit-learn engine and the OCR pipeline. The backend is a modular monolith: each of the twelve modules is its own package with its own routes, services and data access, which satisfies NFR-M1 and keeps deployment simple for a small team.
+Communication. The browser talks to the backend over HTTPS (REST, JSON) and WSS (chat). The backend calls the OCR pipeline and ML engine in-process or through a worker process, and calls the LLM API and the email service as external services with timeouts (NFR-P5, NFR-R3).
+Table 4.1 decomposes the system into components and maps them to modules.
+Table 4.1: Architectural decomposition
+
+Deployment view. The deployment topology, with the Nginx reverse proxy, containers, databases, backups and CI/CD, is shown in Section 5.5.
+Architecture decision records (ADRs). Table 4.2 records the main architecture decisions.
+Table 4.2: Architecture decision records
+
+4.3 Design Models
+Venture Bridge is object-oriented, so the applicable models are the use case, class, sequence, activity, state and component views, together with data flow diagrams for the information flow and an ER diagram for data (Section 4.4). Event-response tables and structure charts are not used because the system is neither real-time nor procedural. The use case diagram and detailed use cases are in Section 3.2 (Figure 3.1), and the component view is the architecture diagram and decomposition table of Section 4.2.
+Class diagram. The class diagram shows the main domain classes and services. User is specialised by Administrator; a User owns at most one BusinessProfile or InvestorProfile. A BusinessProfile has one or more Documents whose results are combined by the VerificationService into the Trust Score and badge. The RecommendationEngine, RankingService and PredictionService read profiles to produce match scores, tiers and predictions. Conversations connect an InvestorProfile with a BusinessProfile and contain encrypted Messages; Reviews link investors to the businesses they rate.
+
+Figure 4.2: Class diagram of the main domain classes and services
+Sequence diagrams. The three sequence diagrams below show the most important interactions.
+Document verification (FR-4.1 to FR-4.6, UC-3). The business user uploads three documents; the API validates the request, calls the OCR pipeline, compares the extracted text with the profile, applies the rules, stores the Trust Score and badge and returns the result.
+
+Figure 4.3: Sequence diagram: document verification
+Recommendation feed (FR-5.1 to FR-5.4, UC-4). The API loads the investor's interests and the verified businesses, the recommendation engine computes TF-IDF similarity and the composite score, and a ranked list is returned to the interface.
+
+Figure 4.4: Sequence diagram: recommendation feed
+Secure chat (FR-8.1 to FR-8.5, UC-6). The sender's browser encrypts the message and sends it over WSS; the server checks the token and the match rule, stores only ciphertext and pushes it to the recipient, whose browser decrypts and displays it.
+
+Figure 4.5: Sequence diagram: secure chat
+Activity diagram. The activity diagram models the verification workflow from upload to badge assignment, including the two error paths for invalid files and unreadable text.
+
+Figure 4.6: Activity diagram: document verification and Trust Score
+State diagram. The state diagram models the verification badge of a business as defined by BR-4: Not Verified, Pending and Verified, with the transitions caused by scoring, administrator decisions and changes to identity data.
+
+Figure 4.7: State diagram: verification badge of a business
+Data flow diagrams. Level 0 of the data flow diagram is the context diagram in Figure 2.1. Level 1 below decomposes Venture Bridge into eight processes, six data stores and the external entities.
+
+Figure 4.8: Level 1 data flow diagram of Venture Bridge
+4.4 Data Design
+The information domain consists of accounts, business and investor profiles, financial records, verification documents and scores, recommendations and predictions, conversations and messages, reviews and audit records. Transactional entities are stored in PostgreSQL, where foreign keys and constraints protect integrity. Audit logs and analytics events are written to MongoDB as append-only documents. Uploaded files are stored on an encrypted volume and referenced by path from the documents table. Retention: messages and profiles are kept while the account exists; documents and CNIC data are deleted within 30 days of a deletion request (NFR-PR1); audit logs are kept for at least 12 months. Figure 4.9 shows the entity-relationship model. The audit_logs entity is stored in MongoDB; all other entities are PostgreSQL tables.
+
+Figure 4.9: Entity-relationship diagram
+Data dictionary. Table 4.3 is the data dictionary.
+Table 4.3: Data dictionary
+
+Normalization. The relational schema is in third normal form: profile, financial, document, message and review data are in separate tables linked by foreign keys, and derived values such as Trust Score and tier are stored only as cached results that are recomputed when their inputs change.
+Constraints. Email is unique; stars are between 1 and 5; Trust Score and Business Health Score are between 0 and 100; ticket_min must not exceed ticket_max; (business_id, year) is unique in financial_records; foreign keys use restricted deletion except for profile versions and messages, which are removed when their owner is deleted.
+Indexes. A unique index on users.email; indexes on business_profiles (sector, tier, badge) for filtering; a full-text index on business name and sector for search; an index on messages (conv_id, sent_at) for history; an index on recommendations (investor_id, score descending) for the feed; and an index on documents (business_id).
+4.5 Human Interface Design
+Users complete their tasks through a left-hand navigation menu that differs by role, a global search box and a notification bell. Forms validate input next to each field, long operations show their status (for example OCR processing), and consistent colours mark verification badges (green Verified, amber Pending, red Not Verified) and tiers. The AI Assistant is available from the feed and other pages. Table 4.4 lists the screens; the mock-ups that follow are the conceptual designs of those screens.
+Table 4.4: Screen inventory
+
+
+Login and registration
+
+Business profile
+
+Document verification
+
+ Discovery feed
+
+Business profile, investor view
+
+Predictive analytics
+
+ Secure messages
+
+Admin console
+Navigation flow. The navigation flow shows how each role moves between screens after login. Business users move among profile, verification, analytics and messages; investors move among the feed, search, business profiles, ratings and messages; administrators work from the Admin Console.
+
+Figure 4.18: Navigation flow of the three roles
+4.6 Security, Error Handling and Logging Design
+Table 4.5 lists the security, error-handling and logging design, each traced to requirements. Bcrypt password hashing [10] and signed JSON Web Tokens [11] are used for authentication.
+Security, error handling and logging design
+
+Error handling and user messages. The API returns a consistent JSON error body with an error code and a plain-language message. Users never see stack traces; unexpected errors show a generic message and a reference code that links to the server log.
+Logging levels and protection. Logs use INFO for normal events, WARNING for rejected or suspicious requests and ERROR for failures. Passwords, tokens, CNIC numbers, document text and message content are never written to logs. Application logs are stored in MongoDB and on the server, readable only by administrators.
+Retention and monitoring. Application logs are kept for 90 days and audit logs for at least 12 months. Uptime and error-rate checks run against the production server and notify the team when thresholds are exceeded.
+4.7 Risk Analysis and Sprint Plan
+Table 4.6 lists the main risks with their mitigation and owner.
+Table 4.6: Risk analysis
+
+Sprints are two weeks long and are counted from the start of FYP-II; calendar dates will be fixed with the supervisor. All statuses are Planned because implementation has not started.
+Table 4.7: Sprint plan
+
+Chapter Summary. This chapter presented the Scrum process and object-oriented design approach, the three-tier modular architecture with its decision records, the design models, the data design with the data dictionary, the screen designs, the security and error-handling design, the risks and the sprint plan. Chapter 5 describes how the design is implemented and deployed.
+Chapter 5: Implementation and Deployment
+This chapter documents how the approved design was implemented and deployed. Do not reproduce source code; present only the algorithms, integrations, interfaces and operational configuration needed to understand and evaluate the system.
+
+5.1 Algorithms
+This section gives the pseudocode of the core algorithms. Numeric weights and thresholds are default values stored in configuration and are tuned during testing; they are listed as open items in Appendix B. Source code is not reproduced.
+
+TF-IDF term weighting follows Salton and Buckley [12]; the implementation uses Scikit-learn [13].
+
+OCR uses the Tesseract engine [14].
+
+
+Logistic regression follows Hastie et al. [15].
+
+
+5.2 External APIs/SDKs
+Table 5.1 lists the third-party libraries, SDKs and services used.
+Table 5.1: External libraries, SDKs and APIs
+
+5.3 REST API Specification
+Table 5.2 specifies the REST endpoints and the chat WebSocket. All endpoints are served over HTTPS, use JSON unless stated, and return the error body described in Section 4.6. Components implementing them are the modules named in Table 4.1.
+Table 5.2: REST API specification
+
+5.4 Implemented User Interface
+This section presents the user interface of each subsystem: the business application (S1 to S3, S6), the investor application (S4, S5), the shared messaging screen (S7) and the administration application (S8). The purpose, role and main controls of each screen are given in Table 4.4. The screens below are the mock screenshots produced for the design; they are placeholders and must be replaced by screenshots of the implemented screens as each sprint is completed.
+Registration and login. The user picks a role, enters email and password and submits; errors appear beside the fields.
+
+Login and registration (replace with implemented screen)
+Business profile. The business user edits details and year-wise financial data; saving creates a new version and refreshes the chart.
+
+Business profile (replace with implemented screen)
+Document verification. Uploaded documents show OCR status and match results; the Trust Score and badge update after processing.
+
+Figure 5.3: Mock screenshot S3: Document verification (replace with implemented screen)
+Discovery feed. Investors filter and sort ranked business cards that show tier, badge, Trust Score and match percentage, and can ask the assistant.
+
+Figure 5.4: Mock screenshot S4: Discovery feed (replace with implemented screen)
+Business profile for investors. Shows verification, tier, key metrics, revenue trend and reviews, with actions to open a chat or rate the business.
+
+Figure 5.5: Mock screenshot S5: Business profile, investor view (replace with implemented screen)
+Predictive analytics. Shows funding probability, risk category, expected ROI, health score and runway, and downloads the Fundability Diagnostic Report.
+
+Figure 5.6: Mock screenshot S6: Predictive analytics (replace with implemented screen)
+Secure messages. Matched users exchange encrypted messages in real time; unread alerts clear when a conversation is opened.
+
+Figure 5.7: Mock screenshot S7: Secure messages (replace with implemented screen)
+Admin console. Administrators resolve verification disputes with a reason, review fraud alerts and moderate reviews and reports.
+
+Figure 5.8: Mock screenshot S8: Admin console (replace with implemented screen)
+5.5 Deployment
+Environments. Table 5.3 summarises the environments.
+Table 5.3: Environments
+
+Server setup. The server runs a current Ubuntu LTS release with Docker and Docker Compose. Nginx terminates TLS and serves the React production build; FastAPI runs under Uvicorn workers in a container; the ML and OCR worker runs in a second container; PostgreSQL 15+ and MongoDB 7.x run with persistent volumes; uploaded documents are kept on an encrypted volume. Only ports 80 and 443 are open. Secrets (database passwords, JWT signing key, LLM API key, SMTP credentials) are supplied as environment variables or a secrets file kept out of the repository and never written to logs.
+CI/CD. GitHub Actions runs on every pull request: code lint, unit tests with a coverage check (NFR-M1) and a frontend build. A merge to the main branch builds the container images and deploys to staging, followed by smoke tests. Production deployment happens from a tagged release after manual approval. Work items are tracked in Jira or Trello.
+Backup and monitoring. Daily pg_dump and mongodump backups are kept for 14 days and restored to staging once per release to prove recovery (NFR-R2). Uptime, error-rate and disk checks notify the team; application and audit logs follow the retention rules of Section 4.6.
+Deployment diagram. Figure 5.9 shows the production topology.
+
+Figure 5.9: Deployment diagram of the production environment
+Chapter Summary. This chapter described the core algorithms, the external libraries and services, the REST API, the user interface screens and the deployment approach. The implemented screenshots replace the mock-ups as development progresses. Chapter 6 defines how the implementation will be tested and traced to the requirements.
+Chapter 6: Testing, Evaluation and Conclusion
+This chapter demonstrates that the implemented system meets its functional and non-functional requirements. Testing must be completed before operational use and must include evidence, actual results and defect handling.
+6.1 Unit Testing
+Unit tests check individual functions and classes with valid, invalid and boundary inputs. Actual results are recorded when the tests are run.
+Table 6.1: Unit test cases
+
+6.2 Functional Testing
+Functional tests cover every functional requirement at least once; the references in each test case name the requirements covered, and Section 6.7 gives the full traceability.
+Table 6.2: Functional test cases
+
+6.3 Business Rules Testing
+Each business rule is tested with decision-table style conditions and expected actions; BR-4 has three rows because it has three outcomes.
+Table 6.3: Business rule test cases
+
+6.4 Integration Testing
+Integration tests exercise the interfaces between modules, services, databases and external systems, including failure of an external service.
+Table 6.4: Integration test cases
+
+6.5 Non-Functional Testing
+Every non-functional requirement of Section 3.4 has one test. Targets are copied from the requirement; observed results are recorded when the tests are run in the staging environment.
+Table 6.5: Non-functional test cases
+
+6.6 Test Summary and Defect Log
+Counts of planned tests are fixed by this plan. Execution counts and pass rates are filled in after testing, and failed tests are entered in the defect log.
+Table 6.6: Test summary
+
+Table 6.7: Defect log
+
+Requirements Traceability Matrix
+The matrix traces every functional and non-functional requirement to its source, design element, implementation component and test case. Component names are the planned package and page names. All statuses are Planned.
+Table 6.8: Requirements traceability matrix
+
+Conclusion, Limitations and Future Enhancements
+This document defines the requirements and the design of Venture Bridge: twelve modules, 60 functional requirements, 16 business rules and 23 measurable quality requirements, supported by a three-tier modular architecture, a data model, screen designs, a security design and a sprint plan. Implementation, testing and evaluation are still to be carried out. The result columns of Chapter 6 and the table below are therefore intentionally empty, and this chapter must be completed with measured results once testing has finished.
+
+Table 6.9 states how each project objective will be verified.
+Table 6.9: Verification of project objectives
+
+Limitations.
+• Document verification depends on image quality and uses OCR of uploaded documents only; it is not checked against SECP or FBR records (LI-1, CON-3).
+• Prediction accuracy depends on the amount and quality of historical data available for training (LI-2).
+• Recommendations are based on the sector chosen at profile creation, so niche or cross-sector businesses may rank lower (LI-3).
+• The assistant depends on an external LLM provider (LI-4).
+• The product is web-only and English-only, and does not process payments (LI-5, LI-6).
+• Weights and thresholds (Trust Score, tiers, risk categories) are initial values that must be tuned and validated with real data.
+Future enhancements.
+• Native Android and iOS applications.
+• Verification against SECP and FBR records when official interfaces become available.
+• Escrow or payment integration for completed investments, with the required compliance.
+• Urdu and other language support.
+• Stronger models such as gradient boosting and embedding-based matching once enough data exists.
+• Image-forensics checks for tampered documents and a virtual data room for due diligence.
+• SMS and push notifications and portfolio analytics for investors.
+Chapter Summary. This chapter defined the unit, functional, business-rule, integration and non-functional tests, their expected results, the traceability from every requirement to design, implementation and tests, and the plan for verifying the project objectives. Execution results, the defect log and the final conclusion are to be completed after the system is built and tested.
+References
+[1] National Incubation Centre (NIC) Islamabad, “Startup ecosystem report Pakistan 2023,” NIC Islamabad, Islamabad, Pakistan, 2023. [Online]. Available: https://www.nic.org.pk. [Accessed: Apr. 2025].
+[2] AngelList, “How AngelList works,” AngelList. [Online]. Available: https://www.angellist.com/how-it-works. [Accessed: Apr. 2025].
+[3] Systems and Software Engineering—Life Cycle Processes—Requirements Engineering, ISO/IEC/IEEE Standard 29148:2018, 2018.
+[4] K. Schwaber and J. Sutherland, The Scrum Guide, Nov. 2020. [Online]. Available: https://scrumguides.org.
+[5] I. Sommerville, Software Engineering, 10th ed. Harlow, U.K.: Pearson, 2016.
+[6] IEEE Standard for Information Technology—Systems Design—Software Design Descriptions, IEEE Std 1016-2009, 2009.
+[7] S. Robertson and H. Zaragoza, “The probabilistic relevance framework: BM25 and beyond,” Foundations and Trends in Information Retrieval, vol. 3, no. 4, pp. 333–389, 2009.
+[8] Y. LeCun, Y. Bengio, and G. Hinton, “Deep learning,” Nature, vol. 521, no. 7553, pp. 436–444, May 2015.
+[9] I. Fette and A. Melnikov, “The WebSocket protocol,” RFC 6455, Internet Engineering Task Force, Dec. 2011.
+[10] N. Provos and D. Mazières, “A future-adaptable password scheme,” in Proc. USENIX Annual Technical Conf. (FREENIX Track), Monterey, CA, USA, 1999, pp. 81–91.
+[11] M. Jones, J. Bradley, and N. Sakimura, “JSON Web Token (JWT),” RFC 7519, Internet Engineering Task Force, May 2015.
+[12] G. Salton and C. Buckley, “Term-weighting approaches in automatic text retrieval,” Information Processing & Management, vol. 24, no. 5, pp. 513–523, 1988.
+[13] F. Pedregosa et al., “Scikit-learn: Machine learning in Python,” Journal of Machine Learning Research, vol. 12, pp. 2825–2830, Oct. 2011.
+[14] R. Smith, “An overview of the Tesseract OCR engine,” in Proc. 9th Int. Conf. Document Analysis and Recognition (ICDAR), Curitiba, Brazil, 2007, vol. 2, pp. 629–633.
+[15] T. Hastie, R. Tibshirani, and J. Friedman, The Elements of Statistical Learning: Data Mining, Inference, and Prediction, 2nd ed. New York, NY, USA: Springer, 2009.
+Appendices
+Appendix A
+Use case list
+
+Appendix B
+TBD list: decisions and values still open
+
+Appendix C
+Sample test data
+Businesses (revenue in PKR millions, growth in percent, funding sought in PKR millions)
+
+Investors (ticket size in PKR millions)
+
+Appendix D
+Diagram notation reference
+
+Appendix E
+General Coding Standards
+Use consistent naming and formatting conventions.
+Keep functions and modules focused and cohesive.
+Validate inputs and handle exceptions deliberately.
+Do not hard-code credentials, secrets or environment-specific configuration.
+Document public interfaces and non-obvious decisions.
+Use version control with meaningful commits and peer review where possible.
+Add automated tests for critical logic and regressions.
+ | Air University, Islamabad
+
+Comments by Committee | Action Taken
+[Enter] | [Enter]
+[Enter] | [Enter]
+[Enter] | [Enter]
+[Enter] | [Enter]
+[Enter] | [Enter]
+
+Role | Name | Signature | Date
+Supervisor | Dr. Madiha Yousaf |  | 
+FYP Head | Dr. Farhad |  | 
+
+Scope Category | Description
+In Scope | - Role-based registration and login (Business / Investor) with JWT sessions and bcrypt password hashing.
+- Business profiles with year-wise financial data; investor profiles with sector interests and ticket size.
+- OCR-based verification of registration certificate, tax certificate and owner CNIC, producing a Trust Score (0-100).
+- AI recommendation engine (TF-IDF, cosine similarity, weighted composite score) and tier-based business ranking.
+- Search and filtering, WebSocket-based secure chat, rating and review with moderation.
+- Predictive analytics (funding probability, risk category, expected ROI, Business Health Score, burn rate and runway, Fundability Diagnostic Report) and interactive data-visualisation dashboards.
+- LLM-API-powered conversational assistant for all user roles.
+- Admin panel with audit logs, manual verification override, fraud-detection alerts and moderation.
+- English-language web application accessible through a browser.
+Out of Scope | - Direct payment processing or fund transfers (the platform facilitates introductions only).
+- Integration with SECP or FBR APIs.
+- Native iOS and Android applications.
+- Multi-language localisation beyond English in the initial release.
+Benefits | - Startups gain visibility to matched investors and receive an actionable Fundability Diagnostic Report.
+- Investors cut screening effort through verified profiles, Trust Scores, tiers and match scores (target: 50% less due-diligence time per profile, BO-2).
+- Reduced startup-investor mismatch (target: 40%, BO-1) and a fraud-resistant, admin-governed marketplace (BO-6).
+- AI outputs are presented through a non-technical dashboard (BO-5).
+
+Module ID | Module Name | Description | Primary Actor or User
+M-1 | User Authentication and Role Management | Secure registration, login, session management and password recovery for the Business and Investor roles. | Business user, Investor, Administrator
+M-2 | Business Profile Creation and Management | Investor-facing business profiles with identity details, year-wise financial data, startup/established differentiation and version history. | Business user
+M-3 | Investor Profile Management | Investor identity, sector interests, ticket size, optional portfolio showcase and profile visibility controls. | Investor
+M-4 | Document Verification System | OCR extraction and validation of business documents; produces a composite Trust Score (0-100) and a verification badge. | Business user, Administrator
+M-5 | AI-Based Recommendation System | Personalised ranked business recommendations using TF-IDF, cosine similarity and a weighted composite score. | Investor
+M-6 | Tier-Based Ranking System | Classifies verified businesses into Tier 1, 2 or 3 and re-tiers automatically when data changes. | Investor, Business user
+M-7 | Search and Filtering System | Free-text search, multi-dimensional filters and sorting for manual discovery. | Investor, Business user
+M-8 | Investor-Business Interaction Module (Secure Chat) | One-to-one real-time encrypted messaging between matched parties with history and notifications. | Investor, Business user
+M-9 | AI Predictive Analytics Module | Funding success probability, risk category, expected ROI, Business Health Score, burn rate and runway, Fundability Diagnostic Report, and the LLM-based conversational assistant. | Investor, Business user
+M-10 | Data Visualisation Module | Interactive revenue, profit, burn-rate and portfolio-comparison charts. | Investor, Business user
+M-11 | Rating and Review System | Star ratings and moderated written reviews that feed aggregated ratings and tier ranking. | Investor, Administrator
+M-12 | Admin Panel | Governance: audit logs, manual verification override, fraud-detection alerts, moderation queue and platform analytics. | Administrator
+
+Term or Acronym | Definition
+Admin | Platform administrator who monitors activity, moderates content and can override verification decisions.
+API | Application Programming Interface.
+bcrypt | Adaptive password-hashing function that uses a configurable salt cost.
+Burn Rate | Rate at which a startup spends its cash reserves, usually per month.
+Business Health Score | Score (0-100) derived from revenue growth, customer growth, financial stability and funding history.
+Business User | Founder or owner of a startup or established business who registers on the platform to seek funding.
+CNIC | Computerised National Identity Card issued in Pakistan.
+Cosine Similarity | Measure of similarity between two vectors based on the cosine of the angle between them.
+EasyOCR | Open-source OCR library used as an alternative to Tesseract.
+F1-score | Harmonic mean of precision and recall for a classifier.
+FBR | Federal Board of Revenue, Pakistan.
+FR | Functional Requirement.
+Fundability Diagnostic Report | Downloadable report benchmarking a startup against verified sector peers with prioritised improvement actions.
+Investor | Angel investor, venture fund or other capital provider who registers to discover and evaluate businesses.
+JWT | JSON Web Token used for stateless authentication.
+LLM | Large Language Model accessed through an external API.
+Logistic Regression | Statistical classification model used to estimate funding success probability.
+NFR | Non-Functional Requirement.
+NIC | National Incubation Centre, Islamabad.
+OCR | Optical Character Recognition.
+REST | Representational State Transfer, the style used for the backend web API.
+ROI | Return on Investment.
+Runway | Estimated number of months a startup can operate before its cash is exhausted.
+SDS | Software Design Specification.
+SECP | Securities and Exchange Commission of Pakistan.
+SRS | Software Requirements Specification.
+TF-IDF | Term Frequency-Inverse Document Frequency, a text vectorisation technique.
+Tier | Performance category (Tier 1, 2 or 3) assigned to a verified business by the ranking system.
+Trust Score | Composite score (0-100) expressing the authenticity of a business, derived from document verification.
+WebSocket | Protocol providing real-time bidirectional communication between browser and server.
+
+User Class or Actor | Description | Expected Skills | Main Responsibilities or Interactions
+Business User | Founder or owner of a startup or established business seeking funding. Registers, builds a profile with financial data, uploads documents and chats with matched investors. | Basic web literacy; knows own financial figures; no technical or AI knowledge assumed. | Creates and edits the business profile; uploads verification documents; views Trust Score, tier, predictive analytics and Fundability Diagnostic Report; chats with investors. Frequent use during fundraising.
+Investor | Angel investor or venture fund looking for verified, relevant opportunities. | Familiar with investment evaluation concepts; basic web literacy. | Defines sector interests and ticket size; browses recommendations, search and filters; reviews analytics; chats with businesses; rates and reviews. Regular use.
+Administrator | Platform staff responsible for governance and trust. | Technical and moderation skills; familiar with the verification rules. | Monitors audit logs; overrides disputed verifications; reviews fraud alerts; moderates reviews and profile reports; reads platform analytics. Daily use.
+LLM API Provider (external actor) | Third-party service (OpenAI / Anthropic API) that produces natural-language answers for the assistant. | Not applicable (external system). | Receives assistant queries from the backend and returns responses.
+
+Environment Item | Specification or Version | Purpose
+Client browsers | Current and previous major versions of Chrome, Edge, Firefox and Safari | Access to the web application
+Client devices | Desktop and laptop computers; tablet and mobile browsers through a responsive layout (no native app) | Use by businesses and investors
+Application server | Python with FastAPI 0.110+ (REST and WebSocket) on a Linux server | Business logic, authentication, real-time chat
+Databases | PostgreSQL 15+ (structured data); MongoDB 7.x (analytics and logs) | Persistent storage
+AI / OCR runtime | Python with Scikit-learn, Pandas, NumPy; Tesseract 5.x / EasyOCR 1.7 | Matching, prediction and document text extraction
+Network and hosting | Internet access over HTTPS/WSS; hosting by the deployment partner (Alright Tech) | Public access and external API calls
+
+ID | Type | Statement | Rationale or Source | Impact if Invalid
+CON-1 | Constraint | The system shall be a browser-based web application; no native mobile application is built. | Scope document, Out of Scope (LI-5) | Mobile users must use a responsive browser view.
+CON-2 | Constraint | The platform shall facilitate introductions only and shall not process payments or transfer funds. | Scope document (LI-6); regulatory and effort limits | Any payment feature would require new scope and compliance work.
+CON-3 | Constraint | The system shall not integrate with SECP or FBR APIs; verification is based on OCR of uploaded documents. | Scope document, Out of Scope | Verification remains document-based and cannot be confirmed against government records.
+CON-4 | Constraint | The system shall use the approved stack: React.js with TypeScript, Tailwind CSS, FastAPI, PostgreSQL, MongoDB, Scikit-learn, Tesseract / EasyOCR. | Scope document, Tools and Technologies | A change of stack affects design, schedule and team skills.
+CON-5 | Constraint | Recommendation and prediction shall use established techniques (TF-IDF, cosine similarity, logistic regression) rather than experimental models. | Scope document, Abstract and Introduction | More advanced models fall outside the feasibility of a final-year timeframe.
+CON-6 | Constraint | The initial release shall support the English language only. | Scope document, Out of Scope | Urdu-speaking users are not supported at launch.
+ASM-1 | Assumption | Users upload clear, legible scans or photographs of their documents. | Scope document (LI-1) | OCR accuracy and the Trust Score degrade; more manual admin overrides are needed.
+ASM-2 | Assumption | Enough historical investment records are available to train the logistic regression model at launch. | Scope document (LI-2) | Prediction accuracy may fall below the F1 target (BO-4) in early operation.
+ASM-3 | Assumption | Businesses choose their sector correctly at profile creation. | Scope document (LI-3) | Niche or cross-sector businesses receive lower match scores.
+DEP-1 | Dependency | The conversational assistant depends on an external LLM API (OpenAI / Anthropic) and its availability and service levels. | Scope document (LI-4) | The assistant becomes unavailable or degraded; the rest of the platform is unaffected.
+DEP-2 | Dependency | Email delivery (SMTP or an email service) is required for password recovery and notifications. | Module 1, FE-5 | Users cannot recover passwords or receive email alerts.
+DEP-3 | Dependency | A hosting environment is provided by the deployment partner (Alright Tech). | Scope document, Stakeholders | Deployment must be re-planned on another host.
+
+Technique | Stakeholders or Source | Purpose | Evidence or Output
+Structured interviews | Five early-stage startup founders and three angel investors in Islamabad | Identify pain points in fundraising and screening workflows | Pain-point list that shaped the verification, matching and analytics modules
+Online questionnaire | Members of the LUMS Centre for Entrepreneurship and the NIC Islamabad network | Collect quantitative preferences on desired features and verification expectations | Feature preferences that informed module scope and priorities
+Competitive benchmarking | AngelList, Crunchbase, i2i Pakistan and Pitchbook | Identify feature gaps and best practices | Comparison table in the scope document (Section 4)
+Use case analysis | Project team with the supervisor | Describe actor-system interaction for the core flows | Use cases UC-1 to UC-10 (Section 3.2)
+Storyboarding / mock-ups | Project team; supervisor review | Confirm interface-heavy workflows before design | Six mock-up screens (scope document, Appendix A)
+
+FR ID | Feature or Module | Requirement Title | Priority | Dependencies
+FR-1.1 | M-1 | Role-based registration | High | None
+FR-1.2 | M-1 | JWT-based authentication | High | FR-1.1
+FR-1.3 | M-1 | Password hashing | High | FR-1.1
+FR-1.4 | M-1 | Role-specific dashboard | High | FR-1.2
+FR-1.5 | M-1 | Password recovery | Medium | FR-1.1, DEP-2
+FR-2.1 | M-2 | Business profile form | High | FR-1.4
+FR-2.2 | M-2 | Year-wise financial data entry | High | FR-2.1
+FR-2.3 | M-2 | Startup versus established differentiation | Medium | FR-2.1
+FR-2.4 | M-2 | Revenue and growth chart on profile | Medium | FR-2.2, FR-10.1
+FR-2.5 | M-2 | Profile editing with version history | Medium | FR-2.1
+FR-3.1 | M-3 | Investor profile fields | High | FR-1.4
+FR-3.2 | M-3 | Portfolio showcase | Low | FR-3.1
+FR-3.3 | M-3 | Sector-interest multi-selection | High | FR-3.1
+FR-3.4 | M-3 | Profile visibility control | Medium | FR-3.1, FR-4.6
+FR-4.1 | M-4 | Multi-document upload | High | FR-2.1
+FR-4.2 | M-4 | OCR text extraction | High | FR-4.1
+FR-4.3 | M-4 | String-similarity matching | High | FR-4.2, FR-2.1
+FR-4.4 | M-4 | Rule-based pattern validation | High | FR-4.2
+FR-4.5 | M-4 | Composite Trust Score | High | FR-4.3, FR-4.4
+FR-4.6 | M-4 | Verification status badge | High | FR-4.5
+FR-5.1 | M-5 | TF-IDF vectorisation | High | FR-3.3, FR-2.1
+FR-5.2 | M-5 | Cosine similarity scoring | High | FR-5.1
+FR-5.3 | M-5 | Weighted composite score | High | FR-5.2
+FR-5.4 | M-5 | Ranked recommendation feed | High | FR-5.3, FR-4.6
+FR-6.1 | M-6 | Tier 1 classification | High | FR-4.5, FR-2.2
+FR-6.2 | M-6 | Tier 2 classification | High | FR-4.5, FR-2.2
+FR-6.3 | M-6 | Tier 3 classification | High | FR-4.5, FR-2.2
+FR-6.4 | M-6 | Tier label display | Medium | FR-6.1, FR-6.2, FR-6.3
+FR-6.5 | M-6 | Automatic re-tiering | Medium | FR-6.1, FR-6.2, FR-6.3
+FR-7.1 | M-7 | Free-text search | High | FR-2.1, FR-3.1
+FR-7.2 | M-7 | Multi-dimensional filters | High | FR-6.4, FR-4.6
+FR-7.3 | M-7 | Combined filters with live count | Medium | FR-7.2
+FR-7.4 | M-7 | Sorting options | Medium | FR-7.1
+FR-8.1 | M-8 | One-to-one messaging channel | High | FR-1.4, FR-5.4
+FR-8.2 | M-8 | Persistent conversation history | High | FR-8.1
+FR-8.3 | M-8 | Real-time delivery | High | FR-8.1
+FR-8.4 | M-8 | End-to-end encryption | High | FR-8.1
+FR-8.5 | M-8 | Message notifications | Medium | FR-8.3
+FR-9.1 | M-9 | Funding success probability | High | FR-2.2, FR-4.5
+FR-9.2 | M-9 | Risk category | High | FR-9.1
+FR-9.3 | M-9 | Expected ROI estimate | Medium | FR-2.1
+FR-9.4 | M-9 | Business Health Score | Medium | FR-2.2
+FR-9.5 | M-9 | Burn rate and runway | Medium | FR-2.2, FR-2.3
+FR-9.6 | M-9 | Fundability Diagnostic Report | Medium | FR-9.1, FR-9.4, FR-10.5
+FR-9.7 | M-9 | Conversational AI assistant | Medium | FR-1.2, DEP-1
+FR-9.8 | M-9 | Assistant disclaimer and data protection | Medium | FR-9.7
+FR-10.1 | M-10 | Revenue growth line chart | Medium | FR-2.2
+FR-10.2 | M-10 | Profit trend and margin charts | Medium | FR-2.2
+FR-10.3 | M-10 | Burn rate and runway indicators | Medium | FR-9.5
+FR-10.4 | M-10 | Investment comparison dashboard | Low | FR-5.4
+FR-10.5 | M-10 | Chart rendering and export | Medium | FR-10.1, FR-10.2
+FR-11.1 | M-11 | Star rating | Medium | FR-1.4
+FR-11.2 | M-11 | Written review with moderation | Medium | FR-11.1, FR-12.4
+FR-11.3 | M-11 | Aggregated rating display | Medium | FR-11.1
+FR-11.4 | M-11 | Rating as tier weighting factor | Low | FR-11.3, FR-6.5
+FR-12.1 | M-12 | Activity monitoring and audit logs | Medium | FR-1.4
+FR-12.2 | M-12 | Manual verification override | High | FR-4.5, FR-4.6
+FR-12.3 | M-12 | Fraud-detection alerts | Medium | FR-2.2
+FR-12.4 | M-12 | Moderation queue | Medium | FR-11.2
+FR-12.5 | M-12 | Platform analytics | Low | FR-12.1
+
+Attribute | Required Information
+Identifier | FR-1.1
+Title | Role-based registration
+Requirement | The system shall allow a new user to register as a Business or an Investor by providing an email address and password, and shall store the selected role with the account.
+Source | Scope document, Module 1, FE-1; stakeholder interviews and questionnaire
+Rationale | Every later feature depends on knowing the user's role.
+Business Rule | BR-1
+Dependencies | None
+Priority | High
+Acceptance Criteria | A valid registration creates an account with the chosen role; a duplicate email is rejected with a clear message; a password that fails the strength rule is rejected.
+
+Attribute | Required Information
+Identifier | FR-1.2
+Title | JWT-based authentication
+Requirement | When valid credentials are submitted, the system shall issue a signed JWT with a configurable expiry, and shall reject requests carrying an invalid or expired token.
+Source | Scope document, Module 1, FE-2; stakeholder interviews and questionnaire
+Rationale | Stateless sessions suit a REST/WebSocket architecture.
+Business Rule | BR-1
+Dependencies | FR-1.1
+Priority | High
+Acceptance Criteria | Valid login returns a token; wrong credentials return an error without revealing which field was wrong; an expired token returns HTTP 401 and the user is sent to the login page.
+
+Attribute | Required Information
+Identifier | FR-1.3
+Title | Password hashing
+Requirement | The system shall store passwords only as bcrypt hashes, using a salt cost read from configuration.
+Source | Scope document, Module 1, FE-3; stakeholder interviews and questionnaire
+Rationale | Protects credentials if the database is exposed.
+Business Rule | BR-2
+Dependencies | FR-1.1
+Priority | High
+Acceptance Criteria | No plaintext password exists in the database or logs; changing the configured salt rounds changes the cost of newly created hashes.
+
+Attribute | Required Information
+Identifier | FR-1.4
+Title | Role-specific dashboard
+Requirement | After successful authentication, the system shall display the dashboard of the user's role (Business, Investor or Administrator) and shall deny access to pages of other roles.
+Source | Scope document, Module 1, FE-4; stakeholder interviews and questionnaire
+Rationale | Each role has different tasks and permissions.
+Business Rule | BR-1
+Dependencies | FR-1.2
+Priority | High
+Acceptance Criteria | A Business user lands on the business dashboard and an Investor on the recommendation feed; opening another role's URL returns an access-denied response.
+
+Attribute | Required Information
+Identifier | FR-1.5
+Title | Password recovery
+Requirement | When a user requests password recovery, the system shall email a tokenised, single-use, time-limited link that allows the user to set a new password.
+Source | Scope document, Module 1, FE-5; stakeholder interviews and questionnaire
+Rationale | Lets users regain access without administrator help.
+Business Rule | BR-2
+Dependencies | FR-1.1, DEP-2
+Priority | Medium
+Acceptance Criteria | The emailed link works once and expires after the configured time; a reused or expired link is rejected; an unknown email address receives the same generic response.
+
+Attribute | Required Information
+Identifier | FR-2.1
+Title | Business profile form
+Requirement | The system shall allow a Business user to enter and save business name, owner CNIC, sector, year of establishment and funding amount sought, and shall validate each field before saving.
+Source | Scope document, Module 2, FE-1; stakeholder interviews and questionnaire
+Rationale | Identity details are needed for verification and matching.
+Business Rule | BR-3
+Dependencies | FR-1.4
+Priority | High
+Acceptance Criteria | Missing mandatory fields, a non-positive funding amount and a CNIC that does not match the required format are rejected with field-level messages; a saved profile is shown on re-login.
+
+Attribute | Required Information
+Identifier | FR-2.2
+Title | Year-wise financial data entry
+Requirement | The system shall allow a Business user to enter year-wise revenue, profit margin, growth rate, future valuation, customer count and previous funding raised and, for startups, monthly operating expenses and cash balance.
+Source | Scope document, Module 2, FE-2; stakeholder interviews and questionnaire
+Rationale | Financial data drives ranking, analytics and prediction.
+Business Rule | BR-3
+Dependencies | FR-2.1
+Priority | High
+Acceptance Criteria | Several years can be stored and edited; non-numeric or negative revenue values are rejected; startup-only fields are shown only for startup profiles.
+
+Attribute | Required Information
+Identifier | FR-2.3
+Title | Startup versus established differentiation
+Requirement | The system shall allow the user to classify the business as a startup or an established business and shall show analytics appropriate to that type.
+Source | Scope document, Module 2, FE-3; stakeholder interviews and questionnaire
+Rationale | Burn rate and runway matter for startups; growth and margin matter for established firms.
+Business Rule | None
+Dependencies | FR-2.1
+Priority | Medium
+Acceptance Criteria | Selecting 'startup' shows burn-rate and runway panels; selecting 'established' hides them and shows margin and growth panels.
+
+Attribute | Required Information
+Identifier | FR-2.4
+Title | Revenue and growth chart on profile
+Requirement | The system shall generate a revenue and growth chart on the business profile from the submitted year-wise financial data.
+Source | Scope document, Module 2, FE-4; stakeholder interviews and questionnaire
+Rationale | Lets investors grasp performance at a glance.
+Business Rule | None
+Dependencies | FR-2.2, FR-10.1
+Priority | Medium
+Acceptance Criteria | The chart shows one point per entered year and updates after the financial data are edited.
+
+Attribute | Required Information
+Identifier | FR-2.5
+Title | Profile editing with version history
+Requirement | The system shall allow a Business user to edit the profile and shall keep a timestamped version for every saved change.
+Source | Scope document, Module 2, FE-5; stakeholder interviews and questionnaire
+Rationale | Supports accountability and fraud detection on changed figures.
+Business Rule | BR-12
+Dependencies | FR-2.1
+Priority | Medium
+Acceptance Criteria | After two edits the version list shows three versions with timestamps and the changed fields; an earlier version can be viewed read-only.
+
+Attribute | Required Information
+Identifier | FR-3.1
+Title | Investor profile fields
+Requirement | The system shall allow an Investor to enter name or identity, sector investment interests, preferred business stages (early, growth, established) and a ticket size range (minimum and maximum).
+Source | Scope document, Module 3, FE-1; stakeholder interviews and questionnaire
+Rationale | These fields are the inputs of the recommendation engine.
+Business Rule | None
+Dependencies | FR-1.4
+Priority | High
+Acceptance Criteria | A ticket range with minimum greater than maximum is rejected; saved values appear on the profile.
+
+Attribute | Required Information
+Identifier | FR-3.2
+Title | Portfolio showcase
+Requirement | The system shall allow an Investor to optionally add historical investments and ROI data to the profile.
+Source | Scope document, Module 3, FE-2; stakeholder interviews and questionnaire
+Rationale | Builds credibility with businesses.
+Business Rule | BR-7
+Dependencies | FR-3.1
+Priority | Low
+Acceptance Criteria | A profile can be saved with no portfolio; entries added by the investor are displayed on the profile.
+
+Attribute | Required Information
+Identifier | FR-3.3
+Title | Sector-interest multi-selection
+Requirement | The system shall provide a multi-selection interface for sector interests and shall pass the selected sectors to the recommendation engine.
+Source | Scope document, Module 3, FE-3; stakeholder interviews and questionnaire
+Rationale | Structured sector input improves matching quality.
+Business Rule | None
+Dependencies | FR-3.1
+Priority | High
+Acceptance Criteria | Several sectors can be selected and saved; the next recommendation run uses the updated selection.
+
+Attribute | Required Information
+Identifier | FR-3.4
+Title | Profile visibility control
+Requirement | The system shall make an Investor profile visible only to businesses whose verification status is Verified.
+Source | Scope document, Module 3, FE-4; stakeholder interviews and questionnaire
+Rationale | Protects investors from unverified parties.
+Business Rule | BR-7
+Dependencies | FR-3.1, FR-4.6
+Priority | Medium
+Acceptance Criteria | A Verified business can open an investor profile; a Pending or Not Verified business receives an access-denied message.
+
+Attribute | Required Information
+Identifier | FR-4.1
+Title | Multi-document upload
+Requirement | The system shall allow a Business user to upload a business registration certificate, a tax certificate and the owner's CNIC as image or PDF files, up to a configured size limit.
+Source | Scope document, Module 4, FE-1; stakeholder interviews and questionnaire
+Rationale | These documents are the evidence of authenticity.
+Business Rule | BR-3
+Dependencies | FR-2.1
+Priority | High
+Acceptance Criteria | All three documents can be uploaded; unsupported file types and oversized files are rejected with a message; each document shows its upload status.
+
+Attribute | Required Information
+Identifier | FR-4.2
+Title | OCR text extraction
+Requirement | When a document is uploaded, the system shall extract its text using the Tesseract / EasyOCR pipeline.
+Source | Scope document, Module 4, FE-2; stakeholder interviews and questionnaire
+Rationale | Automates what investors currently check by hand.
+Business Rule | None
+Dependencies | FR-4.1
+Priority | High
+Acceptance Criteria | Text is extracted from legible test documents; an unreadable document is flagged and the user is asked to upload a clearer copy.
+
+Attribute | Required Information
+Identifier | FR-4.3
+Title | String-similarity matching
+Requirement | The system shall compute string similarity between the OCR output and the data entered in the business profile (business name, owner name, CNIC, registration number).
+Source | Scope document, Module 4, FE-3; stakeholder interviews and questionnaire
+Rationale | Detects mismatch between claimed and documented identity.
+Business Rule | BR-4
+Dependencies | FR-4.2, FR-2.1
+Priority | High
+Acceptance Criteria | A similarity value is produced per compared field; an intentionally altered name produces a lower value than the genuine one.
+
+Attribute | Required Information
+Identifier | FR-4.4
+Title | Rule-based pattern validation
+Requirement | The system shall validate document fields against rules such as CNIC format and registration-number structure.
+Source | Scope document, Module 4, FE-4; stakeholder interviews and questionnaire
+Rationale | Catches malformed or fabricated identifiers.
+Business Rule | BR-4
+Dependencies | FR-4.2
+Priority | High
+Acceptance Criteria | A CNIC with the wrong digit count fails validation; a correctly formatted CNIC passes.
+
+Attribute | Required Information
+Identifier | FR-4.5
+Title | Composite Trust Score
+Requirement | The system shall compute a composite Trust Score from 0 to 100 from the similarity and rule-validation results and shall pass it to the ranking and recommendation modules.
+Source | Scope document, Module 4, FE-5; stakeholder interviews and questionnaire
+Rationale | Gives a single, quantified trust signal.
+Business Rule | BR-4
+Dependencies | FR-4.3, FR-4.4
+Priority | High
+Acceptance Criteria | The score is an integer from 0 to 100; it is recomputed after each document change; M-5 and M-6 use the new value.
+
+Attribute | Required Information
+Identifier | FR-4.6
+Title | Verification status badge
+Requirement | The system shall show a verification badge (Verified, Pending or Not Verified) on every business listing according to the Trust Score and review state.
+Source | Scope document, Module 4, FE-6; stakeholder interviews and questionnaire
+Rationale | Lets investors filter by trust at a glance.
+Business Rule | BR-4
+Dependencies | FR-4.5
+Priority | High
+Acceptance Criteria | A business with a score at or above the Verified threshold shows Verified; a business awaiting results or review shows Pending; a business with no documents or a rejected review shows Not Verified.
+
+Attribute | Required Information
+Identifier | FR-5.1
+Title | TF-IDF vectorisation
+Requirement | The system shall convert sector descriptions of businesses and sector interests of investors into TF-IDF vectors.
+Source | Scope document, Module 5, FE-1; stakeholder interviews and questionnaire
+Rationale | Gives a textual basis for similarity.
+Business Rule | BR-5
+Dependencies | FR-3.3, FR-2.1
+Priority | High
+Acceptance Criteria | A vector is produced for each profile; identical sector text produces identical vectors.
+
+Attribute | Required Information
+Identifier | FR-5.2
+Title | Cosine similarity scoring
+Requirement | The system shall compute cosine similarity between each investor's interest vector and each business profile vector.
+Source | Scope document, Module 5, FE-2; stakeholder interviews and questionnaire
+Rationale | Measures sector relevance numerically.
+Business Rule | BR-5
+Dependencies | FR-5.1
+Priority | High
+Acceptance Criteria | Identical vectors score 1.0 and unrelated sectors score close to 0.
+
+Attribute | Required Information
+Identifier | FR-5.3
+Title | Weighted composite score
+Requirement | The system shall calculate a composite match score as (0.5 x Sector Similarity) + (0.3 x Stage Match) + (0.2 x Amount Compatibility).
+Source | Scope document, Module 5, FE-3; stakeholder interviews and questionnaire
+Rationale | Combines sector, stage and ticket-size fit.
+Business Rule | BR-5
+Dependencies | FR-5.2
+Priority | High
+Acceptance Criteria | For Sector Similarity 0.8, Stage Match 1.0 and Amount Compatibility 0.5 the score is 0.80.
+
+Attribute | Required Information
+Identifier | FR-5.4
+Title | Ranked recommendation feed
+Requirement | The system shall present each investor with businesses ranked by composite score, and shall refresh the ranking when the investor logs in or updates the profile.
+Source | Scope document, Module 5, FE-4; stakeholder interviews and questionnaire
+Rationale | Reduces screening effort for investors.
+Business Rule | BR-5
+Dependencies | FR-5.3, FR-4.6
+Priority | High
+Acceptance Criteria | Businesses appear in descending score order; a change in sector interests is reflected after saving the profile without manual refresh.
+
+Attribute | Required Information
+Identifier | FR-6.1
+Title | Tier 1 classification
+Requirement | The system shall assign Tier 1 to verified businesses with high revenue and fast growth, using thresholds defined in the design specification.
+Source | Scope document, Module 6, FE-1; stakeholder interviews and questionnaire
+Rationale | Highlights the most established opportunities.
+Business Rule | BR-6
+Dependencies | FR-4.5, FR-2.2
+Priority | High
+Acceptance Criteria | A test business meeting all Tier 1 thresholds is labelled Tier 1.
+
+Attribute | Required Information
+Identifier | FR-6.2
+Title | Tier 2 classification
+Requirement | The system shall assign Tier 2 to mid-stage businesses with stable growth and moderate Trust Score.
+Source | Scope document, Module 6, FE-2; stakeholder interviews and questionnaire
+Rationale | Separates mid-stage businesses from the extremes.
+Business Rule | BR-6
+Dependencies | FR-4.5, FR-2.2
+Priority | High
+Acceptance Criteria | A test business with stable growth and moderate score is labelled Tier 2.
+
+Attribute | Required Information
+Identifier | FR-6.3
+Title | Tier 3 classification
+Requirement | The system shall assign Tier 3 to early-stage startups with growth potential but limited financial history.
+Source | Scope document, Module 6, FE-3; stakeholder interviews and questionnaire
+Rationale | Keeps early-stage startups visible with an honest label.
+Business Rule | BR-6
+Dependencies | FR-4.5, FR-2.2
+Priority | High
+Acceptance Criteria | A startup with fewer than the minimum years of data is labelled Tier 3.
+
+Attribute | Required Information
+Identifier | FR-6.4
+Title | Tier label display
+Requirement | The system shall display the tier label prominently on every investor-facing business card.
+Source | Scope document, Module 6, FE-4; stakeholder interviews and questionnaire
+Rationale | Enables quick filtering by investors.
+Business Rule | BR-6
+Dependencies | FR-6.1, FR-6.2, FR-6.3
+Priority | Medium
+Acceptance Criteria | Every business card in the feed and in search results shows its tier label.
+
+Attribute | Required Information
+Identifier | FR-6.5
+Title | Automatic re-tiering
+Requirement | When financial data or the Trust Score of a business changes, the system shall recompute its tier automatically.
+Source | Scope document, Module 6, FE-5; stakeholder interviews and questionnaire
+Rationale | Keeps rankings current without administrator action.
+Business Rule | BR-6
+Dependencies | FR-6.1, FR-6.2, FR-6.3
+Priority | Medium
+Acceptance Criteria | After changing a test business's revenue, its tier updates before the next page load.
+
+Attribute | Required Information
+Identifier | FR-7.1
+Title | Free-text search
+Requirement | The system shall allow users to search by business name, sector keyword or investor name.
+Source | Scope document, Module 7, FE-1; stakeholder interviews and questionnaire
+Rationale | Supports discovery beyond recommendations.
+Business Rule | BR-7
+Dependencies | FR-2.1, FR-3.1
+Priority | High
+Acceptance Criteria | Partial and case-insensitive matches are returned; no match shows a 'no results' message; investor results respect profile visibility.
+
+Attribute | Required Information
+Identifier | FR-7.2
+Title | Multi-dimensional filters
+Requirement | The system shall provide filters for sector, revenue range, tier, verification status and growth rate.
+Source | Scope document, Module 7, FE-2; stakeholder interviews and questionnaire
+Rationale | Lets investors narrow a large list quickly.
+Business Rule | None
+Dependencies | FR-6.4, FR-4.6
+Priority | High
+Acceptance Criteria | Each filter on its own returns only matching businesses.
+
+Attribute | Required Information
+Identifier | FR-7.3
+Title | Combined filters with live count
+Requirement | The system shall apply several filters together and shall update the result count in real time.
+Source | Scope document, Module 7, FE-3; stakeholder interviews and questionnaire
+Rationale | Gives immediate feedback while refining.
+Business Rule | None
+Dependencies | FR-7.2
+Priority | Medium
+Acceptance Criteria | Two combined filters return the intersection of the results; the count updates within 1 second of a change.
+
+Attribute | Required Information
+Identifier | FR-7.4
+Title | Sorting options
+Requirement | The system shall sort results by relevance, revenue, Trust Score or date added.
+Source | Scope document, Module 7, FE-4; stakeholder interviews and questionnaire
+Rationale | Lets users order results by what matters to them.
+Business Rule | None
+Dependencies | FR-7.1
+Priority | Medium
+Acceptance Criteria | Selecting each sort option reorders the list correctly in ascending or descending order.
+
+Attribute | Required Information
+Identifier | FR-8.1
+Title | One-to-one messaging channel
+Requirement | The system shall allow either an Investor or a Business user to open a one-to-one conversation with a matched counterpart.
+Source | Scope document, Module 8, FE-1; stakeholder interviews and questionnaire
+Rationale | Moves communication onto the platform.
+Business Rule | BR-8
+Dependencies | FR-1.4, FR-5.4
+Priority | High
+Acceptance Criteria | A conversation can be opened between a matched pair; opening one with an unmatched user is refused.
+
+Attribute | Required Information
+Identifier | FR-8.2
+Title | Persistent conversation history
+Requirement | The system shall store every message in the database and show the full history when a conversation is reopened.
+Source | Scope document, Module 8, FE-2; stakeholder interviews and questionnaire
+Rationale | Users need a record of what was discussed.
+Business Rule | None
+Dependencies | FR-8.1
+Priority | High
+Acceptance Criteria | After logout and login the earlier messages appear in order with timestamps.
+
+Attribute | Required Information
+Identifier | FR-8.3
+Title | Real-time delivery
+Requirement | The system shall deliver messages to an online recipient in real time through WebSockets.
+Source | Scope document, Module 8, FE-3; stakeholder interviews and questionnaire
+Rationale | Provides a chat-like experience.
+Business Rule | None
+Dependencies | FR-8.1
+Priority | High
+Acceptance Criteria | A message sent by one user appears for an online recipient within 2 seconds without a page refresh.
+
+Attribute | Required Information
+Identifier | FR-8.4
+Title | End-to-end encryption
+Requirement | The system shall transmit and store message content only in encrypted form so that plaintext is not available in the database or server logs.
+Source | Scope document, Module 8, FE-4; stakeholder interviews and questionnaire
+Rationale | Protects confidential business discussions.
+Business Rule | None
+Dependencies | FR-8.1
+Priority | High
+Acceptance Criteria | Inspection of the database and server logs shows only ciphertext for message bodies.
+
+Attribute | Required Information
+Identifier | FR-8.5
+Title | Message notifications
+Requirement | The system shall notify a user of new incoming messages through an in-app alert.
+Source | Scope document, Module 8, FE-5; stakeholder interviews and questionnaire
+Rationale | Users must notice new messages without keeping the chat open.
+Business Rule | None
+Dependencies | FR-8.3
+Priority | Medium
+Acceptance Criteria | A new message raises an unread indicator that clears once the conversation is opened.
+
+Attribute | Required Information
+Identifier | FR-9.1
+Title | Funding success probability
+Requirement | The system shall estimate the funding success probability (0-100%) of each listed business with a logistic regression classifier.
+Source | Scope document, Module 9, FE-1; stakeholder interviews and questionnaire
+Rationale | Gives investors a forward-looking signal.
+Business Rule | BR-13
+Dependencies | FR-2.2, FR-4.5
+Priority | High
+Acceptance Criteria | A value from 0 to 100% is shown for each business; on the held-out test set the classifier reaches an F1-score of at least 75% (BO-4).
+
+Attribute | Required Information
+Identifier | FR-9.2
+Title | Risk category
+Requirement | The system shall classify each business as Low, Moderate or High risk.
+Source | Scope document, Module 9, FE-2; stakeholder interviews and questionnaire
+Rationale | Allows quick prioritisation of the pipeline.
+Business Rule | BR-13
+Dependencies | FR-9.1
+Priority | High
+Acceptance Criteria | Every business shows exactly one risk category derived from the prediction output.
+
+Attribute | Required Information
+Identifier | FR-9.3
+Title | Expected ROI estimate
+Requirement | The system shall estimate expected ROI from historical sector benchmarks.
+Source | Scope document, Module 9, FE-3; stakeholder interviews and questionnaire
+Rationale | Helps compare opportunities across sectors.
+Business Rule | None
+Dependencies | FR-2.1
+Priority | Medium
+Acceptance Criteria | An ROI estimate with the benchmark sector is displayed; a sector with no benchmark data shows 'not available'.
+
+Attribute | Required Information
+Identifier | FR-9.4
+Title | Business Health Score
+Requirement | The system shall calculate a Business Health Score (0-100) from revenue growth, customer growth, financial stability and funding history.
+Source | Scope document, Module 9, FE-4; stakeholder interviews and questionnaire
+Rationale | Summarises overall business condition.
+Business Rule | BR-14
+Dependencies | FR-2.2
+Priority | Medium
+Acceptance Criteria | A score between 0 and 100 is displayed and changes when the underlying figures change.
+
+Attribute | Required Information
+Identifier | FR-9.5
+Title | Burn rate and runway
+Requirement | The system shall calculate burn rate and runway for startup profiles from monthly operating expenses and cash balance.
+Source | Scope document, Module 9, FE-5; stakeholder interviews and questionnaire
+Rationale | Runway is a key risk indicator for startups.
+Business Rule | None
+Dependencies | FR-2.2, FR-2.3
+Priority | Medium
+Acceptance Criteria | For a cash balance of 1,200,000 and a monthly burn of 100,000 the runway is 12 months.
+
+Attribute | Required Information
+Identifier | FR-9.6
+Title | Fundability Diagnostic Report
+Requirement | The system shall generate a downloadable report that benchmarks a startup against verified sector peers and lists prioritised, plain-language actions to improve fundability.
+Source | Scope document, Module 9, FE-6; stakeholder interviews and questionnaire
+Rationale | Gives founders actionable feedback before approaching investors.
+Business Rule | BR-11
+Dependencies | FR-9.1, FR-9.4, FR-10.5
+Priority | Medium
+Acceptance Criteria | A Business user can download the report; it names the peer group, shows each metric against the peer benchmark and lists actions in priority order.
+
+Attribute | Required Information
+Identifier | FR-9.7
+Title | Conversational AI assistant
+Requirement | The system shall provide a conversational assistant, backed by an LLM API, that answers natural-language questions about investment guidance and platform navigation for all user roles.
+Source | Scope document, Abstract and Section 3 (conversational AI assistant pillar)
+Rationale | The scope names the assistant as one of the five technical pillars.
+Business Rule | None
+Dependencies | FR-1.2, DEP-1
+Priority | Medium
+Acceptance Criteria | A question receives an answer within 10 seconds; if the LLM API is unavailable a friendly error appears and the rest of the platform keeps working.
+
+Attribute | Required Information
+Identifier | FR-9.8
+Title | Assistant disclaimer and data protection
+Requirement | The system shall show that assistant answers are informational and not financial advice, and shall not send CNIC numbers, uploaded documents or other users' private data to the LLM API.
+Source | Scope document, Abstract and Section 3 (conversational AI assistant pillar)
+Rationale | Limits legal and privacy risk of using an external API.
+Business Rule | BR-15
+Dependencies | FR-9.7
+Priority | Medium
+Acceptance Criteria | The notice is visible in the assistant window; a review of outgoing API requests shows none of the excluded data.
+
+Attribute | Required Information
+Identifier | FR-10.1
+Title | Revenue growth line chart
+Requirement | The system shall display revenue as a line chart with year-on-year comparison.
+Source | Scope document, Module 10, FE-1; stakeholder interviews and questionnaire
+Rationale | Shows trend rather than a single number.
+Business Rule | None
+Dependencies | FR-2.2
+Priority | Medium
+Acceptance Criteria | The chart shows one point per year and a year-on-year change indicator.
+
+Attribute | Required Information
+Identifier | FR-10.2
+Title | Profit trend and margin charts
+Requirement | The system shall display profit as a bar chart and provide a margin analysis view.
+Source | Scope document, Module 10, FE-2; stakeholder interviews and questionnaire
+Rationale | Lets investors judge profitability.
+Business Rule | None
+Dependencies | FR-2.2
+Priority | Medium
+Acceptance Criteria | Bars and margin values match the entered data for each year.
+
+Attribute | Required Information
+Identifier | FR-10.3
+Title | Burn rate and runway indicators
+Requirement | The system shall display burn rate and runway as timeline indicators for startup profiles.
+Source | Scope document, Module 10, FE-3; stakeholder interviews and questionnaire
+Rationale | Makes cash risk visible.
+Business Rule | None
+Dependencies | FR-9.5
+Priority | Medium
+Acceptance Criteria | The indicator shows the calculated runway in months and a warning colour below a configured threshold.
+
+Attribute | Required Information
+Identifier | FR-10.4
+Title | Investment comparison dashboard
+Requirement | The system shall allow an Investor to compare selected businesses or portfolio entries side by side in a dashboard.
+Source | Scope document, Module 10, FE-4; stakeholder interviews and questionnaire
+Rationale | Supports shortlisting decisions.
+Business Rule | None
+Dependencies | FR-5.4
+Priority | Low
+Acceptance Criteria | Two to five selected businesses can be compared on revenue, tier, Trust Score and match score.
+
+Attribute | Required Information
+Identifier | FR-10.5
+Title | Chart rendering and export
+Requirement | The system shall render charts in the browser with Chart.js and generate chart images on the backend with Matplotlib for report export.
+Source | Scope document, Module 10, FE-5; stakeholder interviews and questionnaire
+Rationale | Reports must contain the same charts users see.
+Business Rule | None
+Dependencies | FR-10.1, FR-10.2
+Priority | Medium
+Acceptance Criteria | The Fundability Diagnostic Report contains chart images consistent with the on-screen charts.
+
+Attribute | Required Information
+Identifier | FR-11.1
+Title | Star rating
+Requirement | The system shall allow an Investor to rate a business profile from 1 to 5 stars.
+Source | Scope document, Module 11, FE-1; stakeholder interviews and questionnaire
+Rationale | Builds community trust.
+Business Rule | BR-9
+Dependencies | FR-1.4
+Priority | Medium
+Acceptance Criteria | A rating outside 1-5 is rejected; an investor's second rating of the same business replaces the first.
+
+Attribute | Required Information
+Identifier | FR-11.2
+Title | Written review with moderation
+Requirement | The system shall allow an Investor to submit a written review, which remains hidden until an Administrator approves it.
+Source | Scope document, Module 11, FE-2; stakeholder interviews and questionnaire
+Rationale | Prevents abusive or false content.
+Business Rule | BR-9
+Dependencies | FR-11.1, FR-12.4
+Priority | Medium
+Acceptance Criteria | A new review appears in the moderation queue and is not visible publicly until approved.
+
+Attribute | Required Information
+Identifier | FR-11.3
+Title | Aggregated rating display
+Requirement | The system shall display the aggregated community rating on every business card.
+Source | Scope document, Module 11, FE-3; stakeholder interviews and questionnaire
+Rationale | Gives a summary of investor feedback.
+Business Rule | BR-9
+Dependencies | FR-11.1
+Priority | Medium
+Acceptance Criteria | The displayed average equals the mean of all stored ratings for the business.
+
+Attribute | Required Information
+Identifier | FR-11.4
+Title | Rating as tier weighting factor
+Requirement | The system shall include the aggregated rating as a weighting factor when it computes tiers.
+Source | Scope document, Module 11, FE-4; stakeholder interviews and questionnaire
+Rationale | Community feedback should influence ranking.
+Business Rule | BR-10
+Dependencies | FR-11.3, FR-6.5
+Priority | Low
+Acceptance Criteria | Changing a business's average rating in a test changes its tier computation input.
+
+Attribute | Required Information
+Identifier | FR-12.1
+Title | Activity monitoring and audit logs
+Requirement | The system shall record user and administrator actions in audit logs and display them in an activity dashboard.
+Source | Scope document, Module 12, FE-1; stakeholder interviews and questionnaire
+Rationale | Provides accountability and traceability.
+Business Rule | BR-12
+Dependencies | FR-1.4
+Priority | Medium
+Acceptance Criteria | Login, profile change and verification override events appear with user, time and action.
+
+Attribute | Required Information
+Identifier | FR-12.2
+Title | Manual verification override
+Requirement | The system shall allow an Administrator to approve or reject a disputed verification with a mandatory reason, and shall update the badge and Trust Score accordingly.
+Source | Scope document, Module 12, FE-2; stakeholder interviews and questionnaire
+Rationale | OCR can fail on poor scans (LI-1).
+Business Rule | BR-12
+Dependencies | FR-4.5, FR-4.6
+Priority | High
+Acceptance Criteria | An override changes the badge, stores the reason and administrator and creates an audit entry.
+
+Attribute | Required Information
+Identifier | FR-12.3
+Title | Fraud-detection alerts
+Requirement | The system shall flag statistical anomalies in submitted financial data against sector peers and show them as alerts to Administrators.
+Source | Scope document, Module 12, FE-3; stakeholder interviews and questionnaire
+Rationale | Supports a fraud-resistant marketplace (BO-6).
+Business Rule | BR-12
+Dependencies | FR-2.2
+Priority | Medium
+Acceptance Criteria | A test record with values beyond the configured statistical threshold raises an alert; a normal record does not.
+
+Attribute | Required Information
+Identifier | FR-12.4
+Title | Moderation queue
+Requirement | The system shall list reviews and profile reports awaiting action and allow an Administrator to approve, reject or remove them.
+Source | Scope document, Module 12, FE-4; stakeholder interviews and questionnaire
+Rationale | Keeps platform content trustworthy.
+Business Rule | BR-9
+Dependencies | FR-11.2
+Priority | Medium
+Acceptance Criteria | Approved reviews become visible; rejected reviews do not; each action is logged.
+
+Attribute | Required Information
+Identifier | FR-12.5
+Title | Platform analytics
+Requirement | The system shall show platform-wide analytics: user growth, match conversion rates and verification throughput.
+Source | Scope document, Module 12, FE-5; stakeholder interviews and questionnaire
+Rationale | Lets administrators evaluate platform health.
+Business Rule | None
+Dependencies | FR-12.1
+Priority | Low
+Acceptance Criteria | The three metrics are displayed for a selectable period and agree with database counts.
+
+Field | Details
+Use Case ID | UC-1
+Use Case Name | Register and Log In
+Actors | Business User, Investor, Administrator
+Description | A user creates an account with a role and logs in to reach the role-specific dashboard.
+Trigger | The user opens the registration or login page.
+Preconditions | The user has an email address and is not logged in.
+Postconditions | Success: the account exists and the user sees the dashboard of their role. Failure: no account or session is created.
+Normal Flow | 1. The user selects Register and chooses Business or Investor.
+2. The user enters email and password.
+3. The system validates the input, hashes the password and creates the account.
+4. The user logs in with the credentials.
+5. The system issues a JWT and shows the dashboard of the user's role.
+Alternative Flows | 2a. The user has an account: the user goes directly to step 4.
+4a. The user forgot the password: the system emails a recovery link (FR-1.5).
+Exceptions | 3a. Email already registered: the system rejects registration with a message.
+4b. Wrong credentials: the system shows an error without naming the wrong field.
+5a. Token expired: the system returns the user to login.
+Business Rules | BR-1, BR-2
+Assumptions | Users have access to the email address they register with (DEP-2).
+
+Field | Details
+Use Case ID | UC-2
+Use Case Name | Create and Manage Business Profile
+Actors | Business User
+Description | A business user creates a profile with identity details and year-wise financial data, and edits it later.
+Trigger | The user selects Create Profile or Edit Profile.
+Preconditions | The user is logged in as a Business user.
+Postconditions | Success: the profile and a new version are saved. Failure: no change is stored.
+Normal Flow | 1. The user opens the profile form.
+2. The user enters business name, owner CNIC, sector, year of establishment, funding amount sought and business type.
+3. The user enters year-wise financial data.
+4. The system validates the fields and saves the profile.
+5. The system shows the profile with revenue and growth charts and stores a version record.
+Alternative Flows | 3a. The user skips financial data for now: the profile is saved as incomplete and cannot be verified.
+5a. The user edits an existing profile: the system saves a new version and recomputes tier and scores.
+Exceptions | 4a. Invalid CNIC or missing mandatory field: the system highlights the field and does not save.
+Business Rules | BR-3, BR-12
+Assumptions | The user knows the business's financial figures.
+
+Field | Details
+Use Case ID | UC-3
+Use Case Name | Submit Documents for Verification
+Actors | Business User, Administrator
+Description | A business uploads its legal documents; the system extracts, validates and scores them and shows a verification badge.
+Trigger | The user selects Upload Documents on the verification page.
+Preconditions | The user is logged in as a Business user and has a saved profile.
+Postconditions | Success: the Trust Score and badge are stored and visible. Failure: the badge remains Pending or Not Verified.
+Normal Flow | 1. The user uploads the registration certificate, tax certificate and owner CNIC.
+2. The system validates file type and size.
+3. The system extracts text with OCR.
+4. The system compares the text with profile data and applies rule-based validation.
+5. The system computes the Trust Score and sets the badge.
+6. The system shows the result to the user.
+Alternative Flows | 5a. The score is below the Verified threshold: the badge is set to Pending and the case is available for administrator review (UC-9).
+Exceptions | 2a. Unsupported or oversized file: the system rejects it and explains why.
+3a. Unreadable document: the system asks the user to upload a clearer copy.
+Business Rules | BR-3, BR-4
+Assumptions | Documents are legible (ASM-1).
+
+Field | Details
+Use Case ID | UC-4
+Use Case Name | View AI Recommendations
+Actors | Investor
+Description | An investor sees a ranked list of businesses that match their sector interests, stage and ticket size.
+Trigger | The investor logs in or updates the investor profile.
+Preconditions | The investor is logged in and has saved sector interests and a ticket size range.
+Postconditions | Success: a ranked feed is displayed. Failure: an empty-state message is displayed.
+Normal Flow | 1. The investor opens the Discovery Feed.
+2. The system computes similarity and composite scores for businesses.
+3. The system shows businesses in descending score order with Trust Score, tier and match percentage.
+4. The investor opens a business profile.
+Alternative Flows | 3a. The investor changes the Trust Score filter: the system re-filters the feed.
+Exceptions | 2a. No business meets the criteria: the system shows a message suggesting broader sectors.
+Business Rules | BR-4, BR-5, BR-6
+Assumptions | Sectors are chosen correctly (ASM-3).
+
+Field | Details
+Use Case ID | UC-5
+Use Case Name | Search and Filter Businesses
+Actors | Investor, Business User
+Description | A user finds businesses or investors by text search, filters and sorting.
+Trigger | The user enters a search term or opens the filter panel.
+Preconditions | The user is logged in.
+Postconditions | Success: matching results are listed in the chosen order. Failure: a no-results message is shown.
+Normal Flow | 1. The user types a keyword.
+2. The user selects filters (sector, revenue range, tier, verification status, growth rate).
+3. The system shows the result count and list.
+4. The user selects a sort order and the list reorders.
+Alternative Flows | 2a. The user clears all filters: the full result set is shown.
+Exceptions | 3a. No result matches: the system shows a no-results message.
+Business Rules | BR-7
+Assumptions | None
+
+Field | Details
+Use Case ID | UC-6
+Use Case Name | Chat with a Matched Party
+Actors | Investor, Business User
+Description | A matched investor and business exchange encrypted real-time messages.
+Trigger | A user opens a conversation with a matched counterpart.
+Preconditions | Both users are logged in as their roles and are matched.
+Postconditions | Success: the message is stored encrypted and delivered. Failure: the message is not delivered and the sender is informed.
+Normal Flow | 1. The user selects a matched counterpart and opens the chat.
+2. The system loads the conversation history.
+3. The user sends a message.
+4. The system encrypts and stores it and delivers it through WebSocket.
+5. The recipient sees the message and a notification.
+Alternative Flows | 5a. The recipient is offline: the message is shown with an unread indicator at next login.
+Exceptions | 4a. Connection lost: the system shows a reconnecting status and retries.
+1a. Users are not matched: the system refuses to open the chat.
+Business Rules | BR-8
+Assumptions | Users keep their login session active while chatting.
+
+Field | Details
+Use Case ID | UC-7
+Use Case Name | View Predictive Analytics and Fundability Report
+Actors | Investor, Business User
+Description | A user views funding probability, risk category, expected ROI, health score and runway; a business user downloads the Fundability Diagnostic Report.
+Trigger | The user opens the Analytics section of a business profile.
+Preconditions | The business has a saved profile with financial data.
+Postconditions | Success: analytics are shown and the report is downloaded. Failure: the unavailable metric is marked 'not available'.
+Normal Flow | 1. The user opens the analytics panel.
+2. The system displays funding probability, risk category, expected ROI and Business Health Score.
+3. For a startup, the system also shows burn rate and runway.
+4. The business user selects Download Fundability Report.
+5. The system generates the report with peer benchmarks and prioritised actions.
+Alternative Flows | 4a. An investor opens the panel: the report option is not shown.
+Exceptions | 2a. Insufficient data for a metric: the system shows 'not available' with the reason.
+Business Rules | BR-11, BR-13, BR-14
+Assumptions | Training data are available (ASM-2).
+
+Field | Details
+Use Case ID | UC-8
+Use Case Name | Rate and Review a Business
+Actors | Investor, Administrator
+Description | An investor rates a business and writes a review that becomes public after moderation.
+Trigger | The investor selects Rate this business.
+Preconditions | The investor is logged in and has viewed the business profile.
+Postconditions | Success: the rating is stored and the review waits in the moderation queue. Failure: nothing is stored.
+Normal Flow | 1. The investor selects 1 to 5 stars.
+2. The investor writes an optional review and submits.
+3. The system stores the rating and queues the review.
+4. An administrator approves the review.
+5. The system shows the review and updates the average rating on the business card.
+Alternative Flows | 4a. The administrator rejects the review: it is not displayed and the investor is informed.
+Exceptions | 2a. Rating outside 1-5 or empty text for a required review: the system rejects the submission.
+Business Rules | BR-9, BR-10
+Assumptions | Investors rate only after genuine interaction.
+
+Field | Details
+Use Case ID | UC-9
+Use Case Name | Override Verification and Moderate Content
+Actors | Administrator
+Description | An administrator resolves a disputed verification, reviews fraud alerts and moderates reviews and reports.
+Trigger | A verification dispute, a fraud alert or a moderation item appears in the admin console.
+Preconditions | The administrator is logged in.
+Postconditions | Success: the decision is applied and audit-logged. Failure: no change is applied.
+Normal Flow | 1. The administrator opens the admin console and selects an item.
+2. The system shows the evidence (documents, OCR output, scores, alert details).
+3. The administrator approves or rejects and enters a reason.
+4. The system updates the badge, Trust Score or content state and writes an audit entry.
+5. The system notifies the affected user.
+Alternative Flows | 3a. The administrator requests re-upload: the system sets the badge to Pending and asks the business user for new documents.
+Exceptions | 3b. Reason missing: the system does not accept the decision.
+Business Rules | BR-12
+Assumptions | Administrators are trusted and their accounts are protected.
+
+Field | Details
+Use Case ID | UC-10
+Use Case Name | Ask the AI Assistant
+Actors | Business User, Investor, Administrator, LLM API
+Description | A user asks the assistant for investment guidance or help navigating the platform.
+Trigger | The user opens the assistant and submits a question.
+Preconditions | The user is logged in.
+Postconditions | Success: an answer is displayed. Failure: an error message is displayed and the platform remains usable.
+Normal Flow | 1. The user types a question.
+2. The system removes private data from the request and sends it to the LLM API.
+3. The LLM API returns an answer.
+4. The system displays the answer with an informational-only notice.
+Alternative Flows | None
+Exceptions | 3a. The LLM API fails or times out: the system shows a friendly error and offers retry.
+Business Rules | BR-15
+Assumptions | The external API is available (DEP-1).
+
+BR ID | Business Rule | Source or Rationale | Related FR or UC | Priority
+BR-1 | Each account has exactly one role (Business, Investor or Administrator) and can use only the functions of that role. | Scope document, Module 1 | FR-1.1, FR-1.2, FR-1.4, UC-1 | High
+BR-2 | Passwords are stored only as bcrypt hashes; password-recovery links are single-use and expire after a configured time. | Scope document, Module 1; security practice | FR-1.3, FR-1.5, UC-1 | High
+BR-3 | A business must provide business name, owner CNIC, sector and year of establishment before it can submit documents for verification. | Scope document, Modules 2 and 4 | FR-2.1, FR-2.2, FR-4.1, UC-2, UC-3 | High
+BR-4 | The Trust Score is an integer from 0 to 100 built from document similarity and rule-validation results. The badge is Verified at or above the configured threshold, Pending while results or review are outstanding, and Not Verified when no valid documents exist or the review is rejected. | Scope document, Module 4 | FR-4.3 to FR-4.6, UC-3 | High
+BR-5 | Composite match score = (0.5 x Sector Similarity) + (0.3 x Stage Match) + (0.2 x Amount Compatibility). | Scope document, Module 5 | FR-5.1 to FR-5.4, UC-4 | High
+BR-6 | Only verified businesses are tiered. Tier 1: high revenue, fast growth, fully verified. Tier 2: mid-stage, stable growth, moderate Trust Score. Tier 3: early-stage, limited financial history. Thresholds are configurable and documented in the design specification. | Scope document, Module 6 | FR-6.1 to FR-6.5 | High
+BR-7 | An investor profile is visible only to businesses whose status is Verified. | Scope document, Module 3 | FR-3.2, FR-3.4, FR-7.1 | Medium
+BR-8 | A conversation can be opened only between an investor and a business that the platform has matched. | Scope document, Module 8 | FR-8.1, UC-6 | High
+BR-9 | Only investors may rate (1-5 stars) and review businesses; a written review is public only after administrator approval. | Scope document, Module 11 | FR-11.1 to FR-11.3, FR-12.4, UC-8 | Medium
+BR-10 | The aggregated rating is a weighting factor in the tier computation. | Scope document, Module 11 (FE-4) | FR-11.4, FR-6.5 | Low
+BR-11 | The Fundability Diagnostic Report benchmarks a startup only against verified businesses of the same sector. | Scope document, Module 9 (FE-6) | FR-9.6, UC-7 | Medium
+BR-12 | Profile edits, verification overrides and moderation actions are recorded in the audit log with user, time and reason; an override requires a reason. | Scope document, Modules 2 and 12 | FR-2.5, FR-12.1 to FR-12.4, UC-9 | High
+BR-13 | Funding success probability is expressed from 0 to 100% and risk category is exactly one of Low, Moderate or High. | Scope document, Module 9 | FR-9.1, FR-9.2, UC-7 | High
+BR-14 | Business Health Score (0-100) is derived from revenue growth, customer growth, financial stability and funding history. | Scope document, Module 9 (FE-4) | FR-9.4 | Medium
+BR-15 | Assistant answers are informational, not financial advice, and CNIC numbers, documents and other users' private data are never sent to the LLM API. | Scope document (assistant, LI-4); privacy practice | FR-9.7, FR-9.8, UC-10 | Medium
+BR-16 | The platform facilitates introductions only; it does not process payments or transfer funds. | Scope document, Out of Scope (LI-6) | All | High
+
+ID | Requirement | Measurement or Target | Verification Method
+NFR-P1 | Pages shall load quickly under normal use. | 95% of page loads complete within 3 s with 100 concurrent users on a 10 Mbps connection. | Load test (Locust or JMeter)
+NFR-P2 | The recommendation feed shall be generated promptly. | At most 5 s per investor for 1,000 business profiles. | Timed test with seeded data
+NFR-P3 | Document verification shall finish promptly. | OCR and Trust Score for a set of three documents within 60 s. | Timed test with sample documents
+NFR-P4 | Chat messages shall be delivered in real time. | Delivery to an online recipient within 2 s (FR-8.3). | Two-client test
+NFR-P5 | The assistant shall answer within a bounded time. | Response within 10 s or a friendly timeout message (FR-9.7). | Test with normal and simulated slow API
+NFR-R1 | The platform shall be available for use. | At least 99% monthly availability excluding planned maintenance. | Uptime monitoring after deployment
+NFR-R2 | Data shall be protected against loss. | Daily database backups; recovery point of 24 h or less. | Backup and restore drill
+NFR-R3 | Failure of an external service shall not stop core functions. | With the LLM API or email service disabled, registration, profiles, verification, search and chat still work. | Fault-injection test
+NFR-A1 | Document verification shall be accurate (BO-3). | Verification accuracy above 90% on a labelled test set of genuine and altered documents. | Evaluation on test set
+NFR-A2 | Funding-success prediction shall be accurate (BO-4). | Classifier F1-score of at least 75% on held-out data. | Cross-validation and hold-out test
+NFR-A3 | Matching shall reduce irrelevant introductions (BO-1). | At least 40% fewer mismatches than an unfiltered listing in a pilot with investors. | Pilot study with comparison baseline
+NFR-A4 | Screening shall take less investor time (BO-2). | Average due-diligence time per profile reduced by at least 50% in a timed pilot task. | Timed pilot study
+NFR-S1 | All network traffic shall be encrypted. | HTTPS and WSS with TLS 1.2 or higher on every endpoint. | Configuration review and scan
+NFR-S2 | Access control shall be enforced on the server. | 100% of protected endpoints reject requests from unauthorised roles or missing tokens. | Automated authorisation tests
+NFR-S3 | Uploaded documents and CNIC data shall be protected. | Stored encrypted at rest and readable only by the owner and administrators. | Configuration review; access test
+NFR-S4 | The application shall resist common web attacks. | No high-severity findings for injection, XSS or broken access control in an OWASP ZAP scan. | Security scan and review
+NFR-PR1 | Personal data shall be limited to what is needed. | CNIC and documents are used only for verification; a deletion request removes them within 30 days. | Design review; deletion test
+NFR-U1 | New users shall be able to start without help. | At least 80% of five test users complete registration and profile creation within 10 minutes. | Usability test
+NFR-U2 | AI outputs shall be understandable (BO-5). | Every score, tier and probability has a plain-language label or tooltip. | Heuristic review of all screens
+NFR-U3 | The interface shall be accessible. | Text contrast of at least 4.5:1 and all functions operable by keyboard. | Contrast checker; keyboard test
+NFR-M1 | The code shall be modular and testable. | Each of the 12 modules is a separate backend package; service-layer unit test coverage of at least 70%. | Coverage report; code review
+NFR-M2 | The API shall be documented. | All REST endpoints appear in the generated OpenAPI documentation. | Documentation check
+NFR-SC1 | The system shall handle the expected pilot load. | 500 registered users and 100 concurrent sessions without functional errors. | Load test
+
+Interface ID | Interface Type | External Element | Data or Interaction | Protocol or Standard | Error Handling
+UI-1 | User interface | Web browser (React SPA) | Forms, dashboards, charts, chat and assistant windows | HTTPS, HTML5, CSS (Tailwind), Chart.js | Field-level validation messages; notifications; friendly error pages
+SI-1 | Software | PostgreSQL 15+ | Users, profiles, financial data, scores, tiers, messages, reviews | SQL over TCP through a database driver | Transactions roll back on error; error logged; user sees a generic message
+SI-2 | Software | MongoDB 7.x | Analytics, logs, audit trail | MongoDB driver | Failure logged; core functions continue
+SI-3 | Software | LLM API (OpenAI / Anthropic) | Assistant question and answer | HTTPS REST, JSON | 10 s timeout; friendly error with retry option
+SI-4 | Software | Tesseract / EasyOCR and Scikit-learn engine | Document images to text; features to scores | Python library calls from the FastAPI service | Unreadable input flagged for re-upload; unavailable metric shown as 'not available'
+HI-1 | Hardware | User device camera or scanner (indirect) | Document images or PDFs | Browser file upload (multipart/form-data) | File type and size validation with message
+CI-1 | Communications | Email service (SMTP) | Recovery links and notifications | SMTP over TLS | Queued and retried; failure logged
+CI-2 | Communications | WebSocket channel | Real-time chat messages | WSS | Automatic reconnect; unsent messages retried
+CI-3 | Communications | REST API | All client-server operations | HTTPS, JSON, standard status codes | Error JSON with code and message; client shows friendly text
+
+Component | Modules | Responsibility | Technology
+Web client | All modules (UI) | Role dashboards, forms, charts, chat and assistant windows, admin console | React.js, TypeScript, Tailwind CSS, Chart.js
+API layer | M-1 and all | Routing, request validation, JWT authentication, role-based authorisation, error mapping | FastAPI, Pydantic, JWT, bcrypt
+Domain services | M-2, M-3, M-6, M-7, M-8, M-11, M-12 | Profiles, ranking, search, chat, reviews, administration and audit logging | Python service packages
+Verification pipeline | M-4 | Preprocessing, OCR, string similarity, rule validation, Trust Score | Tesseract, EasyOCR, Python
+ML engine | M-5, M-9, M-12 (alerts) | TF-IDF similarity, composite scoring, logistic regression, health score, anomaly detection | Scikit-learn, Pandas, NumPy
+Assistant adapter | M-9 | Prompt construction, removal of private data, LLM API call, timeout handling | HTTPS client, LLM API
+Data stores | All modules | Relational data, document metadata, audit logs, analytics, encrypted files | PostgreSQL, MongoDB, encrypted volume
+Report and chart export | M-9, M-10 | Server-side chart images and PDF Fundability Diagnostic Report | Matplotlib, PDF library
+
+ID | Decision | Rationale | Alternatives considered
+ADR-1 | Use FastAPI with Python for the backend | ML, OCR and web code share one language; async support for WebSockets; automatic OpenAPI documentation (NFR-M2). | Node.js backend with a separate Python ML service (more moving parts)
+ADR-2 | Use PostgreSQL for transactional data and MongoDB for logs and analytics | Profiles, scores and messages need relational integrity and constraints; audit logs and analytics are append-heavy and schema-flexible. | PostgreSQL only (JSONB for logs); MongoDB only (weaker integrity)
+ADR-3 | Use TF-IDF with cosine similarity for sector matching | Simple, explainable and effective for short sector text; no large corpus is needed. Probabilistic ranking such as BM25 [7] is a possible later refinement. | BM25 [7]; embedding models
+ADR-4 | Use logistic regression for funding success | Works with small datasets, produces calibrated probabilities and can be explained to non-technical users (BO-5). Deep models [8] need far more data than will be available (ASM-2). | Deep neural networks [8]; gradient boosting
+ADR-5 | Use WebSockets for chat | Provides real-time two-way delivery within the 2 s target (NFR-P4); the protocol is standardised in RFC 6455 [9]. | HTTP long polling; third-party chat service
+ADR-6 | Use stateless JWT sessions with role claims | Works with the REST and WebSocket interfaces without server-side session storage and supports configurable expiry (FR-1.2). | Server-side sessions stored in a database
+
+Entity | Attributes and types | Description
+users | user_id (PK, int), email (varchar, unique), password_hash (varchar), role (enum: business, investor, admin), created_at (timestamp) | Registered accounts and their role.
+business_profiles | business_id (PK), user_id (FK), name, owner_cnic (varchar 15), sector, year_established (int), funding_sought (numeric), business_type (enum: startup, established), trust_score (int 0-100), badge (enum), tier (enum, nullable) | Investor-facing profile of a business, including current Trust Score, badge and tier.
+profile_versions | version_id (PK), business_id (FK), snapshot (JSON), saved_at (timestamp) | History of profile changes (FR-2.5).
+financial_records | record_id (PK), business_id (FK), year (int), revenue, profit_margin, growth_rate, future_valuation, customers (int), prior_funding (numeric), monthly_expenses (nullable), cash_balance (nullable) | Year-wise financial data; unique on (business_id, year).
+investor_profiles | investor_id (PK), user_id (FK), display_name, sectors (text list), stages (text list), ticket_min, ticket_max (numeric), visibility (enum) | Investor identity and preferences used by the recommendation engine.
+portfolio_entries | entry_id (PK), investor_id (FK), company, amount, roi | Optional historical investments of an investor.
+documents | document_id (PK), business_id (FK), doc_type (enum: registration, tax, cnic), file_path, ocr_text_ref, similarity (float), rules_passed (int), status (enum), uploaded_at | Verification documents and their OCR and validation results.
+recommendations | rec_id (PK), investor_id (FK), business_id (FK), sector_sim, stage_match, amount_compat (float 0-1), score (float 0-1) | Cached composite match scores per investor and business.
+predictions | pred_id (PK), business_id (FK), success_prob (float 0-1), risk_category (enum), expected_roi, health_score (int 0-100), computed_at | Latest analytics outputs per business.
+conversations | conv_id (PK), investor_id (FK), business_id (FK), created_at | One-to-one channel between a matched investor and business.
+messages | msg_id (PK), conv_id (FK), sender_id (FK), ciphertext (bytea), sent_at, read_flag (bool) | Encrypted chat messages.
+reviews | review_id (PK), business_id (FK), investor_id (FK), stars (int 1-5), text, status (enum: pending, approved, rejected) | Ratings and moderated reviews.
+audit_logs (MongoDB) | _id, actor_id, action, target, reason, timestamp | Append-only record of profile edits, overrides and moderation actions (BR-12).
+benchmarks (MongoDB) | _id, sector, metric, median, std_dev, sample_size, updated_at | Sector statistics used by ROI estimates, peer reports and anomaly detection.
+
+Screen ID and Name | User or Role | Purpose | Main Objects and Actions | Related FR or UC
+S1 Login and Registration | All users | Create an account with a role and log in | Role toggle, email and password fields, Register, Log in, Forgot password | FR-1.1 to FR-1.5, UC-1
+S2 Business Profile | Business User | Enter and edit business details and year-wise financial data | Text fields, sector list, business type toggle, financial table, Save, version history, revenue chart | FR-2.1 to FR-2.5, UC-2
+S3 Document Verification | Business User | Upload documents and see Trust Score and badge | Upload area, document status table, validation checks, Trust Score gauge, badge | FR-4.1 to FR-4.6, UC-3
+S4 Discovery Feed | Investor | Browse ranked recommendations and search and filter | Filter panel, sort list, business cards with tier, badge, Trust Score and match percentage, assistant panel | FR-5.4, FR-6.4, FR-7.1 to FR-7.4, UC-4, UC-5
+S5 Business Profile (investor view) | Investor | Evaluate a business and start contact | Header with badge and tier, metric cards, revenue chart, reviews, Open chat, Rate this business | FR-4.6, FR-10.1, FR-11.1 to FR-11.3, UC-8
+S6 Predictive Analytics | Business User, Investor | See predictions, burn rate and runway, and get the Fundability Diagnostic Report | Probability, risk, ROI and health cards, charts, runway bar, Download report | FR-9.1 to FR-9.6, FR-10.2, FR-10.3, UC-7
+S7 Secure Messages | Investor, Business User | Exchange encrypted real-time messages | Conversation list, message thread, message box, Send, encryption indicator, unread alerts | FR-8.1 to FR-8.5, UC-6
+S8 Admin Console | Administrator | Resolve disputes, review alerts, moderate content and view platform analytics | KPI cards, dispute table with Approve and Reject, reason box, alert list, moderation queue | FR-12.1 to FR-12.5, UC-9
+
+Design ID | Threat, failure or event | Control or handling strategy | Log or alert | Related requirement
+SEC-1 | Credential guessing or theft | Passwords hashed with bcrypt [10]; password strength rule; limit of 5 failed logins per 15 minutes per account; generic login error text | WARNING log for repeated failures; alert after 10 in 15 minutes | FR-1.3, NFR-S1
+SEC-2 | Token theft, replay or expiry | Signed JWT [11] with short configurable expiry (default 60 minutes), HTTPS and WSS only, token checked on every request and socket connection | INFO log of rejected tokens; 401 returned | FR-1.2, NFR-S1
+SEC-3 | Broken access control | Role-based dependency on every route plus ownership checks on records; investor visibility rule enforced on the server | WARNING log of 403 responses with user and route | FR-1.4, BR-1, BR-7, NFR-S2
+SEC-4 | Injection and cross-site scripting | Parameterised queries through the ORM, Pydantic validation of all inputs, output encoding in React, Content-Security-Policy header | WARNING log of validation failures; periodic OWASP ZAP scan | NFR-S4
+SEC-5 | Malicious or oversized upload | Allow-list of JPG, PNG and PDF; magic-byte check; 10 MB limit; random file name; storage outside the web root | WARNING log of rejected uploads | FR-4.1
+SEC-6 | Exposure of CNIC and documents | AES-256 encryption at rest; access limited to the owner and administrators; CNIC masked in lists and never sent to the LLM API | Access log entry for every document read by an administrator | NFR-S3, NFR-PR1, BR-15
+SEC-7 | Chat interception or tampering | WSS transport; message content encrypted before storage (client-side where feasible, AES-GCM on the server as fallback); only ciphertext in the database and logs | ERROR log of failed decryption or delivery | FR-8.4
+SEC-8 | LLM data leakage and prompt injection | Private fields removed before the call; fixed system prompt; answers displayed as plain text; disclaimer shown | Request metadata logged without content | FR-9.7, FR-9.8, BR-15
+SEC-9 | OCR failure on unreadable documents | Exceptions caught per document; document marked Unreadable; user asked to upload a clearer copy; fallback from Tesseract to EasyOCR | WARNING log with document id | FR-4.2, LI-1
+SEC-10 | Failure of an external service (LLM or email) | 10 s timeout; friendly error message with retry; emails queued and retried; core functions unaffected | ERROR log and alert when failures exceed a threshold | NFR-R3, NFR-P5
+SEC-11 | Unauthorised or untraceable administrator action | Every override and moderation action requires a reason and is written to the append-only audit log | Audit entry; alert on bulk overrides | FR-12.1, FR-12.2, BR-12
+SEC-12 | Fraudulent or implausible financial data | z-score comparison with sector peers; flagged records shown in the Admin Console | Fraud alert with severity | FR-12.3, BO-6
+SEC-13 | Data loss or corruption | Daily PostgreSQL and MongoDB backups; restore drill each release | Backup job status alert | NFR-R2
+
+Risk ID | Risk | Probability | Impact | Mitigation or contingency | Owner
+R-1 | OCR accuracy is low on poor scans (LI-1) | High | High | Image preprocessing (grayscale, denoise, threshold); fallback from Tesseract to EasyOCR; re-upload prompts; administrator override (FR-12.2) | Mashab Faraz
+R-2 | Too little historical data to train the prediction model to F1 of 75% (LI-2, ASM-2) | High | High | Curate public and team-collected records, augment with realistic synthetic data, class weighting and cross-validation; show predictions as estimates with their basis | Dilawar Said
+R-3 | LLM API outage, cost or changed terms (LI-4, DEP-1) | Medium | Medium | Timeouts and graceful degradation; usage cap; abstraction layer so the provider can be swapped | Dilawar Said
+R-4 | End-to-end encryption conflicts with persistent history and takes longer than planned | Medium | Medium | Start with WSS plus server-side AES-GCM ciphertext storage; add client-side key exchange only if time allows; document the final level | Shah Jahan Bukhari
+R-5 | Scope is too large for the available time (12 modules plus assistant) | High | High | Priority order from the FR catalogue; defer Low-priority items first (FR-3.2, FR-10.4, FR-11.4, FR-12.5); track progress each sprint | Dilawar Said
+R-6 | Privacy and legal exposure from storing CNIC and business documents | Medium | High | Collect only what verification needs; encrypt at rest; masked display; deletion on request; never send to external APIs | Mashab Faraz
+R-7 | Integration problems between React, FastAPI and the ML/OCR workers | Medium | Medium | Agree the OpenAPI contract first; mock endpoints for frontend work; integration tests in every sprint | Mashab Faraz
+R-8 | Too few real businesses and investors to demonstrate matching and the pilot targets (BO-1, BO-2) | High | Medium | Seed a realistic synthetic dataset; recruit pilot users through the NIC and LUMS contacts used for requirements gathering | Shah Jahan Bukhari
+R-9 | Skill gaps or unavailability of a team member (ML, DevOps) | Medium | Medium | Pair work on critical modules; documentation of each module; cross-training between sprints | Dilawar Said
+R-10 | Delays in the hosting environment of the deployment partner | Medium | Medium | Containerised, reproducible setup; early deployment to staging in Sprint 2; local Docker Compose as fallback demo | Shah Jahan Bukhari
+
+Sprint or milestone | Objectives | Requirements or modules | Deliverables | Dependencies | Status
+Sprint 1 (weeks 1-2) | Project skeleton and authentication | M-1 (FR-1.1 to FR-1.5); NFR-M1, NFR-M2 | Repository and CI, database schema, running login and role dashboards | None | Planned
+Sprint 2 (weeks 3-4) | Profiles and first deployment | M-2, M-3 (FR-2.1 to FR-3.4) | Business and investor profile screens, version history, staging deployment | Sprint 1 | Planned
+Sprint 3 (weeks 5-6) | Document verification | M-4 (FR-4.1 to FR-4.6) | Upload portal, OCR pipeline, Trust Score and badge, OCR test set | Sprint 2 | Planned
+Sprint 4 (weeks 7-8) | Matching, ranking and search | M-5, M-6, M-7 (FR-5.1 to FR-7.4) | Recommendation feed, tiers, search and filters | Sprint 3 | Planned
+Sprint 5 (weeks 9-10) | Secure chat | M-8 (FR-8.1 to FR-8.5) | WebSocket chat with history, encryption and notifications | Sprint 2 | Planned
+Sprint 6 (weeks 11-12) | Predictive analytics and visualisation | M-9 (FR-9.1 to FR-9.6), M-10 | Prediction model, health score, runway, charts, Fundability Diagnostic Report | Sprints 3, 4 | Planned
+Sprint 7 (weeks 13-14) | Assistant, reviews and administration | FR-9.7, FR-9.8, M-11, M-12 | LLM assistant, ratings and moderation, admin console, fraud alerts | Sprints 4, 6 | Planned
+Sprint 8 (weeks 15-16) | Testing, hardening and final deployment | All; NFR-P, NFR-S, NFR-A | Test execution and defect fixing, security and load tests, pilot study, documentation, production deployment | Sprints 1 to 7 | Planned
+
+Algorithm 1: Recommendation score (M-5, FR-5.1 to FR-5.4)
+Input : investor I (interest text, stages, ticket range [tmin, tmax]); set B of verified businesses
+Output: businesses of B ranked by composite score
+1  corpus <- sector text of every b in B, plus interest text of I
+2  V <- TfidfVectorizer.fit_transform(corpus)         // TF-IDF vectors
+3  for each business b in B do
+4      S <- cosine_similarity(V[I], V[b])              // sector similarity, 0..1
+5      T <- 1.0 if stage(b) in I.stages; 0.5 if adjacent stage; else 0
+6      gap <- 0 if tmin <= b.funding_sought <= tmax else distance to nearest bound
+7      A <- max(0, 1 - gap / tmax)                     // amount compatibility
+8      score(b) <- 0.5*S + 0.3*T + 0.2*A               // BR-5
+9  end for
+10 return B sorted by score descending (ties by Trust Score)
+Stage of b: early if age < 3 years or startup, growth if 3 to 7 years, established if more than 7 years.
+Complexity: O(N*L) to vectorise N profiles of average length L, plus O(N log N) to sort.
+
+Algorithm 2: Trust Score and verification badge (M-4, FR-4.2 to FR-4.6)
+Input : documents D = {registration, tax, cnic}; profile P
+Output: Trust Score (0..100), badge
+1  readable <- 0; sims <- []; passed <- 0; total <- 0
+2  for each document d in D do
+3      img <- preprocess(d)                            // grayscale, denoise, threshold
+4      text <- OCR_Tesseract(img); if confidence < 0.6 then text <- OCR_EasyOCR(img)
+5      if text is empty then mark d Unreadable; continue
+6      readable <- readable + 1
+7      for each field f extracted from text (name, owner, CNIC, registration no.) do
+8          sims.append(similarity(normalise(f), normalise(P[f])))   // 1 - Levenshtein ratio
+9          total <- total + 1; passed <- passed + rule_ok(f)        // CNIC and number patterns
+10 end for
+11 C <- readable / 3;  S <- mean(sims);  V <- passed / total
+12 score <- round(100 * (0.45*S + 0.35*V + 0.20*C))
+13 if no document uploaded then badge <- Not Verified
+    else if score >= 70 and C = 1 then badge <- Verified else badge <- Pending     // BR-4
+14 store score and badge; trigger re-tiering and recommendation refresh
+Complexity: dominated by OCR, O(pixels) per document; string comparison is O(m*n) for short fields.
+
+Algorithm 3: Tier assignment (M-6, FR-6.1 to FR-6.5)
+Input : business b; ratings of b
+Output: tier in {Tier 1, Tier 2, Tier 3} or Unranked
+1  if b.badge <> Verified then return Unranked                      // BR-6
+2  R <- min(1, latest_revenue / 50M)
+3  G <- min(1, max(0, revenue_CAGR) / 0.5)
+4  Ag <- min(1, age_in_years / 5)
+5  Tr <- trust_score / 100
+6  Q <- average_rating / 5 if number_of_reviews >= 3 else 0.5       // BR-10
+7  TS <- 0.35*R + 0.30*G + 0.15*Ag + 0.10*Tr + 0.10*Q
+8  if years_of_financial_data < 2 then return Tier 3
+9  if TS >= 0.70 and years_of_financial_data >= 3 then return Tier 1
+10 if TS >= 0.40 then return Tier 2 else return Tier 3
+Re-tiering runs whenever financial data, Trust Score or the average rating changes.
+Complexity: O(1) per business.
+
+Algorithm 4: Funding success prediction (M-9, FR-9.1 to FR-9.3)
+Training:
+1  X <- features (revenue growth, profit margin, age, Trust Score, sector, stage, average rating, ticket fit); y <- funded within 12 months (0/1)
+2  split X, y 80/20 with stratification; standardise numeric features on the training part
+3  model <- LogisticRegression(C = c, class_weight = balanced); choose c by 5-fold cross-validation
+4  evaluate F1 on the test part; accept only if F1 >= 0.75 (BO-4), otherwise revise features or data
+Inference for business b:
+5  p <- model.predict_proba(x(b))[1];   funding success = round(100 * p) percent
+6  risk <- Low if p >= 0.80; Moderate if 0.50 <= p < 0.80; High otherwise      // BR-13
+7  expected ROI <- median ROI of verified businesses of the same sector (benchmarks); else not available
+Complexity: training O(n*d*i) for n rows, d features and i iterations; prediction O(d).
+
+Algorithm 5: Burn rate, runway and Business Health Score (M-9, FR-9.4, FR-9.5)
+Input : startup profile with monthly_expenses E, cash_balance C, financial history
+Output: runway in months, Business Health Score (0..100)
+1  burn <- E                                                    // gross monthly burn
+2  runway <- C / burn if burn > 0 else not applicable
+3  g <- min(1, max(0, revenue_growth) / 0.5);  cg <- min(1, max(0, customer_growth) / 0.5)
+4  st <- 0.5*min(1, max(0, margin)/0.20) + 0.5*min(1, runway/18)     // established firms: st <- min(1, max(0, margin)/0.20)
+5  f <- 1.0 if previous_funding > 0 else 0.3
+6  health <- round(100 * (0.35*g + 0.25*cg + 0.25*st + 0.15*f))   // BR-14
+Example: C = 1,200,000 and E = 100,000 give a runway of 12 months.
+Complexity: O(1) per business.
+
+Algorithm 6: Anomaly detection for fraud alerts (M-12, FR-12.3)
+Input : financial record x of business b; verified peers of the same sector
+Output: alert with severity, or none
+1  for each metric m in {revenue growth, profit margin, revenue per customer} do
+2      mu, sigma <- benchmark of m for the sector (use all sectors if fewer than 10 peers)
+3      z <- (x[m] - mu) / sigma
+4      if |z| > 4 then raise High alert; else if |z| > 3 then raise Medium alert
+5  end for
+6  if year-on-year revenue change > 300% then raise Medium alert
+7  store alerts in the Admin Console queue and write an audit entry
+Example: peer mean 35%, standard deviation 10 and growth 76% give z = 4.1 and a High alert.
+Complexity: O(1) per record with precomputed benchmarks.
+
+Name and version | Description | Purpose of usage | Endpoint, function or class used
+LLM API: Anthropic Messages API or OpenAI Chat Completions (version pinned at integration) | Hosted large language model | Conversational assistant (FR-9.7) | POST /v1/messages (Anthropic) or POST /v1/chat/completions (OpenAI)
+Tesseract OCR 5.x with pytesseract | Open-source OCR engine | Primary text extraction from documents (FR-4.2) | pytesseract.image_to_string and image_to_data
+EasyOCR 1.7 | Deep-learning OCR library | Fallback extraction when Tesseract confidence is low | easyocr.Reader(['en']).readtext
+Scikit-learn (latest stable) | Machine-learning library | TF-IDF, cosine similarity, logistic regression and F1 evaluation | TfidfVectorizer, cosine_similarity, LogisticRegression, f1_score
+Pandas and NumPy (latest stable) | Data processing libraries | Feature building, benchmarks and z-scores | DataFrame, numpy.mean, numpy.std
+FastAPI 0.110+ | Async Python web framework | REST endpoints, WebSocket chat, dependency-based authorisation | APIRouter, WebSocket, Depends
+bcrypt (Python package) | Password hashing | Password storage (FR-1.3) | bcrypt.hashpw, bcrypt.checkpw
+PyJWT (or python-jose) | JSON Web Token library | Issue and verify tokens (FR-1.2) | jwt.encode, jwt.decode
+Chart.js 4.x | Browser chart library | Revenue, profit and runway charts (M-10) | new Chart(ctx, config) with line and bar types
+Matplotlib (latest stable) | Server-side plotting | Chart images for the Fundability Diagnostic Report (FR-10.5) | pyplot.subplots, Figure.savefig
+SMTP or email provider API | Email delivery | Password recovery and notification emails | SMTP send_message over TLS
+
+API ID | Method | Endpoint | Purpose | Auth | Request | Success | Errors
+API-01 | POST | /api/auth/register | Register account (FR-1.1) | None | JSON: email, password, role | 201 {user_id, role} | 409 duplicate, 422 invalid
+API-02 | POST | /api/auth/login | Log in (FR-1.2) | None | JSON: email, password | 200 {access_token, expires_in, role} | 401 bad credentials, 429 too many attempts
+API-03 | POST | /api/auth/forgot-password | Request recovery link (FR-1.5) | None | JSON: email | 202 generic message | 422 invalid email
+API-04 | POST | /api/auth/reset-password | Set new password (FR-1.5) | Recovery token | JSON: token, new_password | 200 confirmation | 400 expired or used token, 422 weak password
+API-05 | GET | /api/auth/me | Current user and role (FR-1.4) | JWT | None | 200 {user_id, role, profile_status} | 401
+API-06 | PUT | /api/businesses/me | Create or update business profile (FR-2.1, FR-2.5) | JWT (Business) | JSON: name, owner_cnic, sector, year_established, funding_sought, business_type | 200 profile | 403, 422
+API-07 | GET | /api/businesses/{id} | View business profile with badge, tier, rating (FR-4.6, FR-6.4) | JWT | None | 200 profile | 403, 404
+API-08 | PUT | /api/businesses/me/financials/{year} | Save yearly financial data (FR-2.2) | JWT (Business) | JSON: revenue, profit_margin, growth_rate, future_valuation, customers, prior_funding, monthly_expenses, cash_balance | 200 record | 403, 422
+API-09 | GET | /api/businesses/me/versions | Profile version history (FR-2.5) | JWT (Business) | None | 200 list of versions | 403
+API-10 | PUT | /api/investors/me | Create or update investor profile (FR-3.1 to FR-3.4) | JWT (Investor) | JSON: display_name, sectors, stages, ticket_min, ticket_max, visibility | 200 profile | 403, 422
+API-11 | GET | /api/investors/{id} | View investor profile (FR-3.4) | JWT (Verified business or admin) | None | 200 profile | 403, 404
+API-12 | POST | /api/documents | Upload verification document (FR-4.1) | JWT (Business) | multipart: doc_type, file | 202 {document_id, status} | 400, 413 too large, 415 type
+API-13 | GET | /api/verification/status | Trust Score, badge and document status (FR-4.5, FR-4.6) | JWT (Business) | None | 200 {trust_score, badge, documents} | 403
+API-14 | GET | /api/recommendations | Ranked recommendations (FR-5.4) | JWT (Investor) | Query: limit, offset | 200 list {business_id, score, tier, trust_score} | 403
+API-15 | GET | /api/search | Search, filter and sort (FR-7.1 to FR-7.4) | JWT | Query: q, sector, tier, verified, min_revenue, max_revenue, min_growth, sort | 200 {count, results} | 422
+API-16 | GET | /api/conversations | List conversations (FR-8.2) | JWT | None | 200 list | 401
+API-17 | POST | /api/conversations | Open conversation with a matched party (FR-8.1) | JWT | JSON: counterpart_id | 201 {conv_id} | 403 not matched
+API-18 | GET | /api/conversations/{id}/messages | Message history (FR-8.2) | JWT (participant) | Query: before | 200 list of encrypted messages | 403, 404
+API-19 | WS | /ws/chat/{conv_id} | Real-time chat (FR-8.3, FR-8.4) | JWT in connection request | Frame: {ciphertext} | Pushed frame {msg_id, sender_id, ciphertext, sent_at} | Close codes 4401, 4403
+API-20 | GET | /api/notifications | Unread alerts (FR-8.5) | JWT | None | 200 list | 401
+API-21 | GET | /api/businesses/{id}/analytics | Prediction, risk, ROI, health, runway (FR-9.1 to FR-9.5) | JWT | None | 200 {success_prob, risk, expected_roi, health_score, runway} | 403, 404
+API-22 | GET | /api/businesses/me/fundability-report | Fundability Diagnostic Report (FR-9.6) | JWT (Business) | None | 200 application/pdf | 403, 409 incomplete profile
+API-23 | GET | /api/businesses/{id}/charts/{type} | Chart data and image (FR-10.1 to FR-10.5) | JWT | type: revenue, profit, burn | 200 data or image/png | 404
+API-24 | POST | /api/assistant/ask | Ask the assistant (FR-9.7, FR-9.8) | JWT | JSON: question | 200 {answer, disclaimer} | 503 or 504 provider failure
+API-25 | POST | /api/businesses/{id}/reviews | Rate and review (FR-11.1, FR-11.2) | JWT (Investor) | JSON: stars, text | 201 {review_id, status: pending} | 403, 422
+API-26 | GET | /api/businesses/{id}/reviews | Approved reviews and average (FR-11.3) | JWT | None | 200 {average, reviews} | 404
+API-27 | GET | /api/admin/audit-logs | Audit logs (FR-12.1) | JWT (Admin) | Query: from, to, actor | 200 list | 403
+API-28 | POST | /api/admin/verifications/{id}/override | Approve or reject verification (FR-12.2) | JWT (Admin) | JSON: decision, reason | 200 {badge, trust_score} | 403, 422 missing reason
+API-29 | GET | /api/admin/alerts | Fraud alerts (FR-12.3) | JWT (Admin) | None | 200 list | 403
+API-30 | PATCH | /api/admin/moderation/{id} | Moderate review or report (FR-12.4) | JWT (Admin) | JSON: action, reason | 200 item | 403, 404
+API-31 | GET | /api/admin/analytics | Platform analytics (FR-12.5) | JWT (Admin) | Query: period | 200 {user_growth, match_conversion, verification_throughput} | 403
+
+Environment | Hosting | Data | Purpose
+Development | Each developer's machine with Docker Compose | Local PostgreSQL and MongoDB with seeded synthetic data | Feature work and unit tests
+Testing and staging | One Linux server provided by the deployment partner, deployed automatically after CI passes | Copy of the schema with test data and mock documents | Integration, system, security and load tests; pilot study
+Production | Linux server hosted by Alright Tech behind Nginx with TLS | Live data; daily backups | Live use after release approval
+
+No. | Test case or script | Input attribute and value | Expected result | Actual result | Result
+UT-01 | Validate email format | abc@gmail.com; abc@ | First accepted; second rejected with message | Not yet run | Pending
+UT-02 | Validate password strength | Passw0rd123; abc | First accepted; second rejected | Not yet run | Pending
+UT-03 | Hash and verify password (FR-1.3) | Passw0rd123; wrong password | Stored hash differs from the plaintext; correct password verifies; wrong password fails | Not yet run | Pending
+UT-04 | JWT expiry (FR-1.2) | Token with 1 s expiry decoded after 2 s | Expired-token error raised | Not yet run | Pending
+UT-05 | Validate CNIC pattern (FR-2.1) | 35202-1234567-1; 3520212345 | First valid; second invalid | Not yet run | Pending
+UT-06 | Validate registration number structure (FR-4.4) | Well-formed and malformed numbers | Well-formed passes; malformed fails | Not yet run | Pending
+UT-07 | String similarity with normalisation (FR-4.3) | AgriTech Pakistan vs Agritech Pakistan; vs Agro Tech Pakistan | 1.0 after normalisation; below 0.9 for the different name | Not yet run | Pending
+UT-08 | Trust Score calculation (FR-4.5) | S=1,V=1,C=1; S=0,V=0,C=0; S=0.8,V=1,C=1 | 100; 0; 91 | Not yet run | Pending
+UT-09 | Badge rule (FR-4.6) | Score 72 with 3 readable documents; score 65; no documents | Verified; Pending; Not Verified | Not yet run | Pending
+UT-10 | TF-IDF cosine similarity (FR-5.1, FR-5.2) | Identical sector text; AgriTech vs FinTech payments | 1.0; below 0.2 | Not yet run | Pending
+UT-11 | Composite match score (FR-5.3) | S=0.8, T=1.0, A=0.5 | 0.80 | Not yet run | Pending
+UT-12 | Amount compatibility (Algorithm 1) | Funding 50 with ticket 20-100; funding 150 with ticket 20-100 | 1.0; 0.5 | Not yet run | Pending
+UT-13 | Tier assignment (FR-6.1 to FR-6.3) | Strong, mid and weak sample businesses; business with 1 year of data | Tier 1, Tier 2, Tier 3; Tier 3 for 1 year of data | Not yet run | Pending
+UT-14 | Runway calculation (FR-9.5) | Cash 1,200,000, burn 100,000; burn 0 | 12 months; not applicable | Not yet run | Pending
+UT-15 | Risk category (FR-9.2) | p = 0.85, 0.72, 0.30 | Low, Moderate, High | Not yet run | Pending
+UT-16 | Business Health Score bounds (FR-9.4) | All factors at maximum; all at minimum | 100; 0 | Not yet run | Pending
+UT-17 | Anomaly z-score (FR-12.3) | Peer mean 35, SD 10; values 76 and 45 | z = 4.1 gives High alert; 45 gives no alert | Not yet run | Pending
+UT-18 | Rating validation (FR-11.1) | 0, 6, 1, 5; second rating by same investor | 0 and 6 rejected; 1 and 5 accepted; second rating replaces the first | Not yet run | Pending
+UT-19 | Ticket range validation (FR-3.1) | Minimum 50, maximum 20 | Rejected with message | Not yet run | Pending
+UT-20 | Message encryption round trip (FR-8.4) | Plaintext message; tampered ciphertext | Ciphertext differs from plaintext; decrypts to the original; tampered text fails | Not yet run | Pending
+UT-21 | Upload validation (FR-4.1) | .exe file; 12 MB PDF; 2 MB PDF | First two rejected; third accepted | Not yet run | Pending
+UT-22 | Filter query builder (FR-7.2, FR-7.3) | sector = AgriTech and tier = Tier 1 | Result is the intersection of both conditions | Not yet run | Pending
+
+No. | Test case or script | Input attribute and value | Expected result | Actual result | Result
+FT-01 | Register as a Business user (FR-1.1) | Valid email, strong password, role Business | Account created with role Business | Not yet run | Pending
+FT-02 | Reject duplicate or weak registration (FR-1.1) | Existing email; password abc | Both rejected with clear messages | Not yet run | Pending
+FT-03 | Log in with valid and invalid credentials (FR-1.2, FR-1.3) | Correct and incorrect password; expired token | Token issued only for correct password; expired token redirects to login | Not yet run | Pending
+FT-04 | Role dashboards and access control (FR-1.4) | Business user opens an investor URL | Own dashboard shown; access denied for the other role | Not yet run | Pending
+FT-05 | Password recovery (FR-1.5) | Request link; use it twice; unknown email | Link works once; reuse rejected; generic response for unknown email | Not yet run | Pending
+FT-06 | Create business profile (FR-2.1) | Valid data; invalid CNIC; funding 0 | Valid profile saved; invalid inputs rejected beside the field | Not yet run | Pending
+FT-07 | Enter year-wise financial data (FR-2.2) | Three years of data; negative revenue | Years stored and editable; negative value rejected | Not yet run | Pending
+FT-08 | Startup versus established view (FR-2.3) | Switch business type | Burn and runway panels appear only for startups | Not yet run | Pending
+FT-09 | Profile charts (FR-2.4, FR-10.1, FR-10.2) | Profile with three years of data | Revenue line, profit bars and margin view match the data | Not yet run | Pending
+FT-10 | Edit profile and view versions (FR-2.5) | Two edits | Three versions listed with timestamps; old version viewable | Not yet run | Pending
+FT-11 | Create investor profile (FR-3.1, FR-3.3) | Sectors, stages, ticket 20-100; ticket 50-20 | Saved and used by recommendations; invalid range rejected | Not yet run | Pending
+FT-12 | Optional portfolio (FR-3.2) | Save without and with portfolio entries | Both succeed; entries displayed when added | Not yet run | Pending
+FT-13 | Investor profile visibility (FR-3.4) | Verified and Pending business open an investor profile | Verified allowed; Pending denied | Not yet run | Pending
+FT-14 | Upload documents (FR-4.1) | Three valid files; .exe; 12 MB file | Valid files accepted with status; others rejected | Not yet run | Pending
+FT-15 | OCR extraction (FR-4.2) | Legible and blurred documents | Text extracted from legible; blurred flagged Unreadable with re-upload request | Not yet run | Pending
+FT-16 | Similarity and rule validation (FR-4.3, FR-4.4) | Matching and altered name; valid and invalid CNIC | Altered name scores lower; invalid CNIC fails | Not yet run | Pending
+FT-17 | Trust Score and badge (FR-4.5, FR-4.6) | Full valid set; partial set; no documents | Verified; Pending; Not Verified; score 0-100 | Not yet run | Pending
+FT-18 | Recommendation scoring (FR-5.1, FR-5.2, FR-5.3) | Investor with known sectors and test businesses | Scores follow the formula and match expected values | Not yet run | Pending
+FT-19 | Ranked feed refresh (FR-5.4) | Change sector interests and log in again | Feed order reflects new interests | Not yet run | Pending
+FT-20 | Tier assignment (FR-6.1, FR-6.2, FR-6.3) | Strong, mid and early-stage verified businesses | Tier 1, Tier 2 and Tier 3 respectively | Not yet run | Pending
+FT-21 | Tier display and re-tiering (FR-6.4, FR-6.5) | Raise revenue of a test business | Tier label on all cards; tier updates before next page load | Not yet run | Pending
+FT-22 | Free-text search (FR-7.1) | Partial name; sector keyword; unmatched term | Matches returned case-insensitively; no-results message | Not yet run | Pending
+FT-23 | Filters and live count (FR-7.2, FR-7.3) | Sector and tier filters together | Intersection returned; count updates within 1 s | Not yet run | Pending
+FT-24 | Sorting (FR-7.4) | Sort by revenue, Trust Score, date, relevance | List reorders correctly | Not yet run | Pending
+FT-25 | Open a conversation (FR-8.1) | Matched pair; unmatched pair | Opened for matched; refused for unmatched | Not yet run | Pending
+FT-26 | Conversation history (FR-8.2) | Log out and back in | Earlier messages appear in order | Not yet run | Pending
+FT-27 | Real-time delivery (FR-8.3) | Send to an online user | Appears within 2 s without refresh | Not yet run | Pending
+FT-28 | Encrypted messages (FR-8.4) | Inspect database and logs | Only ciphertext present | Not yet run | Pending
+FT-29 | Message notification (FR-8.5) | Send to an offline user | Unread indicator shown; clears when opened | Not yet run | Pending
+FT-30 | Funding probability and risk (FR-9.1, FR-9.2) | Test businesses | 0-100% value and one risk category each | Not yet run | Pending
+FT-31 | ROI and Business Health Score (FR-9.3, FR-9.4) | Business with and without sector benchmark | ROI shown or marked not available; health score 0-100 | Not yet run | Pending
+FT-32 | Burn rate and runway (FR-9.5, FR-10.3) | Cash 1,200,000; expenses 100,000 | Runway 12 months; indicator shown | Not yet run | Pending
+FT-33 | Fundability Diagnostic Report (FR-9.6, FR-10.5) | Download as a startup user | PDF with peer benchmarks, charts and prioritised actions | Not yet run | Pending
+FT-34 | Assistant answers (FR-9.7) | Question; simulated provider outage | Answer within 10 s; friendly error on outage | Not yet run | Pending
+FT-35 | Assistant disclaimer and data protection (FR-9.8) | Inspect window and outgoing request | Notice visible; no CNIC or document text sent | Not yet run | Pending
+FT-36 | Investment comparison dashboard (FR-10.4) | Select three businesses | Side-by-side comparison shown | Not yet run | Pending
+FT-37 | Star rating and average (FR-11.1, FR-11.3) | Ratings 1 to 5 from several investors | Out-of-range rejected; average equals mean | Not yet run | Pending
+FT-38 | Review moderation (FR-11.2, FR-12.4) | Submit review; approve; reject another | Hidden until approved; rejected never shown; actions logged | Not yet run | Pending
+FT-39 | Rating as tier factor (FR-11.4) | Change average rating of a test business | Tier input changes accordingly | Not yet run | Pending
+FT-40 | Audit logs (FR-12.1) | Login, edit, override | Events appear with user, time and action | Not yet run | Pending
+FT-41 | Verification override (FR-12.2) | Approve and reject a disputed case | Badge and score updated; reason and admin stored; audit entry | Not yet run | Pending
+FT-42 | Fraud alerts (FR-12.3) | Normal and extreme financial records | Alert only for the extreme record | Not yet run | Pending
+FT-43 | Platform analytics (FR-12.5) | Open analytics for a period | Metrics match database counts | Not yet run | Pending
+
+BR test ID | Related BR | Conditions | Expected action | Actual action | Result
+BRT-01 | BR-1 | Role = Investor requests a business-only page | Access denied (403) | Not yet run | Pending
+BRT-02 | BR-2 | Recovery link used twice; link used after expiry | Second use and expired use rejected | Not yet run | Pending
+BRT-03 | BR-3 | Profile without CNIC; attempt to upload documents | Upload blocked until mandatory fields are complete | Not yet run | Pending
+BRT-04 | BR-4 | Score 72 and 3 readable documents | Badge Verified | Not yet run | Pending
+BRT-05 | BR-4 | Score 65, or a document unreadable | Badge Pending | Not yet run | Pending
+BRT-06 | BR-4 | No documents, or review rejected | Badge Not Verified | Not yet run | Pending
+BRT-07 | BR-5 | S=0.8, T=1.0, A=0.5 versus S=0.6, T=1.0, A=0.5 | 0.80 ranks above 0.70 | Not yet run | Pending
+BRT-08 | BR-6 | Pending business; verified business with high score | Unranked; Tier 1 respectively | Not yet run | Pending
+BRT-09 | BR-7 | Verified business and Pending business open an investor profile | Allowed; denied | Not yet run | Pending
+BRT-10 | BR-8 | Matched pair and unmatched pair request a chat | Allowed; refused | Not yet run | Pending
+BRT-11 | BR-9 | Business user rates; investor submits review not yet approved | Rating refused; review not public | Not yet run | Pending
+BRT-12 | BR-10 | Average rating changes from 3.0 to 4.5 | Rating factor and tier recomputed | Not yet run | Pending
+BRT-13 | BR-11 | Report generated for an AgriTech startup | Peer group contains only verified AgriTech businesses | Not yet run | Pending
+BRT-14 | BR-12 | Admin override without reason; with reason | Rejected; accepted and audit-logged | Not yet run | Pending
+BRT-15 | BR-13 | Probability 0.55 | Shown as 55% with exactly one category, Moderate | Not yet run | Pending
+BRT-16 | BR-14 | Change revenue growth and funding history | Health score recalculated within 0-100 | Not yet run | Pending
+BRT-17 | BR-15 | Inspect assistant request and window | No CNIC or document text sent; disclaimer visible | Not yet run | Pending
+BRT-18 | BR-16 | Search the API for payment or transfer endpoints | None exist | Not yet run | Pending
+
+No. | Integrated components | Test scenario | Expected result | Actual result | Result
+IT-01 | UI, API and PostgreSQL | Register, log in and open the dashboard of the role | Account stored; token accepted; correct dashboard | Not yet run | Pending
+IT-02 | Upload portal, OCR pipeline, Verification Service, PostgreSQL | Upload three documents and read the badge | Trust Score and badge stored and shown | Not yet run | Pending
+IT-03 | Profile Service, Ranking Service, Recommendation Engine | Edit financial data of a business | Tier recomputed; investor feed order updated | Not yet run | Pending
+IT-04 | Search Service, PostgreSQL full-text index | Search with filters and sort | Correct results and count within time target | Not yet run | Pending
+IT-05 | Chat UI, WebSocket service, encryption, PostgreSQL | Send messages between two browsers | Delivered in real time; only ciphertext stored | Not yet run | Pending
+IT-06 | Prediction Service, ML Engine, benchmarks | Request analytics for a business | Probability, risk, ROI, health and runway consistent with inputs | Not yet run | Pending
+IT-07 | Report generator, Matplotlib, PDF export | Download the Fundability Diagnostic Report | PDF contains charts and actions consistent with the screen | Not yet run | Pending
+IT-08 | Assistant adapter, LLM API | Ask a question; then disable the provider | Answer returned; friendly error with other features working | Not yet run | Pending
+IT-09 | Review Service, Admin Service, Ranking Service | Submit, approve a review and view the business card | Average and tier input update after approval | Not yet run | Pending
+IT-10 | Admin Service, Verification Service, audit log (MongoDB) | Override a disputed verification | Badge updated and audit entry written with reason | Not yet run | Pending
+IT-11 | Auth Service and email service | Request a password-recovery link | Email sent and link resets the password | Not yet run | Pending
+
+NF test ID | Related NFR | Method and environment | Target | Observed result | Status
+NF-01 | NFR-P1 | Load test (Locust or JMeter); staging environment | 95% of page loads complete within 3 s with 100 concurrent users on a 10 Mbps connection. | Not yet measured | Pending
+NF-02 | NFR-P2 | Timed test with seeded data; staging environment | At most 5 s per investor for 1,000 business profiles. | Not yet measured | Pending
+NF-03 | NFR-P3 | Timed test with sample documents; staging environment | OCR and Trust Score for a set of three documents within 60 s. | Not yet measured | Pending
+NF-04 | NFR-P4 | Two-client test; staging environment | Delivery to an online recipient within 2 s (FR-8.3). | Not yet measured | Pending
+NF-05 | NFR-P5 | Test with normal and simulated slow API; staging environment | Response within 10 s or a friendly timeout message (FR-9.7). | Not yet measured | Pending
+NF-06 | NFR-R1 | Uptime monitoring after deployment; staging environment | At least 99% monthly availability excluding planned maintenance. | Not yet measured | Pending
+NF-07 | NFR-R2 | Backup and restore drill; staging environment | Daily database backups; recovery point of 24 h or less. | Not yet measured | Pending
+NF-08 | NFR-R3 | Fault-injection test; staging environment | With the LLM API or email service disabled, registration, profiles, verification, search and chat still work. | Not yet measured | Pending
+NF-09 | NFR-A1 | Evaluation on test set; staging environment | Verification accuracy above 90% on a labelled test set of genuine and altered documents. | Not yet measured | Pending
+NF-10 | NFR-A2 | Cross-validation and hold-out test; staging environment | Classifier F1-score of at least 75% on held-out data. | Not yet measured | Pending
+NF-11 | NFR-A3 | Pilot study with comparison baseline; staging environment | At least 40% fewer mismatches than an unfiltered listing in a pilot with investors. | Not yet measured | Pending
+NF-12 | NFR-A4 | Timed pilot study; staging environment | Average due-diligence time per profile reduced by at least 50% in a timed pilot task. | Not yet measured | Pending
+NF-13 | NFR-S1 | Configuration review and scan; staging environment | HTTPS and WSS with TLS 1.2 or higher on every endpoint. | Not yet measured | Pending
+NF-14 | NFR-S2 | Automated authorisation tests; staging environment | 100% of protected endpoints reject requests from unauthorised roles or missing tokens. | Not yet measured | Pending
+NF-15 | NFR-S3 | Configuration review; access test; staging environment | Stored encrypted at rest and readable only by the owner and administrators. | Not yet measured | Pending
+NF-16 | NFR-S4 | Security scan and review; staging environment | No high-severity findings for injection, XSS or broken access control in an OWASP ZAP scan. | Not yet measured | Pending
+NF-17 | NFR-PR1 | Design review; deletion test; staging environment | CNIC and documents are used only for verification; a deletion request removes them within 30 days. | Not yet measured | Pending
+NF-18 | NFR-U1 | Usability test; staging environment | At least 80% of five test users complete registration and profile creation within 10 minutes. | Not yet measured | Pending
+NF-19 | NFR-U2 | Heuristic review of all screens; staging environment | Every score, tier and probability has a plain-language label or tooltip. | Not yet measured | Pending
+NF-20 | NFR-U3 | Contrast checker; keyboard test; staging environment | Text contrast of at least 4.5:1 and all functions operable by keyboard. | Not yet measured | Pending
+NF-21 | NFR-M1 | Coverage report; code review; staging environment | Each of the 12 modules is a separate backend package; service-layer unit test coverage of at least 70%. | Not yet measured | Pending
+NF-22 | NFR-M2 | Documentation check; staging environment | All REST endpoints appear in the generated OpenAPI documentation. | Not yet measured | Pending
+NF-23 | NFR-SC1 | Load test; staging environment | 500 registered users and 100 concurrent sessions without functional errors. | Not yet measured | Pending
+
+Test type | Planned | Executed | Passed | Failed | Blocked | Pass rate
+Unit | 22 | 0 | 0 | 0 | 0 | Not run
+Functional | 43 | 0 | 0 | 0 | 0 | Not run
+Business rules | 18 | 0 | 0 | 0 | 0 | Not run
+Integration | 11 | 0 | 0 | 0 | 0 | Not run
+Non-functional | 23 | 0 | 0 | 0 | 0 | Not run
+Total | 117 | 0 | 0 | 0 | 0 | Not run
+
+Defect ID | Description | Severity | Related test | Status | Resolution or rationale
+None yet | Tests have not been executed, so no defects are logged | - | - | - | -
+
+Requirement ID | Source | Design element | Implementation component | Test case ID | Status
+FR-1.1 | Scope document, Module 1, FE-1 | Auth Service; class User (Fig. 4.2); users table (Fig. 4.9); screen S1 (Fig. 4.10) | backend/app/auth; frontend/pages/Auth | FT-01, FT-02 | Planned
+FR-1.2 | Scope document, Module 1, FE-2 | Auth Service; class User (Fig. 4.2); users table (Fig. 4.9); screen S1 (Fig. 4.10) | backend/app/auth; frontend/pages/Auth | FT-03 | Planned
+FR-1.3 | Scope document, Module 1, FE-3 | Auth Service; class User (Fig. 4.2); users table (Fig. 4.9); screen S1 (Fig. 4.10) | backend/app/auth; frontend/pages/Auth | FT-03 | Planned
+FR-1.4 | Scope document, Module 1, FE-4 | Auth Service; class User (Fig. 4.2); users table (Fig. 4.9); screen S1 (Fig. 4.10) | backend/app/auth; frontend/pages/Auth | FT-04 | Planned
+FR-1.5 | Scope document, Module 1, FE-5 | Auth Service; class User (Fig. 4.2); users table (Fig. 4.9); screen S1 (Fig. 4.10) | backend/app/auth; frontend/pages/Auth | FT-05 | Planned
+FR-2.1 | Scope document, Module 2, FE-1 | Profile Service; class BusinessProfile (Fig. 4.2); business_profiles, financial_records, profile_versions (Fig. 4.9); screen S2 (Fig. 4.11) | backend/app/profiles; frontend/pages/BusinessProfile | FT-06 | Planned
+FR-2.2 | Scope document, Module 2, FE-2 | Profile Service; class BusinessProfile (Fig. 4.2); business_profiles, financial_records, profile_versions (Fig. 4.9); screen S2 (Fig. 4.11) | backend/app/profiles; frontend/pages/BusinessProfile | FT-07 | Planned
+FR-2.3 | Scope document, Module 2, FE-3 | Profile Service; class BusinessProfile (Fig. 4.2); business_profiles, financial_records, profile_versions (Fig. 4.9); screen S2 (Fig. 4.11) | backend/app/profiles; frontend/pages/BusinessProfile | FT-08 | Planned
+FR-2.4 | Scope document, Module 2, FE-4 | Profile Service; class BusinessProfile (Fig. 4.2); business_profiles, financial_records, profile_versions (Fig. 4.9); screen S2 (Fig. 4.11) | backend/app/profiles; frontend/pages/BusinessProfile | FT-09 | Planned
+FR-2.5 | Scope document, Module 2, FE-5 | Profile Service; class BusinessProfile (Fig. 4.2); business_profiles, financial_records, profile_versions (Fig. 4.9); screen S2 (Fig. 4.11) | backend/app/profiles; frontend/pages/BusinessProfile | FT-10 | Planned
+FR-3.1 | Scope document, Module 3, FE-1 | Profile Service; class InvestorProfile (Fig. 4.2); investor_profiles, portfolio_entries (Fig. 4.9) | backend/app/investors; frontend/pages/InvestorProfile | FT-11 | Planned
+FR-3.2 | Scope document, Module 3, FE-2 | Profile Service; class InvestorProfile (Fig. 4.2); investor_profiles, portfolio_entries (Fig. 4.9) | backend/app/investors; frontend/pages/InvestorProfile | FT-12 | Planned
+FR-3.3 | Scope document, Module 3, FE-3 | Profile Service; class InvestorProfile (Fig. 4.2); investor_profiles, portfolio_entries (Fig. 4.9) | backend/app/investors; frontend/pages/InvestorProfile | FT-11 | Planned
+FR-3.4 | Scope document, Module 3, FE-4 | Profile Service; class InvestorProfile (Fig. 4.2); investor_profiles, portfolio_entries (Fig. 4.9) | backend/app/investors; frontend/pages/InvestorProfile | FT-13 | Planned
+FR-4.1 | Scope document, Module 4, FE-1 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-14 | Planned
+FR-4.2 | Scope document, Module 4, FE-2 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-15 | Planned
+FR-4.3 | Scope document, Module 4, FE-3 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-16 | Planned
+FR-4.4 | Scope document, Module 4, FE-4 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-16 | Planned
+FR-4.5 | Scope document, Module 4, FE-5 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-17 | Planned
+FR-4.6 | Scope document, Module 4, FE-6 | Verification pipeline; class VerificationService (Fig. 4.2); Fig. 4.3, 4.6, 4.7; Algorithm 2; documents (Fig. 4.9); screen S3 (Fig. 4.12) | backend/app/verification; frontend/pages/Verification | FT-17 | Planned
+FR-5.1 | Scope document, Module 5, FE-1 | Recommendation engine; class RecommendationEngine (Fig. 4.2); Fig. 4.4; Algorithm 1; recommendations (Fig. 4.9); screen S4 (Fig. 4.13) | backend/app/recommendation; frontend/pages/Feed | FT-18 | Planned
+FR-5.2 | Scope document, Module 5, FE-2 | Recommendation engine; class RecommendationEngine (Fig. 4.2); Fig. 4.4; Algorithm 1; recommendations (Fig. 4.9); screen S4 (Fig. 4.13) | backend/app/recommendation; frontend/pages/Feed | FT-18 | Planned
+FR-5.3 | Scope document, Module 5, FE-3 | Recommendation engine; class RecommendationEngine (Fig. 4.2); Fig. 4.4; Algorithm 1; recommendations (Fig. 4.9); screen S4 (Fig. 4.13) | backend/app/recommendation; frontend/pages/Feed | FT-18 | Planned
+FR-5.4 | Scope document, Module 5, FE-4 | Recommendation engine; class RecommendationEngine (Fig. 4.2); Fig. 4.4; Algorithm 1; recommendations (Fig. 4.9); screen S4 (Fig. 4.13) | backend/app/recommendation; frontend/pages/Feed | FT-19 | Planned
+FR-6.1 | Scope document, Module 6, FE-1 | Ranking service; class RankingService (Fig. 4.2); Algorithm 3; screens S4, S5 (Figs. 4.13, 4.14) | backend/app/ranking; frontend/components/TierBadge | FT-20 | Planned
+FR-6.2 | Scope document, Module 6, FE-2 | Ranking service; class RankingService (Fig. 4.2); Algorithm 3; screens S4, S5 (Figs. 4.13, 4.14) | backend/app/ranking; frontend/components/TierBadge | FT-20 | Planned
+FR-6.3 | Scope document, Module 6, FE-3 | Ranking service; class RankingService (Fig. 4.2); Algorithm 3; screens S4, S5 (Figs. 4.13, 4.14) | backend/app/ranking; frontend/components/TierBadge | FT-20 | Planned
+FR-6.4 | Scope document, Module 6, FE-4 | Ranking service; class RankingService (Fig. 4.2); Algorithm 3; screens S4, S5 (Figs. 4.13, 4.14) | backend/app/ranking; frontend/components/TierBadge | FT-21 | Planned
+FR-6.5 | Scope document, Module 6, FE-5 | Ranking service; class RankingService (Fig. 4.2); Algorithm 3; screens S4, S5 (Figs. 4.13, 4.14) | backend/app/ranking; frontend/components/TierBadge | FT-21 | Planned
+FR-7.1 | Scope document, Module 7, FE-1 | Search service; full-text indexes (Section 4.4); screen S4 (Fig. 4.13) | backend/app/search; frontend/pages/Search | FT-22 | Planned
+FR-7.2 | Scope document, Module 7, FE-2 | Search service; full-text indexes (Section 4.4); screen S4 (Fig. 4.13) | backend/app/search; frontend/pages/Search | FT-23 | Planned
+FR-7.3 | Scope document, Module 7, FE-3 | Search service; full-text indexes (Section 4.4); screen S4 (Fig. 4.13) | backend/app/search; frontend/pages/Search | FT-23 | Planned
+FR-7.4 | Scope document, Module 7, FE-4 | Search service; full-text indexes (Section 4.4); screen S4 (Fig. 4.13) | backend/app/search; frontend/pages/Search | FT-24 | Planned
+FR-8.1 | Scope document, Module 8, FE-1 | Chat service; classes Conversation, Message (Fig. 4.2); Fig. 4.5; conversations, messages (Fig. 4.9); SEC-7; screen S7 (Fig. 4.16) | backend/app/chat; frontend/pages/Messages | FT-25 | Planned
+FR-8.2 | Scope document, Module 8, FE-2 | Chat service; classes Conversation, Message (Fig. 4.2); Fig. 4.5; conversations, messages (Fig. 4.9); SEC-7; screen S7 (Fig. 4.16) | backend/app/chat; frontend/pages/Messages | FT-26 | Planned
+FR-8.3 | Scope document, Module 8, FE-3 | Chat service; classes Conversation, Message (Fig. 4.2); Fig. 4.5; conversations, messages (Fig. 4.9); SEC-7; screen S7 (Fig. 4.16) | backend/app/chat; frontend/pages/Messages | FT-27 | Planned
+FR-8.4 | Scope document, Module 8, FE-4 | Chat service; classes Conversation, Message (Fig. 4.2); Fig. 4.5; conversations, messages (Fig. 4.9); SEC-7; screen S7 (Fig. 4.16) | backend/app/chat; frontend/pages/Messages | FT-28 | Planned
+FR-8.5 | Scope document, Module 8, FE-5 | Chat service; classes Conversation, Message (Fig. 4.2); Fig. 4.5; conversations, messages (Fig. 4.9); SEC-7; screen S7 (Fig. 4.16) | backend/app/chat; frontend/pages/Messages | FT-29 | Planned
+FR-9.1 | Scope document, Module 9, FE-1 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-30 | Planned
+FR-9.2 | Scope document, Module 9, FE-2 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-30 | Planned
+FR-9.3 | Scope document, Module 9, FE-3 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-31 | Planned
+FR-9.4 | Scope document, Module 9, FE-4 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-31 | Planned
+FR-9.5 | Scope document, Module 9, FE-5 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-32 | Planned
+FR-9.6 | Scope document, Module 9, FE-6 | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-33 | Planned
+FR-9.7 | Scope document, Section 3 (assistant) | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-34 | Planned
+FR-9.8 | Scope document, Section 3 (assistant) | Prediction service and assistant adapter; Algorithms 4 and 5; predictions (Fig. 4.9); SEC-8; screen S6 (Fig. 4.15) | backend/app/analytics; backend/app/assistant; frontend/pages/Analytics | FT-35 | Planned
+FR-10.1 | Scope document, Module 10, FE-1 | Chart components and report export; screens S2, S5, S6 (Figs. 4.11, 4.14, 4.15) | frontend/components/charts; backend/app/reports | FT-09 | Planned
+FR-10.2 | Scope document, Module 10, FE-2 | Chart components and report export; screens S2, S5, S6 (Figs. 4.11, 4.14, 4.15) | frontend/components/charts; backend/app/reports | FT-09 | Planned
+FR-10.3 | Scope document, Module 10, FE-3 | Chart components and report export; screens S2, S5, S6 (Figs. 4.11, 4.14, 4.15) | frontend/components/charts; backend/app/reports | FT-32 | Planned
+FR-10.4 | Scope document, Module 10, FE-4 | Chart components and report export; screens S2, S5, S6 (Figs. 4.11, 4.14, 4.15) | frontend/components/charts; backend/app/reports | FT-36 | Planned
+FR-10.5 | Scope document, Module 10, FE-5 | Chart components and report export; screens S2, S5, S6 (Figs. 4.11, 4.14, 4.15) | frontend/components/charts; backend/app/reports | FT-33 | Planned
+FR-11.1 | Scope document, Module 11, FE-1 | Review service; class Review (Fig. 4.2); reviews (Fig. 4.9); screen S5 (Fig. 4.14) | backend/app/reviews; frontend/components/Rating | FT-37 | Planned
+FR-11.2 | Scope document, Module 11, FE-2 | Review service; class Review (Fig. 4.2); reviews (Fig. 4.9); screen S5 (Fig. 4.14) | backend/app/reviews; frontend/components/Rating | FT-38 | Planned
+FR-11.3 | Scope document, Module 11, FE-3 | Review service; class Review (Fig. 4.2); reviews (Fig. 4.9); screen S5 (Fig. 4.14) | backend/app/reviews; frontend/components/Rating | FT-37 | Planned
+FR-11.4 | Scope document, Module 11, FE-4 | Review service; class Review (Fig. 4.2); reviews (Fig. 4.9); screen S5 (Fig. 4.14) | backend/app/reviews; frontend/components/Rating | FT-39 | Planned
+FR-12.1 | Scope document, Module 12, FE-1 | Admin service; class Administrator (Fig. 4.2); audit_logs (Fig. 4.9); Algorithm 6; SEC-11, SEC-12; screen S8 (Fig. 4.17) | backend/app/admin; frontend/pages/Admin | FT-40 | Planned
+FR-12.2 | Scope document, Module 12, FE-2 | Admin service; class Administrator (Fig. 4.2); audit_logs (Fig. 4.9); Algorithm 6; SEC-11, SEC-12; screen S8 (Fig. 4.17) | backend/app/admin; frontend/pages/Admin | FT-41 | Planned
+FR-12.3 | Scope document, Module 12, FE-3 | Admin service; class Administrator (Fig. 4.2); audit_logs (Fig. 4.9); Algorithm 6; SEC-11, SEC-12; screen S8 (Fig. 4.17) | backend/app/admin; frontend/pages/Admin | FT-42 | Planned
+FR-12.4 | Scope document, Module 12, FE-4 | Admin service; class Administrator (Fig. 4.2); audit_logs (Fig. 4.9); Algorithm 6; SEC-11, SEC-12; screen S8 (Fig. 4.17) | backend/app/admin; frontend/pages/Admin | FT-38 | Planned
+FR-12.5 | Scope document, Module 12, FE-5 | Admin service; class Administrator (Fig. 4.2); audit_logs (Fig. 4.9); Algorithm 6; SEC-11, SEC-12; screen S8 (Fig. 4.17) | backend/app/admin; frontend/pages/Admin | FT-43 | Planned
+NFR-P1 | Section 3.4 (quality requirement) | Layered architecture (Fig. 4.1); ADR-1, ADR-5 | backend/app; Nginx configuration | NF-01 | Planned
+NFR-P2 | Section 3.4 (quality requirement) | Layered architecture (Fig. 4.1); ADR-1, ADR-5 | backend/app; Nginx configuration | NF-02 | Planned
+NFR-P3 | Section 3.4 (quality requirement) | Layered architecture (Fig. 4.1); ADR-1, ADR-5 | backend/app; Nginx configuration | NF-03 | Planned
+NFR-P4 | Section 3.4 (quality requirement) | Layered architecture (Fig. 4.1); ADR-1, ADR-5 | backend/app; Nginx configuration | NF-04 | Planned
+NFR-P5 | Section 3.4 (quality requirement) | Layered architecture (Fig. 4.1); ADR-1, ADR-5 | backend/app; Nginx configuration | NF-05 | Planned
+NFR-R1 | Section 3.4 (quality requirement) | Deployment (Fig. 5.9); SEC-10, SEC-13 | Docker Compose; backup jobs | NF-06 | Planned
+NFR-R2 | Section 3.4 (quality requirement) | Deployment (Fig. 5.9); SEC-10, SEC-13 | Docker Compose; backup jobs | NF-07 | Planned
+NFR-R3 | Section 3.4 (quality requirement) | Deployment (Fig. 5.9); SEC-10, SEC-13 | Docker Compose; backup jobs | NF-08 | Planned
+NFR-A1 | BO-3 | Algorithms 1 to 4 (Section 5.1) | backend/app/verification, recommendation, analytics | NF-09 | Planned
+NFR-A2 | BO-4 | Algorithms 1 to 4 (Section 5.1) | backend/app/verification, recommendation, analytics | NF-10 | Planned
+NFR-A3 | BO-1 | Algorithms 1 to 4 (Section 5.1) | backend/app/verification, recommendation, analytics | NF-11 | Planned
+NFR-A4 | BO-2 | Algorithms 1 to 4 (Section 5.1) | backend/app/verification, recommendation, analytics | NF-12 | Planned
+NFR-S1 | Section 3.4 (quality requirement) | Security design SEC-1 to SEC-8 (Table 4.5) | backend/app/auth; middleware | NF-13 | Planned
+NFR-S2 | Section 3.4 (quality requirement) | Security design SEC-1 to SEC-8 (Table 4.5) | backend/app/auth; middleware | NF-14 | Planned
+NFR-S3 | Section 3.4 (quality requirement) | Security design SEC-1 to SEC-8 (Table 4.5) | backend/app/auth; middleware | NF-15 | Planned
+NFR-S4 | Section 3.4 (quality requirement) | Security design SEC-1 to SEC-8 (Table 4.5) | backend/app/auth; middleware | NF-16 | Planned
+NFR-PR1 | Section 3.4 (quality requirement) | SEC-6; data retention (Section 4.4) | backend/app/documents; storage layer | NF-17 | Planned
+NFR-U1 | Section 3.4 (quality requirement) | Screen designs (Figs. 4.10 to 4.17) | frontend/components; design system | NF-18 | Planned
+NFR-U2 | BO-5 | Screen designs (Figs. 4.10 to 4.17) | frontend/components; design system | NF-19 | Planned
+NFR-U3 | Section 3.4 (quality requirement) | Screen designs (Figs. 4.10 to 4.17) | frontend/components; design system | NF-20 | Planned
+NFR-M1 | Section 3.4 (quality requirement) | Modular monolith (Table 4.1); REST API (Table 5.2) | backend/app packages; OpenAPI | NF-21 | Planned
+NFR-M2 | Section 3.4 (quality requirement) | Modular monolith (Table 4.1); REST API (Table 5.2) | backend/app packages; OpenAPI | NF-22 | Planned
+NFR-SC1 | Section 3.4 (quality requirement) | Deployment (Fig. 5.9) | Docker Compose; Nginx | NF-23 | Planned
+
+Objective | Target | Verification | Result
+BO-1 | At least 40% fewer startup-investor mismatches | Pilot with investors comparing AI-ranked and unfiltered lists (NF-11) | Pending
+BO-2 | 50% less due-diligence time per profile | Timed pilot task with and without tiers and Trust Scores (NF-12) | Pending
+BO-3 | Verification accuracy above 90% | Labelled test set of genuine and altered documents (NF-09) | Pending
+BO-4 | Classifier F1-score of at least 75% | Hold-out evaluation of the logistic regression model (NF-10) | Pending
+BO-5 | AI outputs shown in a non-technical interface | Heuristic review of every screen and usability test (NF-19) | Pending
+BO-6 | Governed, fraud-resistant marketplace | Tests of admin override, audit logs and fraud alerts (FT-41, FT-42, FT-43) | Pending
+
+Use case | Name | Actors | Related requirements
+UC-1 | Register and Log In | Business User, Investor, Administrator | FR-1.1 to FR-1.5
+UC-2 | Create and Manage Business Profile | Business User | FR-2.1 to FR-2.5, FR-3.1 to FR-3.4
+UC-3 | Submit Documents for Verification | Business User, Administrator | FR-4.1 to FR-4.6
+UC-4 | View AI Recommendations | Investor | FR-5.1 to FR-5.4, FR-6.4
+UC-5 | Search and Filter Businesses | Investor, Business User | FR-7.1 to FR-7.4
+UC-6 | Chat with a Matched Party | Investor, Business User | FR-8.1 to FR-8.5
+UC-7 | View Predictive Analytics and Fundability Report | Investor, Business User | FR-9.1 to FR-9.6, FR-10.1 to FR-10.3, FR-10.5
+UC-8 | Rate and Review a Business | Investor, Administrator | FR-11.1 to FR-11.4
+UC-9 | Override Verification and Moderate Content | Administrator | FR-12.1 to FR-12.5, FR-4.5, FR-4.6
+UC-10 | Ask the AI Assistant | Business User, Investor, Administrator, LLM API | FR-9.7, FR-9.8
+
+ID | Open item | Current assumption | Decision by
+TBD-1 | Verified threshold for the Trust Score | 70 out of 100 with all three documents readable | Team and supervisor, before Sprint 3
+TBD-2 | Tier weights and thresholds (0.35/0.30/0.15/0.10/0.10; 0.70 and 0.40) | Defaults in Algorithm 3 | Team, tune in Sprint 4
+TBD-3 | Risk category thresholds | Low at 0.80 or more, High below 0.50 | Team, tune in Sprint 6
+TBD-4 | Definition of a “match” that allows chat (BR-8) | A pair is matched when the business is in the investor's recommendation list or the investor requests an introduction that the business accepts | Supervisor, before Sprint 5
+TBD-5 | Level of chat encryption (FR-8.4) | TLS plus server-side AES-GCM; client-side end-to-end if time allows | Team, Sprint 5
+TBD-6 | Numeric targets of the non-functional requirements | Values proposed in Section 3.4 | Supervisor
+TBD-7 | Source and size of the training data for the prediction model | Public records, team-collected data and synthetic augmentation | Dilawar Said, before Sprint 6
+TBD-8 | Choice of LLM provider | OpenAI or Anthropic API behind an adapter | Team, before Sprint 7
+TBD-9 | Committee comments for the Review History table | Not yet entered | Team
+TBD-10 | Calendar dates of the sprints and the hosting specification | Weeks counted from the start of FYP-II; hosting by Alright Tech | Supervisor and deployment partner
+
+Business | Sector | Established | Revenue | Growth | Funding sought | Document set
+AgriTech Pakistan | AgriTech | 2021 (startup) | 45.2 | 46 | 50 | Three clear documents, matching names
+TechNova Solutions | AI and Software | 2019 (established) | 28.5 | 22 | 30 | Three documents, one slightly blurred
+MediLink Health | HealthTech | 2024 (startup) | 6.3 | 35 | 10 | Three documents, one year of data
+PayBridge | FinTech | 2025 (startup) | 4.1 | 90 | 15 | CNIC scan unreadable
+SkyMart (test of anomaly) | E-commerce | 2023 (startup) | 20.0 | 420 | 25 | Growth far above sector median
+
+Investor | Sectors | Stages | Ticket range | Visibility
+Bilal Capital | AI and Software, AgriTech | Growth, early | 20 to 100 | Visible to verified businesses only
+Sana Ventures | HealthTech, FinTech | Early | 5 to 25 | Visible to verified businesses only
+
+Diagram | Notation used in this document
+Use case diagram | Stick-figure actors outside a system boundary rectangle; ovals for use cases; solid lines for association
+Class diagram | Three-compartment boxes (name, attributes, operations); solid lines with multiplicity for associations; dashed arrows for dependencies; hollow-triangle arrow for generalisation
+Sequence diagram | Boxes at the top for participants with dashed lifelines; solid arrows for calls; dashed arrows for returns; arrows that loop back for self-calls
+Activity diagram | Filled circle for start; double circle for end; rounded boxes for actions; diamonds for decisions; arrows for flow
+State diagram | Filled circle for the initial state; rounded boxes for states; labelled arrows for transitions
+Data flow diagram | Rectangles for external entities; ellipses for processes; open-ended boxes for data stores; labelled arrows for data flows
+ER diagram | Tables listing attributes with PK and FK markers; lines labelled with cardinality
+Architecture and deployment diagrams | Boxes and labelled arrows grouped in layers or nodes; cylinders for databases; dashed arrows for external calls
+

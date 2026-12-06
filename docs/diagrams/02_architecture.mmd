@@ -1,0 +1,28 @@
+flowchart TB
+  subgraph Client
+    FE[Next.js 16 frontend<br/>React 19, Tailwind 4]
+  end
+  subgraph Edge
+    NG[nginx TLS reverse proxy]
+  end
+  subgraph API[FastAPI modular monolith backend/app]
+    MW[Middleware: request_id, CORS, CSRF, error envelope]
+    SEC[security/deps: get_current_user, require_role]
+    CORE[auth, businesses, investors, search, messaging, notifications, reviews, admin, storage]
+    INT[verification, ranking, recommendation, analytics, visualization, assistant]
+    WS[/ws/chat/conv_id/]
+  end
+  subgraph Data
+    DB[(PostgreSQL 15 / SQLite dev)]
+    FS[(Encrypted document storage)]
+    ML[(backend/ml model artefacts)]
+  end
+  FE -->|fetch credentials include| NG --> MW --> SEC --> CORE
+  NG --> WS
+  CORE -->|lazy import| INT
+  CORE --> DB
+  INT --> DB
+  CORE --> FS
+  INT --> FS
+  INT --> ML
+  INT -->|assistant| LLM[External LLM API]

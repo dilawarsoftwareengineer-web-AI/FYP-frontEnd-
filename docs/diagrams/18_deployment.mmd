@@ -1,0 +1,11 @@
+flowchart TB
+  subgraph Host[Linux host - Docker Compose]
+    NG[nginx :443 TLS] --> FE[frontend container Next.js :3000]
+    NG --> BE[backend container uvicorn :8000]
+    BE --> PG[(postgres:15 volume)]
+    BE --> VOL[(encrypted uploads volume)]
+  end
+  Browser -->|HTTPS/WSS| NG
+  BE -->|HTTPS| LLM[LLM API]
+  BE -->|SMTP TLS| SMTP[Email]
+  CI[GitHub Actions: lint, tests, build] -.images.-> Host

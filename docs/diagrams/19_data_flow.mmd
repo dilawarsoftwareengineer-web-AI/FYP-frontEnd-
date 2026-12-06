@@ -1,0 +1,20 @@
+flowchart LR
+  subgraph L0[Level 1 DFD]
+    BU[Business] -->|profile, financials| P1((1 Profile mgmt))
+    BU -->|documents| P2((2 Verification))
+    P1 --> DS1[(Profiles/Financials)]
+    P2 --> DS2[(Documents/Results)]
+    P2 -->|trust score| P3((3 Ranking))
+    DS1 --> P3
+    P3 --> DS3[(Tiers)]
+    IN[Investor] -->|preferences| P4((4 Recommendation))
+    DS1 & DS3 --> P4
+    P4 -->|ranked feed| IN
+    DS1 --> P5((5 Analytics))
+    P5 -->|predictions, report| BU
+    IN <-->|messages| P6((6 Messaging))
+    BU <--> P6
+    P6 --> DS4[(Messages encrypted)]
+    AD[Admin] -->|overrides, moderation| P7((7 Admin))
+    P7 --> DS5[(Audit log)]
+  end
