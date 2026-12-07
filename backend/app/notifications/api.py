@@ -10,6 +10,7 @@ from app.core.pagination import PageParams, paginate
 from app.database.models import Notification, User
 from app.database.session import get_db
 from app.notifications.service import notification_out
+from app.admin.schemas import errors
 from app.security.deps import get_current_user
 
 router = APIRouter(prefix="/api/notifications", tags=["notifications"])
@@ -31,14 +32,30 @@ def unread_count(user: User = Depends(get_current_user), db: Session = Depends(g
     return {"unread": db.scalar(select(func.count()).where(Notification.user_id == user.id, Notification.is_read.is_(False)))}
 
 
-@router.post("/{notification_id}/read")
-def mark_read(notification_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def _set_read(notification_id: int, value: bool, user: User, db: Session) -> dict:
     n = db.get(Notification, notification_id)
-    if not n or n.user_id != user.id:
+    if not n or n.user_id != user.id:  # other users' notifications are indistinguishable from missing ones
         raise not_found("Notification")
-    n.is_read = True
+    n.is_read = value
     db.commit()
     return notification_out(n)
+
+
+@router.post("/{notification_id}/read", responses=errors(401, 404))
+def mark_read(notification_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _set_read(notification_id, True, user, db)
+
+
+@router.patch("/{notification_id}/read", responses=errors(401, 404))
+def mark_read_patch(notification_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """CONTRACT 7.1 form (PATCH) of the mark-read action."""
+    return _set_read(notification_id, True, user, db)
+
+
+@router.post("/{notification_id}/unread", responses=errors(401, 404))
+@router.patch("/{notification_id}/unread", responses=errors(401, 404))
+def mark_unread(notification_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _set_read(notification_id, False, user, db)
 
 
 @router.post("/read-all")

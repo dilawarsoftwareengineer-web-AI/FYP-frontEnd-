@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Lock } from "lucide-react";
+import { ArrowLeft, Lock, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import { messagingApi, toPage } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
@@ -11,9 +11,9 @@ import type { Message } from "@/lib/api/types";
 import { ChatSocket, type SocketState } from "@/lib/ws/chat-socket";
 import { mergeMessages, messageText } from "@/lib/messages";
 import { useAuth } from "@/providers/auth-provider";
-import { QueryState, EmptyState } from "@/components/shared/states";
+import { EmptyState, ErrorState, InlineAlert, Skeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn, formatDate, formatRelativeTime, humanize } from "@/lib/utils";
 
 const STATE_LABEL: Record<SocketState, string> = {
   connecting: "Connecting",
@@ -23,12 +23,85 @@ const STATE_LABEL: Record<SocketState, string> = {
   forbidden: "Not allowed",
 };
 
+const timeOf = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit" });
+};
+const dayOf = (iso: string) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const t = new Date();
+  if (d.toDateString() === t.toDateString()) return "Today";
+  t.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return "Yesterday";
+  return formatDate(d);
+};
+
+/** Conversation list shown beside the thread at >=1024 (spec 4.8). Mobile uses /messages for the list. */
+function ConversationList({ activeId }: { activeId: string }) {
+  const q = useQuery({ queryKey: ["conversations"], queryFn: () => messagingApi.conversations() });
+  return (
+    <aside aria-label="Conversations" className="hidden w-80 shrink-0 flex-col border-r border-border lg:flex">
+      <div className="flex h-14 items-center border-b border-border px-4">
+        <h2 className="text-base font-semibold text-ink">Messages</h2>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {q.isPending ? (
+          <div className="space-y-3 p-4" role="status" aria-label="Loading conversations">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="space-y-1.5">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-3 w-48" />
+              </div>
+            ))}
+          </div>
+        ) : q.isError ? (
+          <div className="p-3"><ErrorState title="Could not load conversations" error={q.error} onRetry={() => q.refetch()} /></div>
+        ) : q.data.items.length === 0 ? (
+          <p className="p-4 text-sm text-muted">No other conversations.</p>
+        ) : (
+          <ul>
+            {q.data.items.map((c) => {
+              const active = String(c.conv_id) === activeId;
+              const unread = (c.unread_count ?? 0) > 0;
+              return (
+                <li key={c.conv_id}>
+                  <Link
+                    href={`/dashboard/messages/${c.conv_id}`}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "relative block border-b border-border px-4 py-3 hover:bg-hover",
+                      active && "bg-primary-subtle before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary",
+                    )}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className={cn("flex min-w-0 items-center gap-2 truncate text-sm text-ink", unread && "font-semibold")}>
+                        {unread && <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />}
+                        <span className="truncate">{c.counterpart_name ?? `Conversation ${c.conv_id}`}</span>
+                        {unread && <span className="sr-only">, {c.unread_count} unread</span>}
+                      </span>
+                      {c.last_message_at && <span className="tabular shrink-0 text-xs text-muted">{formatRelativeTime(c.last_message_at)}</span>}
+                    </div>
+                    {c.last_message && <p className="mt-0.5 truncate text-sm text-muted">{c.last_message}</p>}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </aside>
+  );
+}
+
 export default function ConversationPage({ params }: { params: Promise<{ conversationId: string }> }) {
   const { conversationId } = use(params);
   const { user } = useAuth();
   const qc = useQueryClient();
   const key = ["messages", conversationId];
   const q = useQuery({ queryKey: key, queryFn: async () => toPage(await messagingApi.messages(conversationId), 1, 200).items });
+  const convs = useQuery({ queryKey: ["conversations"], queryFn: () => messagingApi.conversations() });
+  const conv = convs.data?.items.find((c) => String(c.conv_id) === conversationId);
   const [state, setState] = useState<SocketState>("connecting");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -74,64 +147,116 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     }
   }
 
+  const grouped = useMemo(() => {
+    const out: { day: string; items: Message[] }[] = [];
+    for (const m of q.data ?? []) {
+      const d = dayOf(m.sent_at);
+      const last = out[out.length - 1];
+      if (last && last.day === d) last.items.push(m);
+      else out.push({ day: d, items: [m] });
+    }
+    return out;
+  }, [q.data]);
+
+  const title = conv?.counterpart_name ?? "Conversation";
+
   return (
-    <div className="flex h-[calc(100vh-8rem)] min-h-[420px] flex-col rounded-lg border border-border bg-surface">
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Link href="/dashboard/messages" aria-label="Back to conversations" className="rounded p-1 hover:bg-page">
-            <ArrowLeft className="h-4 w-4" aria-hidden />
-          </Link>
-          <h1 className="font-semibold">Conversation</h1>
-        </div>
-        <span className="flex items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
-          <span className={cn("h-2 w-2 rounded-full", state === "open" ? "bg-success" : state === "forbidden" ? "bg-danger" : "bg-warning")} aria-hidden />
-          {STATE_LABEL[state]}
-          <Lock className="ml-2 h-3.5 w-3.5" aria-hidden /> Encrypted at rest
-        </span>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 py-4" aria-live="polite">
-        <QueryState query={q} isEmpty={(d) => d.length === 0} empty={<EmptyState title="No messages yet" description="Send the first message." />}>
-          {(msgs) => (
-            <ol className="space-y-3">
-              {msgs.map((m) => {
-                const mine = m.sender_id === user?.user_id;
-                return (
-                  <li key={m.msg_id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                    <div className={cn("max-w-[80%] rounded-lg px-3 py-2 text-sm", mine ? "bg-primary text-white" : "bg-page text-ink")}>
-                      <p className="whitespace-pre-wrap break-words">{messageText(m)}</p>
-                      <p className={cn("mt-1 text-[11px]", mine ? "text-white/75" : "text-muted")}>{formatDateTime(m.sent_at)}</p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+    <div className="-mx-4 -mb-10 -mt-6 flex h-[calc(100dvh-3.5rem)] min-h-[420px] overflow-hidden border-border bg-surface sm:m-0 sm:h-[calc(100dvh-8rem)] sm:rounded-lg sm:border">
+      <ConversationList activeId={conversationId} />
+      <section aria-labelledby="conv-title" className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-2 sm:px-4">
+          <div className="flex min-w-0 items-center gap-1">
+            <Link
+              href="/dashboard/messages"
+              aria-label="Back to conversations"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink lg:hidden"
+            >
+              <ArrowLeft className="size-4" aria-hidden />
+            </Link>
+            <div className="min-w-0 lg:pl-0">
+              <h1 id="conv-title" className="truncate text-base font-semibold text-ink">{title}</h1>
+              {conv?.counterpart_role && <p className="text-xs text-muted">{humanize(conv.counterpart_role)}</p>}
+            </div>
+          </div>
+          <p className="flex shrink-0 items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
+            <span className={cn("size-2 rounded-full", state === "open" ? "bg-success" : state === "forbidden" ? "bg-danger" : "bg-warning")} aria-hidden />
+            {STATE_LABEL[state]}
+            <span className="hidden items-center gap-1 sm:inline-flex">
+              <Lock className="ml-2 size-3.5" aria-hidden /> Encrypted at rest
+            </span>
+          </p>
+        </header>
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
+          {q.isPending ? (
+            <div className="space-y-3" role="status" aria-label="Loading messages">
+              <Skeleton className="h-10 w-1/2" />
+              <Skeleton className="ml-auto h-10 w-2/5" />
+              <Skeleton className="h-14 w-3/5" />
+            </div>
+          ) : q.isError ? (
+            <ErrorState title="Could not load messages" error={q.error} onRetry={() => q.refetch()} />
+          ) : q.data.length === 0 ? (
+            <EmptyState bordered={false} icon={MessagesSquare} title="No messages yet" description="Send the first message." />
+          ) : (
+            <div className="space-y-5">
+              {grouped.map((g) => (
+                <section key={g.day} aria-label={g.day}>
+                  <p className="mb-3 text-center text-xs font-medium text-muted">{g.day}</p>
+                  <ol className="space-y-2">
+                    {g.items.map((m) => {
+                      const mine = m.sender_id === user?.user_id;
+                      return (
+                        <li key={m.msg_id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
+                          <div
+                            className={cn(
+                              "max-w-[85%] rounded-lg px-3 py-2 text-sm sm:max-w-[70%]",
+                              mine ? "rounded-br-sm bg-primary text-white" : "rounded-bl-sm bg-hover text-ink",
+                            )}
+                          >
+                            <span className="sr-only">{mine ? "You" : title}: </span>
+                            <p className="whitespace-pre-wrap break-words">{messageText(m)}</p>
+                            <p className={cn("tabular mt-1 text-right text-[11px]", mine ? "text-white/80" : "text-muted")}>
+                              <time dateTime={m.sent_at}>{timeOf(m.sent_at)}</time>
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              ))}
+            </div>
           )}
-        </QueryState>
-        <div ref={bottom} />
-      </div>
-      {state === "forbidden" ? (
-        <p role="alert" className="border-t border-border px-4 py-3 text-sm text-danger">You are not a participant in this conversation or your session has expired.</p>
-      ) : (
-        <form onSubmit={send} className="flex gap-2 border-t border-border p-3">
-          <label htmlFor="msg" className="sr-only">Message</label>
-          <textarea
-            id="msg"
-            rows={1}
-            value={draft}
-            maxLength={4000}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit();
-              }
-            }}
-            placeholder="Write a message"
-            className="max-h-32 min-h-10 flex-1 resize-none rounded-md border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
-          />
-          <Button type="submit" loading={sending} disabled={!draft.trim()}>Send message</Button>
-        </form>
-      )}
+          <div ref={bottom} />
+        </div>
+        {state === "forbidden" ? (
+          <div className="border-t border-border p-3">
+            <InlineAlert tone="danger" title="You cannot send messages here">
+              You are not a participant in this conversation or your session has expired.
+            </InlineAlert>
+          </div>
+        ) : (
+          <form onSubmit={send} className="sticky bottom-0 flex items-end gap-2 border-t border-border bg-surface p-3">
+            <label htmlFor="msg" className="sr-only">Message</label>
+            <textarea
+              id="msg"
+              rows={1}
+              value={draft}
+              maxLength={4000}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  (e.currentTarget.form as HTMLFormElement | null)?.requestSubmit();
+                }
+              }}
+              placeholder="Write a message"
+              className="max-h-32 min-h-10 flex-1 resize-none rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
+            />
+            <Button type="submit" loading={sending} loadingLabel="Sending" disabled={!draft.trim()}>Send</Button>
+          </form>
+        )}
+      </section>
     </div>
   );
 }

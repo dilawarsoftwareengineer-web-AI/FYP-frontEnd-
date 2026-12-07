@@ -1,44 +1,107 @@
 import { forwardRef, useId, type InputHTMLAttributes } from "react";
+import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+/** DESIGN_SPEC 3.2 shared field styling (input, select, textarea). */
+export const fieldClasses = cn(
+  "w-full h-9 rounded-md border border-border-strong bg-surface px-3 text-base text-ink placeholder:text-faint",
+  "transition-[border-color,box-shadow] duration-(--duration-fast)",
+  "hover:border-faint focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15",
+  "disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted disabled:hover:border-border-strong",
+  "aria-[invalid=true]:border-danger aria-[invalid=true]:focus:ring-danger/15",
+);
+
+export function FieldLabel({ htmlFor, children, optional, className }: { htmlFor?: string; children: React.ReactNode; optional?: boolean; className?: string }) {
+  return (
+    <label htmlFor={htmlFor} className={cn("mb-1.5 block text-sm font-medium text-ink-2", className)}>
+      {children}
+      {optional && <span className="ml-1 font-normal text-muted">(optional)</span>}
+    </label>
+  );
+}
+
+export function FieldHint({ id, children }: { id?: string; children: React.ReactNode }) {
+  return <p id={id} className="mt-1.5 text-xs text-muted">{children}</p>;
+}
+
+export function FieldError({ id, children }: { id?: string; children: React.ReactNode }) {
+  return (
+    <p id={id} role="alert" className="mt-1.5 flex items-start gap-1 text-xs text-danger">
+      <AlertCircle className="mt-px size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+      <span>{children}</span>
+    </p>
+  );
+}
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   hint?: string;
+  /** Renders "(optional)" after the label. */
+  optional?: boolean;
+  /** Leading addon text such as "PKR". */
+  prefix?: string;
+  /** Trailing addon text such as "%" or "years". */
+  suffix?: string;
+  /** Leading 16px icon inside the field (e.g. search). */
+  leadingIcon?: React.ReactNode;
+  /** Right-align with tabular numerals (numeric inputs). */
+  numeric?: boolean;
+  wrapperClassName?: string;
 }
 
-export const fieldClasses =
-  "w-full h-10 rounded-md border border-border bg-surface px-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary disabled:cursor-not-allowed disabled:opacity-60";
+const addon = "flex items-center border border-border-strong bg-subtle px-3 text-sm text-muted";
 
-export const Input = forwardRef<HTMLInputElement, InputProps>(({ className, label, error, hint, id, ...props }, ref) => {
-  const auto = useId();
-  const inputId = id ?? auto;
-  const describedBy = error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined;
-  return (
-    <div className="w-full">
-      {label && (
-        <div className="mb-1.5 flex items-baseline gap-1">
-          <label htmlFor={inputId} className="text-sm font-medium text-ink">
-            {label}
-          </label>
-          {props.required && (
-            <span className="text-sm text-danger" aria-hidden>
-              *
-            </span>
-          )}
-        </div>
-      )}
+export const Input = forwardRef<HTMLInputElement, InputProps>(
+  ({ className, wrapperClassName, label, error, hint, optional, prefix, suffix, leadingIcon, numeric, id, ...props }, ref) => {
+    const auto = useId();
+    const inputId = id ?? auto;
+    const describedBy = [props["aria-describedby"], error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined]
+      .filter(Boolean)
+      .join(" ") || undefined;
+    const field = (
       <input
         ref={ref}
         id={inputId}
-        aria-invalid={!!error || undefined}
-        aria-describedby={describedBy}
-        className={cn(fieldClasses, error && "border-danger focus:ring-danger/30", className)}
+        inputMode={numeric ? "decimal" : undefined}
         {...props}
+        aria-invalid={!!error || props["aria-invalid"] || undefined}
+        aria-describedby={describedBy}
+        className={cn(
+          fieldClasses,
+          numeric && "tabular text-right",
+          leadingIcon && "pl-9",
+          prefix && "rounded-l-none",
+          suffix && "rounded-r-none",
+          className,
+        )}
       />
-      {hint && !error && <p id={`${inputId}-hint`} className="mt-1 text-xs text-muted">{hint}</p>}
-      {error && <p id={`${inputId}-err`} role="alert" className="mt-1 text-sm text-danger">{error}</p>}
-    </div>
-  );
-});
+    );
+    return (
+      <div className={cn("w-full", wrapperClassName)}>
+        {label && (
+          <FieldLabel htmlFor={inputId} optional={optional}>
+            {label}
+          </FieldLabel>
+        )}
+        {prefix || suffix || leadingIcon ? (
+          <div className="relative flex">
+            {prefix && <span className={cn(addon, "rounded-l-md border-r-0")}>{prefix}</span>}
+            {leadingIcon && (
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted [&_svg]:size-4" aria-hidden>
+                {leadingIcon}
+              </span>
+            )}
+            {field}
+            {suffix && <span className={cn(addon, "rounded-r-md border-l-0")}>{suffix}</span>}
+          </div>
+        ) : (
+          field
+        )}
+        {hint && !error && <FieldHint id={`${inputId}-hint`}>{hint}</FieldHint>}
+        {error && <FieldError id={`${inputId}-err`}>{error}</FieldError>}
+      </div>
+    );
+  },
+);
 Input.displayName = "Input";

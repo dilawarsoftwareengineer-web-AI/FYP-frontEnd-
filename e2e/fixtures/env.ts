@@ -1,5 +1,6 @@
 /** All credentials come from env vars; nothing is hard-coded. */
-export const API_URL = process.env.E2E_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const API_URL = process.env.API_URL ?? process.env.E2E_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+export const FRONTEND_URL = process.env.FRONTEND_URL ?? process.env.E2E_BASE_URL ?? "http://localhost:3000";
 
 function req(name: string): string {
   const v = process.env[name];

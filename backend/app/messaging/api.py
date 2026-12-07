@@ -1,10 +1,11 @@
 """M-8 Secure messaging (FR-8.1 to FR-8.5, BR-8): REST + WebSocket."""
 from __future__ import annotations
 
+import json
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, Response, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
@@ -15,8 +16,8 @@ from app.core.errors import AppError, forbidden, not_found
 from app.database.models import (BusinessProfile, Conversation, ConversationParticipant, InvestorProfile, Introduction, Message,
                                  Notification, User, utcnow)
 from app.database.session import get_db
-from app.messaging.service import (conversation_out, ensure_participants, is_matched, manager, message_out, participant_conversation,
-                                   store_message)
+from app.messaging.service import (MAX_FRAME_BYTES, conversation_out, ensure_participants, is_matched, manager, message_out,
+                                   participant_conversation, store_message_idempotent)
 from app.notifications.service import notify
 from app.security.deps import get_current_user, require_role, user_from_token
 
@@ -30,6 +31,7 @@ class ConversationIn(BaseModel):
 
 class MessageIn(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
+    client_msg_id: str | None = Field(default=None, max_length=64, description="Client-generated id; resending it is idempotent")
 
 
 class IntroductionIn(BaseModel):
@@ -167,49 +169,72 @@ def mark_conversation_read(conv_id: int, user: User = Depends(get_current_user),
 
 
 @router.post("/api/conversations/{conv_id}/messages", status_code=201)
-async def send_message_rest(conv_id: int, body: MessageIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+async def send_message_rest(conv_id: int, body: MessageIn, response: Response, user: User = Depends(get_current_user),
+                            db: Session = Depends(get_db)):
     conv = participant_conversation(db, conv_id, user)
-    m = store_message(db, conv, user, body.body)
-    out = message_out(m)
-    await manager.broadcast(conv.id, {"type": "message", **out})
-    return out
+    m, created = store_message_idempotent(db, conv, user, body.body, body.client_msg_id)
+    out = message_out(m, body.client_msg_id)
+    if created:
+        await manager.broadcast(conv.id, {"type": "message", **out})
+    else:
+        response.status_code = 200
+    return {**out, "duplicate": not created}
 
 
 # ---------------- WebSocket (API-19) ----------------
 @router.websocket("/ws/chat/{conv_id}")
 async def chat_ws(websocket: WebSocket, conv_id: int, db: Session = Depends(get_db)):
+    # Closing before accept() makes real servers answer the handshake with plain HTTP 403, so the client could
+    # never see 4401/4403. Accept first, then close with the application code before any data is sent.
     origin = websocket.headers.get("origin")
+    await websocket.accept()
     if origin and origin not in settings.cors_origin_list:
-        await websocket.close(code=4403)
+        await websocket.close(code=4403, reason="origin not allowed")
         return
     user = user_from_token(db, websocket.cookies.get(settings.session_cookie_name))
     if not user:
-        await websocket.close(code=4401)
+        await websocket.close(code=4401, reason="authentication required")
         return
     try:
         conv = participant_conversation(db, conv_id, user)
     except AppError:
-        await websocket.close(code=4403)
+        await websocket.close(code=4403, reason="not a participant")
         return
-    await websocket.accept()
     await manager.join(conv.id, websocket)
     try:
         while True:
-            data = await websocket.receive_json()
+            raw = await websocket.receive_text()
+            if len(raw.encode("utf-8")) > MAX_FRAME_BYTES:
+                await websocket.send_json({"type": "error", "code": "frame_too_large", "message": f"Frame exceeds {MAX_FRAME_BYTES} bytes"})
+                await websocket.close(code=1009)
+                break
+            try:
+                data = json.loads(raw)
+            except ValueError:
+                data = None
             if not isinstance(data, dict) or data.get("type", "message") != "message":
                 await websocket.send_json({"type": "error", "code": "bad_frame", "message": "Unsupported frame"})
                 continue
+            cid = data.get("client_msg_id")
             try:
                 db.expire_all()
-                m = store_message(db, conv, user, str(data.get("body", "")))
+                if user_from_token(db, websocket.cookies.get(settings.session_cookie_name)) is None:
+                    await websocket.close(code=4401)  # session revoked / token expired mid-connection
+                    break
+                m, created = store_message_idempotent(db, conv, user, str(data.get("body", "")), cid)
             except AppError as exc:
                 db.rollback()
-                await websocket.send_json({"type": "error", "code": exc.code, "message": exc.message})
+                await websocket.send_json({"type": "error", "code": exc.code, "message": exc.message, "client_msg_id": cid
+                                           if isinstance(cid, str) else None})
                 if exc.status_code == 403:
                     await websocket.close(code=4403)
                     break
                 continue
-            await manager.broadcast(conv.id, {"type": "message", **message_out(m)})
+            out = {"type": "message", **message_out(m, cid)}
+            if created:
+                await manager.broadcast(conv.id, out)
+            else:
+                await websocket.send_json({**out, "duplicate": True})
     except WebSocketDisconnect:
         pass
     except Exception:  # noqa: BLE001

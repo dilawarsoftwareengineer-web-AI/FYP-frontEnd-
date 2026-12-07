@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/shared/states";
+import { PasswordField } from "../_components/password-field";
 import { ApiError } from "@/lib/api/client";
 import { homeForRole, useAuth } from "@/providers/auth-provider";
 
@@ -17,14 +19,17 @@ function safeNext(): string | null {
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    // Uncontrolled inputs, read on submit: on slow devices text typed before hydration was
+    // wiped when React took over controlled inputs, so valid logins failed with "Enter your email".
+    const form = e.currentTarget;
+    const email = form.querySelector<HTMLInputElement>('input[type="email"]')?.value ?? "";
+    const password = form.querySelector<HTMLInputElement>('input[autocomplete="current-password"]')?.value ?? "";
     if (!email || !password) {
       setError("Enter your email and password.");
       return;
@@ -44,31 +49,31 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold">Log in</h1>
-      <p className="mt-1 text-sm text-muted">Access your VentureBridge account.</p>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">Log in to your account</h1>
+      <p className="mt-1 text-base text-muted">Access your VentureBridge dashboard.</p>
+      {error && (
+        <InlineAlert tone="danger" className="mt-6">
+          {error}
+        </InlineAlert>
+      )}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-        <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <Input
+        <Input label="Email" type="email" autoComplete="email" inputMode="email" required />
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
           required
         />
-        {error && (
-          <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
-            {error}
-          </p>
-        )}
-        <Button type="submit" className="w-full" loading={loading}>
+        <div className="flex justify-end">
+          <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">Forgot password?</Link>
+        </div>
+        <Button type="submit" size="lg" className="w-full" loading={loading} loadingLabel="Logging in">
           Log in
         </Button>
       </form>
-      <div className="mt-4 flex justify-between text-sm">
-        <Link href="/forgot-password" className="text-primary hover:underline">Forgot password?</Link>
-        <Link href="/register" className="text-primary hover:underline">Create account</Link>
-      </div>
+      <p className="mt-6 text-base text-muted">
+        New to VentureBridge?{" "}
+        <Link href="/register" className="font-medium text-primary hover:underline">Create account</Link>
+      </p>
     </>
   );
 }

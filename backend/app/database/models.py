@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, LargeBinary, Numeric,
+from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, Numeric,
                         String, Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -217,6 +217,8 @@ class VerificationResult(Base):
 
 class TrustScoreRecord(Base):
     __tablename__ = "trust_score_records"
+    __table_args__ = (CheckConstraint("score IS NULL OR (score >= 0 AND score <= 100)", name="ck_tsr_score"),
+                      CheckConstraint(_in("badge", BADGES), name="ck_tsr_badge"))
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
     score: Mapped[int | None] = mapped_column(Integer)
@@ -299,6 +301,8 @@ class Message(Base):
     nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     key_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True, nullable=False)
+
+    __table_args__ = (Index("ix_messages_conv_sent", "conversation_id", "sent_at"),)
     read_flag: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
@@ -328,7 +332,8 @@ class Rating(TimestampMixin, Base):
 
 class Review(TimestampMixin, Base):
     __tablename__ = "reviews"
-    __table_args__ = (CheckConstraint(_in("status", REVIEW_STATUSES), name="ck_review_status"),)
+    __table_args__ = (CheckConstraint(_in("status", REVIEW_STATUSES), name="ck_review_status"),
+                      CheckConstraint("stars >= 1 AND stars <= 5", name="ck_review_stars"))
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
     investor_id: Mapped[int] = mapped_column(ForeignKey("investor_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
@@ -353,7 +358,8 @@ class ModerationRecord(Base):
 
 class FraudAlert(Base):
     __tablename__ = "fraud_alerts"
-    __table_args__ = (CheckConstraint(_in("status", ALERT_STATUSES), name="ck_alert_status"),)
+    __table_args__ = (CheckConstraint(_in("status", ALERT_STATUSES), name="ck_alert_status"),
+                      Index("ix_alert_status_created", "status", "created_at"))
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
     financial_record_id: Mapped[int | None] = mapped_column(ForeignKey("financial_records.id", ondelete="SET NULL"))
@@ -384,7 +390,11 @@ class AuditLog(Base):
 class Prediction(Base):
     """Latest analytics outputs per business (SRS `predictions`; requested by INTELLIGENCE)."""
     __tablename__ = "predictions"
-    __table_args__ = (CheckConstraint("risk_category IS NULL OR " + _in("risk_category", ("Low", "Moderate", "High")), name="ck_pred_risk"),)
+    __table_args__ = (
+        CheckConstraint("risk_category IS NULL OR " + _in("risk_category", ("Low", "Moderate", "High")), name="ck_pred_risk"),
+        CheckConstraint("health_score IS NULL OR (health_score >= 0 AND health_score <= 100)", name="ck_pred_health"),
+        CheckConstraint("success_prob IS NULL OR (success_prob >= 0 AND success_prob <= 1)", name="ck_pred_prob"),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
     success_prob: Mapped[float | None] = mapped_column(Float)
@@ -393,3 +403,35 @@ class Prediction(Base):
     health_score: Mapped[int | None] = mapped_column(Integer)
     model_version: Mapped[str | None] = mapped_column(String(64))
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+DELETION_STATUSES = ("pending", "completed", "cancelled")
+
+
+class AccountDeletionRequest(Base):
+    """NFR-PR1 / SDS 4.4: documents and CNIC data removed within 30 days of a deletion request.
+
+    Not linked to users by FK: the row must survive the user's deletion as evidence that
+    the request was honoured. Holds no personal data (only the former numeric user id).
+    """
+    __tablename__ = "account_deletion_requests"
+    __table_args__ = (
+        CheckConstraint(_in("status", DELETION_STATUSES), name="ck_adr_status"),
+        CheckConstraint("due_by >= requested_at", name="ck_adr_due"),
+        Index("ix_adr_status_due", "status", "due_by"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, index=True, nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    due_by: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    summary: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # counts only
+
+
+# Module-owned tables (integrator): import so Base.metadata is complete for Alembic and create_all.
+from app.jobs import models as _jobs_models  # noqa: E402,F401
+from app.messaging import models as _messaging_models  # noqa: E402,F401
+from app.reviews import models as _reviews_models  # noqa: E402,F401
+from app.engagement import models as _engagement_models  # noqa: E402,F401

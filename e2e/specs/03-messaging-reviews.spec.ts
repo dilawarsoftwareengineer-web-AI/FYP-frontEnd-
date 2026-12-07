@@ -63,12 +63,12 @@ test.describe.serial("Messaging, reviews, moderation", () => {
     const m = await admin.json(await admin.send("PATCH", `/api/admin/moderation/${reviewId}`, { data: { action: "approve", reason: "Approved during e2e moderation check" } }), 200);
     expect(m).toBeTruthy();
     const after = await admin.json(await admin.get(`/api/businesses/${businessId}/reviews`), 200);
-    expect(after.reviews.length).toBe(before.reviews.length + 1);
+    expect(after.items.length).toBe(before.items.length + 1);
   });
 
   test("W18 rating aggregation and tier recalculation", async () => {
     const r = await inv.json(await inv.get(`/api/businesses/${businessId}/reviews`), 200);
-    const stars = r.reviews.map((x: { stars: number }) => x.stars);
+    const stars = r.items.map((x: { stars: number }) => x.stars);
     const avg = stars.reduce((s: number, v: number) => s + v, 0) / stars.length;
     expect(Number(r.average)).toBeCloseTo(avg, 1);
     const p = await inv.json(await inv.get(`/api/businesses/${businessId}`), 200);

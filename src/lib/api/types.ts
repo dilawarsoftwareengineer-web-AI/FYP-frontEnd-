@@ -140,6 +140,8 @@ export interface Recommendation {
   stage_match?: number | null;
   amount_compat?: number | null;
   explanation?: string[] | string | null;
+  /** Investor feedback for this recommendation (saved or dismissed). */
+  feedback?: "saved" | "dismissed" | null;
 }
 
 export interface SearchResult {

@@ -9,7 +9,7 @@ import { ApiError, errorMessage } from "@/lib/api/client";
 import type { BusinessProfile, BusinessProfileInput } from "@/lib/api/types";
 import { PageHeader, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { ErrorState, LoadingBlock } from "@/components/shared/states";
-import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -18,7 +18,7 @@ import { SECTORS, validateBusiness } from "@/lib/validation";
 
 function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
   const qc = useQueryClient();
-  const [form, setForm] = useState<BusinessProfileInput>({
+  const [baseline, setBaseline] = useState<BusinessProfileInput>(() => ({
     name: initial?.name ?? "",
     sector: initial?.sector ?? "",
     year_established: initial?.year_established ?? null,
@@ -27,12 +27,14 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
     owner_cnic: initial?.owner_cnic ?? "",
     description: initial?.description ?? "",
     city: initial?.location ?? "",
-  });
+  }));
+  const [form, setForm] = useState<BusinessProfileInput>(baseline);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: (input: BusinessProfileInput) => businessApi.saveMe(input),
     onSuccess: (data) => {
       qc.setQueryData(MY_BUSINESS_KEY, data);
+      setBaseline(form);
       qc.invalidateQueries({ queryKey: ["business", "versions"] });
       toast.success("Profile saved. A new version was recorded.");
     },
@@ -44,62 +46,101 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
   const set = <K extends keyof BusinessProfileInput>(k: K, v: BusinessProfileInput[K]) => setForm((f) => ({ ...f, [k]: v }));
   const num = (s: string) => (s === "" ? null : Number(s));
 
+  const fields: (keyof BusinessProfileInput)[] = ["name", "sector", "year_established", "funding_sought", "owner_cnic", "city", "description"];
+  const filled = fields.filter((k) => form[k] !== null && form[k] !== undefined && String(form[k]).trim() !== "").length;
+  const pct = Math.round((filled / fields.length) * 100);
+  const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
+
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        const errs = validateBusiness(form, true);
-        setErrors(errs);
-        if (Object.keys(errs).length) return;
-        save.mutate({ ...form, owner_cnic: form.owner_cnic.trim() });
-      }}
-    >
-      <Card>
-        <CardHeader
-          title="Company details"
-          description="Fields marked * are required. The owner CNIC is masked wherever other users can see the profile."
-          actions={initial ? <><VerificationBadge badge={initial.badge} /><TierBadge tier={initial.tier} /></> : undefined}
-        />
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Input label="Business name" required value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
-          <Select label="Sector" required placeholder="Select sector" options={SECTORS.map((s) => ({ value: s, label: s }))} value={form.sector} onChange={(e) => set("sector", e.target.value)} error={errors.sector} />
-          <Input label="Year established" required type="number" inputMode="numeric" value={form.year_established ?? ""} onChange={(e) => set("year_established", num(e.target.value))} error={errors.year_established} />
-          <Input label="Funding sought (PKR)" required type="number" inputMode="numeric" min={0} value={form.funding_sought ?? ""} onChange={(e) => set("funding_sought", num(e.target.value))} error={errors.funding_sought} />
-          <Select
-            label="Business type"
-            options={[{ value: "startup", label: "Startup" }, { value: "established", label: "Established business" }]}
-            value={form.business_type}
-            onChange={(e) => set("business_type", e.target.value as BusinessProfileInput["business_type"])}
-          />
-          <Input
-            label="Owner CNIC"
-            required
-            placeholder="12345-1234567-1"
-            value={form.owner_cnic ?? ""}
-            onChange={(e) => set("owner_cnic", e.target.value)}
-            error={errors.owner_cnic}
-            autoComplete="off"
-          />
-          <Input label="City" value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} />
-          <div className="sm:col-span-2">
-            <Textarea label="Description" value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="What the business does, its customers and what the funding is for." />
-          </div>
-        </CardContent>
-        <CardFooter className="flex justify-end">
-          <Button type="submit" loading={save.isPending}>Save changes</Button>
-        </CardFooter>
-      </Card>
-    </form>
+    <>
+      <PageHeader
+        title="Business profile"
+        description={
+          <span className="tabular">
+            Profile {pct}% complete · shown to investors and used for verification and matching.
+          </span>
+        }
+        badge={initial ? <span className="flex items-center gap-2"><VerificationBadge badge={initial.badge} /><TierBadge tier={initial.tier} /></span> : undefined}
+      />
+      <form
+        noValidate
+        aria-label="Business profile"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const errs = validateBusiness(form, true);
+          setErrors(errs);
+          if (Object.keys(errs).length) {
+            const first = Object.keys(errs)[0];
+            requestAnimationFrame(() => document.querySelector<HTMLElement>(`[name="${first}"]`)?.focus());
+            return;
+          }
+          save.mutate({ ...form, owner_cnic: form.owner_cnic.trim() });
+        }}
+      >
+        <div className="space-y-4 pb-4">
+          <Card aria-labelledby="sec-company">
+            <CardHeader titleId="sec-company" title="Company" description="Fields marked * are required." />
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Input name="name" label="Business name" required value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} autoComplete="organization" />
+              <Select name="sector" label="Sector" required placeholder="Select sector" options={SECTORS.map((s) => ({ value: s, label: s }))} value={form.sector} onChange={(e) => set("sector", e.target.value)} error={errors.sector} />
+              <Select
+                name="business_type"
+                label="Business type"
+                options={[{ value: "startup", label: "Startup" }, { value: "established", label: "Established business" }]}
+                value={form.business_type}
+                onChange={(e) => set("business_type", e.target.value as BusinessProfileInput["business_type"])}
+              />
+              <Input name="year_established" label="Year established" required type="number" inputMode="numeric" numeric value={form.year_established ?? ""} onChange={(e) => set("year_established", num(e.target.value))} error={errors.year_established} />
+              <Input name="city" label="City" optional value={form.city ?? ""} onChange={(e) => set("city", e.target.value)} autoComplete="address-level2" />
+              <div className="sm:col-span-2">
+                <Textarea name="description" label="Description" optional rows={5} value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="What the business does, its customers and what the funding is for." />
+              </div>
+            </CardContent>
+          </Card>
+          <Card aria-labelledby="sec-funding">
+            <CardHeader titleId="sec-funding" title="Funding" />
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Input name="funding_sought" label="Funding sought" prefix="PKR" required type="number" inputMode="numeric" numeric min={0} value={form.funding_sought ?? ""} onChange={(e) => set("funding_sought", num(e.target.value))} error={errors.funding_sought} />
+            </CardContent>
+          </Card>
+          <Card aria-labelledby="sec-owner">
+            <CardHeader titleId="sec-owner" title="Owner identity" description="The owner CNIC is masked wherever other users can see the profile." />
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Input
+                name="owner_cnic"
+                label="Owner CNIC"
+                required
+                placeholder="12345-1234567-1"
+                hint="Format 12345-1234567-1"
+                value={form.owner_cnic ?? ""}
+                onChange={(e) => set("owner_cnic", e.target.value)}
+                error={errors.owner_cnic}
+                autoComplete="off"
+              />
+            </CardContent>
+          </Card>
+        </div>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-3 rounded-t-lg border border-border bg-surface px-4 py-3 shadow-sm sm:px-5">
+          <p className="mr-auto text-sm text-muted" aria-live="polite">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
+          <Button type="button" variant="secondary" disabled={!dirty || save.isPending} onClick={() => { setForm(baseline); setErrors({}); }}>
+            Discard
+          </Button>
+          <Button type="submit" loading={save.isPending} loadingLabel="Saving">Save changes</Button>
+        </div>
+      </form>
+    </>
   );
 }
 
 export default function BusinessProfilePage() {
   const biz = useMyBusiness();
-  return (
-    <>
-      <PageHeader title="Business Profile" description="This information is shown to investors and used for verification and matching." />
-      {biz.isPending ? <LoadingBlock rows={5} /> : biz.isError ? <ErrorState error={biz.error} onRetry={() => biz.refetch()} /> : <ProfileForm key={biz.data?.business_id ?? "new"} initial={biz.data ?? null} />}
-    </>
-  );
+  if (biz.isPending || biz.isError) {
+    return (
+      <>
+        <PageHeader title="Business profile" description="Shown to investors and used for verification and matching." />
+        {biz.isPending ? <LoadingBlock rows={6} label="Loading profile" /> : <ErrorState title="Could not load your business profile" error={biz.error} onRetry={() => biz.refetch()} />}
+      </>
+    );
+  }
+  return <ProfileForm key={biz.data?.business_id ?? "new"} initial={biz.data ?? null} />;
 }

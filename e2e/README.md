@@ -5,8 +5,8 @@
     npx playwright install --with-deps chromium firefox webkit
 
 ## Required env
-    E2E_BASE_URL=http://localhost:3000      # frontend
-    E2E_API_URL=http://localhost:8000       # backend (falls back to NEXT_PUBLIC_API_URL)
+    FRONTEND_URL (or E2E_BASE_URL)=http://localhost:3000      # frontend
+    API_URL (or E2E_API_URL)=http://localhost:8000       # backend (falls back to NEXT_PUBLIC_API_URL)
     E2E_BUSINESS_EMAIL / E2E_BUSINESS_PASSWORD
     E2E_INVESTOR_EMAIL / E2E_INVESTOR_PASSWORD   # must be a matched pair with the demo business
     E2E_ADMIN_EMAIL    / E2E_ADMIN_PASSWORD

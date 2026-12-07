@@ -1,71 +1,158 @@
 @import "tailwindcss";
 
-/* VentureBridge design tokens (MasterPrompt Phase 3.2). Light theme only; no gradients or glow. */
-:root {
-  --vb-primary: #2563eb;
-  --vb-primary-hover: #1d4ed8;
-  --vb-navy: #142d43;
-  --vb-navy-hover: #1c3a55;
-  --vb-page: #f5f7fa;
-  --vb-surface: #ffffff;
-  --vb-text: #17212f;
-  --vb-muted: #64748b;
-  --vb-border: #e2e8f0;
-  --vb-success: #16805d;
-  --vb-warning: #b7791f;
-  --vb-danger: #c24141;
-}
+@theme {
+  /* Brand */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-active: #1e40af;
+  --color-primary-subtle: #eff4ff;   /* selected rows, active list item */
+  --color-primary-border: #bfd3fe;
 
-@theme inline {
-  --color-primary: var(--vb-primary);
-  --color-primary-hover: var(--vb-primary-hover);
-  --color-navy: var(--vb-navy);
-  --color-navy-hover: var(--vb-navy-hover);
-  --color-page: var(--vb-page);
-  --color-surface: var(--vb-surface);
-  --color-ink: var(--vb-text);
-  --color-muted: var(--vb-muted);
-  --color-border: var(--vb-border);
-  --color-success: var(--vb-success);
-  --color-warning: var(--vb-warning);
-  --color-danger: var(--vb-danger);
+  /* Navigation (dark navy sidebar) */
+  --color-navy: #142d43;
+  --color-navy-hover: #1c3a55;
+  --color-navy-active: #234766;
+  --color-navy-border: #23405b;
+  --color-navy-text: #cbd5e1;        /* 9.5:1 */
+  --color-navy-label: #94a3b8;       /* 5.5:1, section headings */
+
+  /* Neutrals */
+  --color-page: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-subtle: #f8fafc;           /* table header, input addon, panel footer */
+  --color-hover: #f1f5f9;            /* row hover, ghost hover */
+  --color-ink: #17212f;              /* 16.2:1 */
+  --color-ink-2: #334155;            /* labels, secondary headings */
+  --color-muted: #5b6b80;            /* 5.07:1 on page */
+  --color-faint: #94a3b8;            /* disabled, placeholder icons only */
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;    /* inputs, secondary buttons */
+  --color-skeleton: #edf1f5;
+
+  /* Semantic: text / bg / border */
+  --color-success: #16805d;
+  --color-success-bg: #ecf7f2;
+  --color-success-border: #b7e0cd;
+  --color-warning: #946200;          /* text */
+  --color-warning-fill: #b7791f;     /* icons, bars only */
+  --color-warning-bg: #fdf6e7;
+  --color-warning-border: #f0d9a8;
+  --color-danger: #c24141;
+  --color-danger-hover: #a83636;
+  --color-danger-bg: #fcefef;
+  --color-danger-border: #f1c4c4;
+  --color-info: #0e7490;             /* 5.36:1 */
+  --color-info-bg: #ecf8fb;
+
+  /* Chart palette, in order; every colour >= 4.5:1 on white so it may also label text */
+  --color-chart-1: #2563eb; /* blue  5.17 */
+  --color-chart-2: #0f766e; /* teal  5.47 */
+  --color-chart-3: #b45309; /* amber 5.02 */
+  --color-chart-4: #be185d; /* rose  6.04 */
+  --color-chart-5: #475569; /* slate 7.58 */
+  --color-chart-grid: #eef2f6;
+  --color-chart-axis: #cbd5e1;
+
+  /* Typography */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;    --text-xs--line-height: 1rem;        /* 12/16 meta, badges */
+  --text-sm: 0.8125rem;  --text-sm--line-height: 1.25rem;     /* 13/20 tables, labels */
+  --text-base: 0.875rem; --text-base--line-height: 1.375rem;  /* 14/22 app body */
+  --text-md: 1rem;       --text-md--line-height: 1.5rem;      /* 16/24 section titles, marketing body */
+  --text-lg: 1.25rem;    --text-lg--line-height: 1.75rem;     /* 20/28 page title */
+  --text-xl: 1.5rem;     --text-xl--line-height: 2rem;        /* 24/32 KPI values */
+  --text-2xl: 2rem;      --text-2xl--line-height: 2.5rem;     /* 32/40 marketing H2 */
+  --text-3xl: 2.75rem;   --text-3xl--line-height: 3.25rem;    /* 44/52 marketing H1, desktop only */
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --tracking-tight: -0.011em;
+
+  /* Spacing: 4px grid. Tailwind 4 multiplies this: p-1=4, p-2=8, p-3=12, p-4=16, p-5=20, p-6=24, p-8=32 */
+  --spacing: 0.25rem;
+
+  /* Radii */
+  --radius-sm: 4px;   /* badges, checkboxes, chips */
+  --radius-md: 6px;   /* buttons, inputs */
+  --radius-lg: 8px;   /* cards, panels, menus, toasts */
+  --radius-xl: 12px;  /* dialogs only */
+
+  /* Shadows: floating layers only */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.08), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 4px 12px rgb(16 24 40 / 0.08), 0 1px 3px rgb(16 24 40 / 0.06);
+  --shadow-lg: 0 12px 32px rgb(16 24 40 / 0.14), 0 2px 6px rgb(16 24 40 / 0.06);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --duration-fast: 120ms;   /* hover, colour */
+  --duration-base: 180ms;   /* menus, tabs, sidebar collapse */
+  --duration-slow: 240ms;   /* dialogs, drawers */
+
+  /* Layout */
+  --container-content: 1280px;
+  --container-prose: 720px;
+  --sidebar-w: 248px;
+  --sidebar-w-collapsed: 64px;
+  --topbar-h: 56px;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+  }
+  *, ::before, ::after { border-color: var(--color-border); }
+  h1, h2, h3 { letter-spacing: var(--tracking-tight); color: var(--color-ink); }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  ::selection { background: #dbe7ff; }
 }
 
-body {
-  background: var(--vb-page);
-  color: var(--vb-text);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-* {
-  border-color: var(--vb-border);
-}
-
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-:focus-visible {
-  outline: 2px solid var(--vb-primary);
-  outline-offset: 2px;
-}
+@utility tabular { font-variant-numeric: tabular-nums; }
+@utility num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Skeleton pulse: opacity 1 -> 0.6 over 1.2s (spec 3.10). Static under reduced motion via the rule above. */
+@keyframes vb-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+@keyframes vb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes vb-skeleton-delay {
+  from { visibility: hidden; }
+  to { visibility: visible; }
+}
+@utility skeleton-pulse {
+  animation: vb-skeleton-delay 0s linear 150ms both, vb-pulse 1.2s ease-in-out 150ms infinite;
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Native <dialog> overlay and entrance motion (spec 3.8). */
+dialog.vb-dialog::backdrop { background: rgb(15 23 42 / 0.45); }
+dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease-standard); }
+@keyframes vb-dialog-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }

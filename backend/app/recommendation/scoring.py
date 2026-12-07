@@ -3,6 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+# Imported at module load (i.e. server start) on purpose: a cold scikit-learn import
+# took 9-13 s on the dev laptop and would otherwise land on the first request.
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+
 STAGE_ORDER = ("early", "growth", "established")
 W_S, W_T, W_A = 0.5, 0.3, 0.2
 
@@ -36,9 +41,6 @@ def amount_compat(funding: float, tmin: float, tmax: float) -> float:
 
 
 def sector_similarities(investor_text: str, business_texts: list[str]) -> list[float]:
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
-
     if not business_texts:
         return []
     corpus = list(business_texts) + [investor_text or ""]

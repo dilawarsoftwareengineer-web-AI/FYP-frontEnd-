@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.recommendation.scoring import Candidate, rank, stage_of
 
 
-def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20) -> dict:
+def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20, include_dismissed: bool = False) -> dict:
     import app.database.models as m
 
     inv = db.get(m.InvestorProfile, investor_id)
@@ -32,11 +32,17 @@ def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: 
     db.commit()
 
     by_id = {b.id: b for b in businesses}
+    from app.engagement.models import RecommendationFeedback
+    feedback = {f.business_id: f.status for f in db.scalars(select(RecommendationFeedback).where(
+        RecommendationFeedback.investor_id == investor_id))}
+    if not include_dismissed:
+        rows = [r for r in rows if feedback.get(r["business_id"]) != "dismissed"]
     page, size = max(1, page), max(1, min(100, size))
     items = []
     for r in rows[(page - 1) * size: page * size]:
         b = by_id[r["business_id"]]
         items.append({**r, "name": b.name, "sector": b.sector, "tier": b.tier, "badge": b.badge,
-                      "funding_sought": float(b.funding_sought), "city": b.city})
+                      "funding_sought": float(b.funding_sought), "city": b.city,
+                      "feedback": feedback.get(r["business_id"])})
     return {"items": items, "total": len(rows), "page": page, "size": size,
             "weights": {"sector_similarity": 0.5, "stage_match": 0.3, "amount_compatibility": 0.2}}

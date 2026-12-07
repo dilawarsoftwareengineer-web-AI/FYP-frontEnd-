@@ -43,7 +43,7 @@ describe("QueryState", () => {
     render(<QueryState query={query}>{() => null}</QueryState>);
     expect(screen.getByText("Boom")).toBeInTheDocument();
     expect(screen.getByText("Reference: r1")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(query.refetch).toHaveBeenCalled();
   });
 });

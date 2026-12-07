@@ -17,6 +17,7 @@ router = APIRouter(prefix="/api", tags=["recommendations"])
 @router.get("/recommendations", summary="Ranked recommendations for the current investor")
 def recommendations(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
                     limit: int | None = Query(None, ge=1, le=100), offset: int | None = Query(None, ge=0),
+                    include_dismissed: bool = Query(False),
                     user: User = Depends(require_role("investor")), db: Session = Depends(get_db)):
     inv = db.scalar(select(InvestorProfile).where(InvestorProfile.user_id == user.id))
     if inv is None:
@@ -24,4 +25,4 @@ def recommendations(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=1
     if limit is not None:  # SRS API-14 limit/offset form
         size = limit
         page = (offset or 0) // limit + 1
-    return compute_recommendations(db, inv.id, page, size)
+    return compute_recommendations(db, inv.id, page, size, include_dismissed)

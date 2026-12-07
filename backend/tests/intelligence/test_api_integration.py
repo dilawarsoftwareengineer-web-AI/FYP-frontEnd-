@@ -124,6 +124,10 @@ def test_upload_without_ocr_engine_never_verifies(env, monkeypatch):
         assert r.status_code == 202, r.text
     bad = c.post("/api/documents", data={"doc_type": "tax"}, files={"file": ("x.png", b"MZ\x90", "image/png")}, headers=h)
     assert bad.status_code == 415
+    # Verification is queued on the durable job table when the jobs module is installed; drain it like the worker would.
+    from app.jobs import service as jobs_service
+    while jobs_service.run_once(S) is not None:
+        pass
     st = c.get("/api/verification/status", headers=h).json()
     assert st["badge"] != "verified" and all(d["status"] == "failed" for d in st["documents"])
     assert st["trust_score"] == 0

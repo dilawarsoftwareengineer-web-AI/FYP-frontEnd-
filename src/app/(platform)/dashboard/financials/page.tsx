@@ -9,14 +9,14 @@ import { ApiError, errorMessage } from "@/lib/api/client";
 import type { FinancialRecord } from "@/lib/api/types";
 import { useMyBusiness } from "@/lib/hooks/use-my-business";
 import { validateFinancial } from "@/lib/validation";
-import { PageHeader, Table, Td } from "@/components/shared/misc";
-import { EmptyState, QueryState } from "@/components/shared/states";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { KpiGrid, KpiTile, PageHeader, Table, Td } from "@/components/shared/misc";
+import { FileSpreadsheet } from "lucide-react";
+import { EmptyState, ErrorState, LoadingBlock, TableSkeleton } from "@/components/shared/states";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { SeriesChart } from "@/components/charts/chart";
-import { formatCurrency, formatNumber, formatPercentage } from "@/lib/utils";
+import { ChartPanel } from "@/components/charts/chart";
+import { formatCompactCurrency, formatNumber, formatPercentage } from "@/lib/utils";
 
 const FIELDS: { key: keyof FinancialRecord; label: string; optional?: boolean }[] = [
   { key: "revenue", label: "Revenue (PKR)" },
@@ -61,7 +61,8 @@ function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord
       open
       onClose={onClose}
       title={existing ? `Edit ${rec.year}` : "Add financial year"}
-      description="Optional fields (expenses, cash balance) enable burn rate and runway."
+      size="form"
+      description="Optional fields (expected valuation, expenses, cash balance) enable valuation, burn rate and runway."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -79,7 +80,7 @@ function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input label="Year" type="number" value={rec.year} disabled={existing} onChange={(e) => setRec({ ...rec, year: Number(e.target.value) })} error={errors.year} required />
+        <Input label="Year" type="number" numeric value={rec.year} disabled={existing} onChange={(e) => setRec({ ...rec, year: Number(e.target.value) })} error={errors.year} required />
         {FIELDS.map((f) => (
           <Input
             key={f.key}
@@ -87,6 +88,8 @@ function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord
             type="number"
             step="any"
             required={!f.optional}
+            optional={f.optional}
+            numeric
             value={rec[f.key] ?? ""}
             onChange={(e) => setRec({ ...rec, [f.key]: e.target.value === "" ? null : Number(e.target.value) })}
             error={errors[f.key]}
@@ -101,6 +104,7 @@ export default function FinancialsPage() {
   const biz = useMyBusiness();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<{ rec: FinancialRecord; existing: boolean } | null>(null);
+  const [deleting, setDeleting] = useState<number | null>(null);
   const records = useQuery({
     queryKey: ["business", "financials"],
     queryFn: () => businessApi.financials(),
@@ -110,11 +114,14 @@ export default function FinancialsPage() {
     queryKey: ["chart", biz.data?.business_id, "revenue"],
     queryFn: () => businessApi.chart(biz.data!.business_id, "revenue"),
     enabled: !!biz.data && (records.data?.length ?? 0) > 0,
+    retry: (n, e) => !(e instanceof ApiError && e.status === 404) && n < 2,
   });
   const del = useMutation({
     mutationFn: (year: number) => businessApi.deleteFinancial(year),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["business", "financials"] });
+      qc.invalidateQueries({ queryKey: ["analytics"] });
+      qc.invalidateQueries({ queryKey: ["chart"] });
       toast.success("Record deleted.");
     },
     onError: (e) => toast.error(errorMessage(e)),
@@ -123,7 +130,7 @@ export default function FinancialsPage() {
   if (biz.data === null) {
     return (
       <>
-        <PageHeader title="Financial Records" />
+        <PageHeader title="Financial records" />
         <EmptyState title="Create your business profile first" action={<Link href="/dashboard/business-profile" className={buttonClasses("primary")}>Create profile</Link>} />
       </>
     );
@@ -134,60 +141,122 @@ export default function FinancialsPage() {
     return years.includes(y) ? Math.min(...years) - 1 : y;
   };
 
+  const sorted = [...(records.data ?? [])].sort((a, b) => b.year - a.year);
+  const latest = sorted[0];
+
   return (
     <>
       <PageHeader
-        title="Financial Records"
+        title="Financial records"
         description="Year-wise figures used for charts, ranking and analytics. One record per year."
         actions={<Button onClick={() => setEditing({ rec: blank(nextYear()), existing: false })} disabled={!biz.data}>Add year</Button>}
       />
-      <div className="space-y-6">
-        <QueryState
-          query={{ ...records, isPending: biz.isPending || records.isPending }}
-          isEmpty={(d) => d.length === 0}
-          empty={<EmptyState title="No financial records" description="Add at least one year to generate charts and analytics." />}
-        >
-          {(rows) => (
-            <Table head={["Year", "Revenue", "Margin", "Growth", "Customers", "Prior funding", "Monthly exp.", "Cash", ""]} caption="Financial records">
-              {[...rows].sort((a, b) => b.year - a.year).map((r) => (
-                <tr key={r.year} className="tabular">
-                  <Td className="font-medium">{r.year}</Td>
-                  <Td>{formatCurrency(r.revenue)}</Td>
-                  <Td>{formatPercentage(r.profit_margin)}</Td>
-                  <Td>{formatPercentage(r.growth_rate)}</Td>
-                  <Td>{formatNumber(r.customers)}</Td>
-                  <Td>{formatCurrency(r.prior_funding)}</Td>
-                  <Td>{formatCurrency(r.monthly_expenses)}</Td>
-                  <Td>{formatCurrency(r.cash_balance)}</Td>
-                  <Td className="whitespace-nowrap text-right">
-                    <Button variant="ghost" size="sm" onClick={() => setEditing({ rec: r, existing: true })}>Edit</Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-danger"
-                      loading={del.isPending && del.variables === r.year}
-                      onClick={() => {
-                        if (window.confirm(`Delete the ${r.year} record? This cannot be undone.`)) del.mutate(r.year);
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  </Td>
-                </tr>
-              ))}
-            </Table>
-          )}
-        </QueryState>
-        {(records.data?.length ?? 0) > 0 && (
-          <Card>
-            <CardHeader title="Revenue trend" />
-            <CardContent>
-              <QueryState query={chart}>{(s) => <SeriesChart series={s} title="Revenue by year" />}</QueryState>
-            </CardContent>
-          </Card>
+      <div className="space-y-4">
+        {biz.isError ? (
+          <ErrorState title="Could not load your business profile" error={biz.error} onRetry={() => biz.refetch()} />
+        ) : biz.isPending || records.isPending ? (
+          <TableSkeleton rows={4} columns={6} label="Loading financial records" />
+        ) : records.isError ? (
+          <ErrorState title="Could not load financial records" error={records.error} onRetry={() => records.refetch()} />
+        ) : sorted.length === 0 ? (
+          <EmptyState
+            icon={FileSpreadsheet}
+            title="No financial records"
+            description="Add at least one year to generate charts and analytics."
+            action={<Button onClick={() => setEditing({ rec: blank(nextYear()), existing: false })}>Add year</Button>}
+          />
+        ) : (
+          <>
+            <KpiGrid cols={4}>
+              <KpiTile label={`Revenue ${latest.year}`} value={latest.revenue == null ? null : formatCompactCurrency(latest.revenue)} />
+              <KpiTile label={`Profit margin ${latest.year}`} value={latest.profit_margin == null ? null : formatPercentage(latest.profit_margin)} />
+              <KpiTile label={`Growth ${latest.year}`} value={latest.growth_rate == null ? null : formatPercentage(latest.growth_rate)} />
+              <KpiTile label="Years recorded" value={sorted.length} hint={sorted.length < 3 ? "Charts need at least 3 years" : undefined} />
+            </KpiGrid>
+            <section className="rounded-lg border border-border bg-surface" aria-labelledby="fin-table">
+              <div className="border-b border-border px-4 py-3 sm:px-5">
+                <h2 id="fin-table" className="text-md font-semibold text-ink">Year-wise records</h2>
+                <p className="text-xs text-muted">Amounts in PKR. Scroll horizontally on small screens.</p>
+              </div>
+              <Table
+                caption="Financial records by year, amounts in PKR"
+                minWidth={880}
+                head={[
+                  "Year",
+                  { label: "Revenue (PKR)", numeric: true },
+                  { label: "Margin (%)", numeric: true },
+                  { label: "Growth (%)", numeric: true },
+                  { label: "Customers", numeric: true },
+                  { label: "Prior funding (PKR)", numeric: true },
+                  { label: "Monthly expenses (PKR)", numeric: true },
+                  { label: "Cash (PKR)", numeric: true },
+                  "",
+                ]}
+              >
+                {sorted.map((r) => (
+                  <tr key={r.year} className="tabular">
+                    <Td className="font-medium text-ink">{r.year}</Td>
+                    <Td numeric>{formatNumber(r.revenue)}</Td>
+                    <Td numeric>{formatPercentage(r.profit_margin)}</Td>
+                    <Td numeric>{formatPercentage(r.growth_rate)}</Td>
+                    <Td numeric>{formatNumber(r.customers)}</Td>
+                    <Td numeric>{formatNumber(r.prior_funding)}</Td>
+                    <Td numeric>{formatNumber(r.monthly_expenses)}</Td>
+                    <Td numeric>{formatNumber(r.cash_balance)}</Td>
+                    <Td className="whitespace-nowrap text-right">
+                      <Button variant="ghost" size="sm" aria-label={`Edit ${r.year} record`} onClick={() => setEditing({ rec: r, existing: true })}>Edit</Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-danger"
+                        aria-label={`Delete ${r.year} record`}
+                        loading={del.isPending && del.variables === r.year}
+                        onClick={() => setDeleting(r.year)}
+                      >
+                        Delete
+                      </Button>
+                    </Td>
+                  </tr>
+                ))}
+              </Table>
+            </section>
+            {chart.isError && !(chart.error instanceof ApiError && chart.error.status === 404) ? (
+              <ErrorState title="Could not load the revenue chart" error={chart.error} onRetry={() => chart.refetch()} />
+            ) : chart.isPending ? (
+              <LoadingBlock rows={3} label="Loading revenue chart" />
+            ) : (
+              <ChartPanel
+                title="Revenue by year (PKR)"
+                series={chart.data ?? null}
+                insufficientMessage="Add at least three years of records to draw the revenue trend."
+              />
+            )}
+          </>
         )}
       </div>
       {editing && <RecordDialog initial={editing.rec} existing={editing.existing} onClose={() => setEditing(null)} />}
+      <Dialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={`Delete the ${deleting ?? ""} record?`}
+        description="This removes the year from your charts and analytics. This cannot be undone."
+        footer={
+          <>
+            <Button variant="secondary" data-autofocus onClick={() => setDeleting(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              loading={del.isPending}
+              onClick={() => {
+                if (deleting !== null) del.mutate(deleting, { onSettled: () => setDeleting(null) });
+              }}
+            >
+              Delete record
+            </Button>
+          </>
+        }
+      >
+        {null}
+      </Dialog>
     </>
   );
 }

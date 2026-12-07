@@ -67,3 +67,8 @@ storage_private/
 # playwright output
 e2e/test-results/
 playwright-report/
+
+# generated artifacts
+.coverage
+backend/.coverage
+e2e/report/

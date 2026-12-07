@@ -11,7 +11,9 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.errors import install_error_handlers
+from app.core.startup import validate_runtime
 from app.core.middleware import RequestIDMiddleware, SecurityHeadersMiddleware
+from app.database import mongo
 from app.database.session import get_db
 from app.security.csrf import CSRFMiddleware
 
@@ -19,10 +21,14 @@ logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s 
 logger = logging.getLogger("venturebridge")
 
 MODULES = ["auth", "businesses", "investors", "search", "messaging", "notifications", "reviews", "admin",
-           "verification", "recommendation", "ranking", "analytics", "visualization", "assistant"]
+           "verification", "recommendation", "ranking", "analytics", "visualization", "assistant", "jobs", "engagement"]
 
 
 def create_app() -> FastAPI:
+    validate_runtime(settings)  # raises StartupConfigError on fatal misconfiguration
+    if settings.mongo_url:
+        handler = mongo.MongoLogHandler(level=logging.WARNING)
+        logging.getLogger("venturebridge").addHandler(handler)
     app = FastAPI(title=settings.app_name, version="1.0.0",
                   docs_url=None if settings.environment == "production" else "/docs",
                   redoc_url=None, openapi_url=None if settings.environment == "production" else "/openapi.json")
@@ -46,6 +52,23 @@ def create_app() -> FastAPI:
             app.state.missing_modules.append(name)
             logger.warning("module %s not loaded: %s", name, exc)
 
+    from app.security.privacy_api import router as privacy_router
+    app.include_router(privacy_router)
+
+    # Durable jobs: in development run the worker loop in-process; production runs `python -m app.jobs.worker`.
+    if settings.environment == "development" and "jobs" in app.state.loaded_modules:
+        @app.on_event("startup")
+        def _start_job_runner() -> None:
+            from app.jobs.runner import InProcessRunner
+            app.state.job_runner = InProcessRunner()
+            app.state.job_runner.start()
+
+        @app.on_event("shutdown")
+        def _stop_job_runner() -> None:
+            runner = getattr(app.state, "job_runner", None)
+            if runner is not None:
+                runner.stop()
+
     @app.get("/api/health", tags=["health"])
     def health(db: Session = Depends(get_db)):
         db_ok = True
@@ -54,6 +77,7 @@ def create_app() -> FastAPI:
         except Exception:  # noqa: BLE001
             db_ok = False
         return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "unavailable",
+                "mongodb": mongo.status(),
                 "modules": {"loaded": app.state.loaded_modules, "missing": app.state.missing_modules}}
 
     return app

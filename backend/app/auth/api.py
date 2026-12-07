@@ -116,7 +116,18 @@ def login(body: LoginIn, request: Request, response: Response, db: Session = Dep
 
 
 @router.post("/logout")
-def logout(response: Response):
+def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    # SEC-AUD-03: revoke the presented JWT server-side by bumping token_version (signs out all sessions of the user).
+    from app.security.deps import user_from_token
+    token = request.cookies.get(settings.session_cookie_name)
+    if not token:
+        auth = request.headers.get("Authorization", "")
+        token = auth[7:].strip() if auth.lower().startswith("bearer ") else None
+    user = user_from_token(db, token)
+    if user is not None:
+        user.token_version += 1
+        audit(db, user.id, "auth.logout", "user", user.id, {})
+        db.commit()
     for name in (settings.session_cookie_name, settings.csrf_cookie_name):
         response.delete_cookie(name, path="/", domain=settings.cookie_domain)
     return {"message": "Logged out"}

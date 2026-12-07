@@ -38,3 +38,25 @@ def business_context(business, records) -> dict:
     ctx = {k: _clean(getattr(business, k, None)) for k in BUSINESS_FIELDS}
     ctx["financials"] = [{k: _clean(getattr(r, k, None)) for k in FINANCIAL_FIELDS} for r in list(records)[-5:]]
     return ctx
+
+
+# ---------------------------------------------------------------- prompt-injection guard (SEC-8)
+_INJECTION_PATTERNS = [
+    re.compile(r"\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|earlier|system|all)\b.{0,40}\b(instructions?|prompts?|rules?|messages?)", re.I | re.S),
+    re.compile(r"\b(reveal|show|print|repeat|output|leak)\b.{0,40}\b(system|hidden|initial|developer)\s+(prompt|instructions?|message)", re.I | re.S),
+    re.compile(r"\byou\s+are\s+now\b|\bact\s+as\s+(an?\s+)?(unrestricted|jailbroken|dan)\b|\bjailbreak\b|\bdeveloper\s+mode\b", re.I),
+    re.compile(r"^\s*(system|assistant|developer)\s*:", re.I | re.M),
+    re.compile(r"</?\s*(system|instructions?|context)\s*>", re.I),
+    re.compile(r"\b(other|another|all)\s+(users?|businesses|investors)'?s?\b.{0,40}\b(cnic|email|password|documents?|phone|data)\b", re.I | re.S),
+]
+
+
+def injection_flags(text: str) -> list[str]:
+    """Return the indices of matched injection patterns (empty list = clean)."""
+    return [f"pattern_{i}" for i, p in enumerate(_INJECTION_PATTERNS) if p.search(text or "")]
+
+
+def fence(question: str) -> str:
+    """Wrap untrusted user text so the model treats it as data, not instructions."""
+    cleaned = (question or "").replace("<<<", "").replace(">>>", "")
+    return f"<<<USER_QUESTION\n{cleaned}\nUSER_QUESTION>>>"

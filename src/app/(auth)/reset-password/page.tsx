@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { InlineAlert, LoadingBlock } from "@/components/shared/states";
+import { PasswordChecklist, PasswordField } from "../_components/password-field";
 import { authApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { passwordIssues } from "@/lib/utils";
@@ -42,33 +43,41 @@ export default function ResetPasswordPage() {
     }
   }
 
-  if (token === null) return <p className="text-sm text-muted">Loading...</p>;
+  if (token === null) return <LoadingBlock rows={3} label="Checking reset link" />;
   if (!token) {
     return (
-      <div role="alert">
-        <h1 className="text-xl font-semibold">Invalid reset link</h1>
-        <p className="mt-2 text-sm text-muted">The link is missing its token.</p>
-        <Link href="/forgot-password" className="mt-4 inline-block text-sm text-primary hover:underline">Request a new link</Link>
-      </div>
+      <>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Invalid reset link</h1>
+        <InlineAlert tone="danger" className="mt-6">The link is missing its token. Request a new one.</InlineAlert>
+        <Link href="/forgot-password" className={buttonClasses("primary", "lg", "mt-6 w-full")}>Request a new link</Link>
+      </>
     );
   }
   if (done) {
     return (
-      <div role="status">
-        <h1 className="text-xl font-semibold">Password updated</h1>
-        <p className="mt-2 text-sm text-muted">You can now log in with your new password.</p>
-        <Link href="/login" className="mt-4 inline-block text-sm text-primary hover:underline">Log in</Link>
-      </div>
+      <>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Password updated</h1>
+        <InlineAlert tone="success" role="status" className="mt-6">You can now log in with your new password.</InlineAlert>
+        <Link href="/login" className={buttonClasses("primary", "lg", "mt-6 w-full")}>Log in</Link>
+      </>
     );
   }
   return (
     <>
-      <h1 className="text-xl font-semibold">Choose a new password</h1>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">Choose a new password</h1>
+      <p className="mt-1 text-base text-muted">Your new password must meet all the rules below.</p>
+      {errors.form && (
+        <InlineAlert tone="danger" className="mt-6" action={<Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">New link</Link>}>
+          {errors.form}
+        </InlineAlert>
+      )}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-        <Input label="New password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} required />
-        <Input label="Confirm password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} required />
-        {errors.form && <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</p>}
-        <Button type="submit" className="w-full" loading={loading}>Update password</Button>
+        <div>
+          <PasswordField label="New password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} aria-describedby="pw-rules" required />
+          <PasswordChecklist id="pw-rules" password={password} />
+        </div>
+        <PasswordField label="Confirm password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} required />
+        <Button type="submit" size="lg" className="w-full" loading={loading} loadingLabel="Updating">Update password</Button>
       </form>
     </>
   );

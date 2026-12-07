@@ -57,8 +57,12 @@ async def upload_document(background: BackgroundTasks, doc_type: str = Form(...)
     from app.core.audit import audit
     audit(db, user.id, "verification.document_uploaded", "verification_document", None, {"doc_type": doc_type, "size": len(data)})
     db.commit()
-    background.add_task(_run_background, business.id, user.id)
-    return {"document_id": doc.id, "doc_type": doc_type, "status": doc.status}
+    from app.verification.dispatch import dispatch
+    queued = dispatch("verification", db, business.id, user.id,
+                      fallback=lambda: background.add_task(_run_background, business.id, user.id))
+    logger.info("verification for business %s dispatched (%s)", business.id, queued["mode"])
+    return {"document_id": doc.id, "doc_type": doc_type, "status": doc.status, "processing": queued["mode"],
+            "job_id": queued.get("job_id")}
 
 
 @router.get("/verification/status", summary="Trust Score, badge and document status (API-13)")

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { InlineAlert } from "@/components/shared/states";
+import { PasswordChecklist, PasswordField } from "../_components/password-field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -21,6 +23,13 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    // Preselect role from marketing CTAs (?role=investor|business).
+    const r = new URLSearchParams(window.location.search).get("role");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read role from URL once on mount
+    if (r === "investor" || r === "business") setRole(r);
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,46 +56,48 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold">Create account</h1>
-      <p className="mt-1 text-sm text-muted">Choose how you will use VentureBridge.</p>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">Create your account</h1>
+      <p className="mt-1 text-base text-muted">Choose how you will use VentureBridge.</p>
+      {errors.form && <InlineAlert tone="danger" className="mt-6">{errors.form}</InlineAlert>}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <fieldset>
-          <legend className="mb-1.5 text-sm font-medium">Account type</legend>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup">
+          <legend className="mb-1.5 text-sm font-medium text-ink">Account type</legend>
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             {(["business", "investor"] as RegRole[]).map((r) => (
               <label
                 key={r}
                 className={cn(
-                  "flex cursor-pointer flex-col rounded-md border px-3 py-2 text-sm",
-                  role === r ? "border-primary bg-primary/5" : "border-border",
+                  "flex min-h-11 cursor-pointer flex-col rounded-md border px-3 py-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30",
+                  role === r ? "border-primary bg-primary-subtle" : "border-border hover:border-border-strong",
                 )}
               >
                 <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
-                <span className="font-medium">{r === "business" ? "Business" : "Investor"}</span>
+                <span className="text-base font-medium text-ink">{r === "business" ? "Business" : "Investor"}</span>
                 <span className="text-xs text-muted">{r === "business" ? "Seeking investment" : "Looking for opportunities"}</span>
               </label>
             ))}
           </div>
         </fieldset>
-        <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} required />
-        <Input
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-          hint="At least 8 characters with uppercase, lowercase, a number and a symbol."
-          required
-        />
-        <Input label="Confirm password" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} required />
-        {errors.form && <p role="alert" className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">{errors.form}</p>}
-        <Button type="submit" className="w-full" loading={loading}>Create account</Button>
+        <Input label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} required />
+        <div>
+          <PasswordField
+            label="Password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={errors.password}
+            aria-describedby="pw-rules"
+            required
+          />
+          <PasswordChecklist id="pw-rules" password={password} />
+        </div>
+        <PasswordField label="Confirm password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} required />
+        <Button type="submit" size="lg" className="w-full" loading={loading} loadingLabel="Creating account">Create account</Button>
       </form>
-      <p className="mt-4 text-center text-sm text-muted">
-        Already registered? <Link href="/login" className="text-primary hover:underline">Log in</Link>
+      <p className="mt-6 text-base text-muted">
+        Already registered? <Link href="/login" className="font-medium text-primary hover:underline">Log in</Link>
       </p>
-      <p className="mt-2 text-center text-xs text-muted">
+      <p className="mt-3 text-xs text-muted">
         By creating an account you agree to the <Link href="/terms" className="underline">Terms of Use</Link> and{" "}
         <Link href="/privacy" className="underline">Privacy Policy</Link>.
       </p>
