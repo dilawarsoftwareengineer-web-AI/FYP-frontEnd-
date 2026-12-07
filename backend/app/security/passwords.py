@@ -35,9 +35,23 @@ def verify_password(pw: str, hashed: str) -> bool:
         return False
 
 
-# Constant-ish timing for unknown accounts
-_DUMMY_HASH = bcrypt.hashpw(b"dummy-password-for-timing", bcrypt.gensalt(rounds=4)).decode()
+# Constant-ish timing for unknown accounts (SEC-AUD-01): the dummy hash uses the SAME cost as real hashes,
+# recomputed if settings.bcrypt_rounds changes, so unknown-email logins take as long as known-email ones.
+_dummy_cache: dict[int, str] = {}
+
+
+def _dummy_hash() -> str:
+    rounds = settings.bcrypt_rounds
+    if rounds not in _dummy_cache:
+        _dummy_cache[rounds] = bcrypt.hashpw(b"dummy-password-for-timing", bcrypt.gensalt(rounds=rounds)).decode()
+    return _dummy_cache[rounds]
+
+
+def __getattr__(name: str):  # module attribute kept for backwards compatibility
+    if name == "_DUMMY_HASH":
+        return _dummy_hash()
+    raise AttributeError(name)
 
 
 def dummy_verify() -> None:
-    verify_password("not-the-password", _DUMMY_HASH)
+    verify_password("not-the-password", _dummy_hash())

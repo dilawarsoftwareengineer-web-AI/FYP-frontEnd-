@@ -182,7 +182,11 @@ def run_ocr(images, tesseract=None, easy=None) -> tuple[str, float, str]:
 # ---------------------------------------------------------------- field extraction
 CNIC_RE = re.compile(r"\b(\d{5})[-\s]?(\d{7})[-\s]?(\d)\b")
 NTN_RE = re.compile(r"\bNTN\s*(?:No\.?|Number)?\s*[:#-]?\s*([0-9]{7}[-]?[0-9]?)\b", re.I)
-REG_RE = re.compile(r"\b(?:Registration|Reg\.?|Incorporation|CUIN)\s*(?:No\.?|Number|#)?\s*[:#-]?\s*([A-Z0-9][A-Z0-9/-]{3,24})", re.I)
+# The label must be followed by "No/Number/#" or a colon on the SAME line. The earlier
+# pattern let \s* span newlines, so a heading "CERTIFICATE OF REGISTRATION" followed by
+# "Business Name: ..." extracted "Business" (found by the SYNTHETIC OCR evaluation).
+REG_RE = re.compile(r"\b(?:Registration|Reg\.?|Incorporation|CUIN)(?:[ \t]*(?:No\.?|Number|#)[ \t]*[:#-]?|[ \t]*:)[ \t]*([A-Z0-9][A-Z0-9/-]{3,24})", re.I)
+EXPIRY_RE = re.compile(r"\b(?:Date\s+of\s+Expiry|Expiry(?:\s+Date)?|Valid\s+(?:Until|Upto|Till))[ \t]*[:\-]?[ \t]*(\d{1,2})[./-](\d{1,2})[./-](\d{4})", re.I)
 NAME_RE = re.compile(r"^\s*(?:Business|Company|Firm|Entity|Taxpayer)\s*Name\s*[:\-]\s*(.+)$", re.I | re.M)
 OWNER_RE = re.compile(r"^\s*(?:Owner|Proprietor|Director|Holder)?\s*(?:Name|Owner|Proprietor)\s*(?:of\s+Owner)?\s*[:\-]\s*(.+)$", re.I | re.M)
 
@@ -204,14 +208,21 @@ def extract_fields(text: str, doc_type: str) -> dict[str, str]:
             continue
         out["owner"] = m.group(1).strip()
         break
-    if doc_type == "tax":
-        m = NTN_RE.search(text)
-        if m:
-            out["registration_no"] = m.group(1)
-    if "registration_no" not in out and doc_type != "cnic":
+    m = EXPIRY_RE.search(text)
+    if m:
+        dd, mm, yy = m.group(1), m.group(2), m.group(3)
+        if 1 <= int(mm) <= 12 and 1 <= int(dd) <= 31:
+            out["expiry"] = f"{yy}-{int(mm):02d}-{int(dd):02d}"
+    if doc_type != "cnic":
         m = REG_RE.search(text)
         if m:
             out["registration_no"] = m.group(1)
+    if doc_type == "tax":
+        m = NTN_RE.search(text)
+        if m:
+            # The NTN is a different identifier from the registration number; it is
+            # pattern-checked but never compared against profile.registration_number.
+            out["ntn"] = m.group(1)
     return out
 
 
@@ -260,6 +271,15 @@ def rule_ok(field_name: str, value: str) -> bool:
     if field_name == "registration_no":
         v = (value or "").strip().upper()
         return re.fullmatch(r"[A-Z0-9][A-Z0-9/-]{3,24}", v) is not None and any(ch.isdigit() for ch in v)
+    if field_name == "expiry":
+        from datetime import date
+        try:
+            date.fromisoformat(value or "")
+        except ValueError:
+            return False
+        return True
+    if field_name == "ntn":
+        return re.fullmatch(r"\d{7}-?\d?", (value or "").strip()) is not None
     if field_name in ("name", "owner"):
         n = normalise(value)
         return len(n) >= 2 and re.search(r"[a-z]", n) is not None
@@ -317,8 +337,17 @@ def trust_score(outcomes: list[DocOutcome], uploaded: int, threshold: int = VERI
             "readable": readable, "fields_compared": len(sims), "rules_total": len(rules)}
 
 
-def fraud_indicators(outcomes: list[DocOutcome], profile: dict, duplicate_hash: bool = False) -> list[dict]:
-    """Heuristic indicators surfaced to admins; they never auto-verify or auto-reject."""
+def fraud_indicators(outcomes: list[DocOutcome], profile: dict, duplicate_hash: bool = False,
+                     today=None) -> list[dict]:
+    """Heuristic document indicators surfaced to admins (FR-12.3, BO-6).
+
+    They never auto-verify or auto-reject. Financial-data anomalies (Algorithm 6) live
+    in ``app.verification.anomaly``. ``today`` (a date) enables the expiry check;
+    it defaults to the current date.
+    """
+    if today is None:
+        from datetime import date
+        today = date.today()
     out = []
     cnics = {_digits(o.fields["cnic"]) for o in outcomes if o.readable and o.fields.get("cnic")}
     if len(cnics) > 1:
@@ -329,6 +358,24 @@ def fraud_indicators(outcomes: list[DocOutcome], profile: dict, duplicate_hash: 
     for o in outcomes:
         if o.readable and o.similarities.get("name") is not None and o.similarities["name"] < 0.5:
             out.append({"indicator": f"name_mismatch_{o.doc_type}", "severity": "medium", "similarity": round(o.similarities["name"], 3)})
+    for o in outcomes:
+        r = o.similarities.get("registration_no")
+        if o.readable and r is not None and r < 0.8:
+            out.append({"indicator": f"registration_mismatch_{o.doc_type}", "severity": "high", "similarity": round(r, 3)})
+    for o in outcomes:
+        if o.readable and o.fields.get("cnic") and not rule_ok("cnic", o.fields["cnic"]):
+            out.append({"indicator": f"cnic_invalid_format_{o.doc_type}", "severity": "medium"})
+    for o in outcomes:
+        if o.readable and o.similarities.get("owner") is not None and o.similarities["owner"] < 0.5:
+            out.append({"indicator": f"owner_mismatch_{o.doc_type}", "severity": "medium", "similarity": round(o.similarities["owner"], 3)})
+    regs = {normalise(o.fields["registration_no"]).replace(" ", "") for o in outcomes
+            if o.readable and o.fields.get("registration_no")}
+    if len(regs) > 1:
+        out.append({"indicator": "registration_inconsistent_across_documents", "severity": "high"})
+    for o in outcomes:
+        exp = o.fields.get("expiry") if o.readable else None
+        if exp and today is not None and exp < today.isoformat():
+            out.append({"indicator": f"document_expired_{o.doc_type}", "severity": "medium", "expiry": exp})
     if duplicate_hash:
         out.append({"indicator": "document_reused_by_another_business", "severity": "high"})
     return out

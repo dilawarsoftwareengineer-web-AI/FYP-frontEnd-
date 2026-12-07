@@ -1,31 +1,35 @@
 import { forwardRef, useId, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
+import { FieldError, FieldHint, FieldLabel, fieldClasses } from "./input";
 
 export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string;
   error?: string;
+  hint?: string;
+  optional?: boolean;
+  wrapperClassName?: string;
 }
 
-export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(({ className, label, error, id, ...props }, ref) => {
-  const auto = useId();
-  const tid = id ?? auto;
-  return (
-    <div className="w-full">
-      {label && <label htmlFor={tid} className="mb-1.5 block text-sm font-medium text-ink">{label}</label>}
-      <textarea
-        ref={ref}
-        id={tid}
-        aria-invalid={!!error || undefined}
-        aria-describedby={error ? `${tid}-err` : undefined}
-        className={cn(
-          "min-h-24 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/40",
-          error && "border-danger",
-          className,
-        )}
-        {...props}
-      />
-      {error && <p id={`${tid}-err`} role="alert" className="mt-1 text-sm text-danger">{error}</p>}
-    </div>
-  );
-});
+/** DESIGN_SPEC 3.2 textarea. */
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
+  ({ className, wrapperClassName, label, error, hint, optional, id, ...props }, ref) => {
+    const auto = useId();
+    const tid = id ?? auto;
+    return (
+      <div className={cn("w-full", wrapperClassName)}>
+        {label && <FieldLabel htmlFor={tid} optional={optional}>{label}</FieldLabel>}
+        <textarea
+          ref={ref}
+          id={tid}
+          aria-invalid={!!error || undefined}
+          aria-describedby={error ? `${tid}-err` : hint ? `${tid}-hint` : undefined}
+          className={cn(fieldClasses, "h-auto min-h-24 py-2 leading-(--text-base--line-height)", className)}
+          {...props}
+        />
+        {hint && !error && <FieldHint id={`${tid}-hint`}>{hint}</FieldHint>}
+        {error && <FieldError id={`${tid}-err`}>{error}</FieldError>}
+      </div>
+    );
+  },
+);
 Textarea.displayName = "Textarea";

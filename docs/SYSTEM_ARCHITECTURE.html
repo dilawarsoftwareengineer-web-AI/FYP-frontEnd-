@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System architecture | VentureBridge</title><style>
+:root{--primary:#2563eb;--navy:#142d43;--navy-text:#cbd5e1;--navy-label:#94a3b8;--page:#f5f7fa;--surface:#fff;--subtle:#f8fafc;
+--ink:#17212f;--ink2:#334155;--muted:#5b6b80;--border:#e2e8f0;--success:#16805d;--success-bg:#ecf7f2;--warning:#946200;--warning-bg:#fdf6e7;
+--danger:#c24141;--danger-bg:#fdf0f0}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--page)}
+.layout{display:flex;min-height:100vh}nav.side{width:240px;flex:none;background:var(--navy);color:var(--navy-text);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav.side .brand{color:#fff;font-weight:600;font-size:15px;padding:0 10px 14px}nav.side .lbl{color:var(--navy-label);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+nav.side a{display:block;color:var(--navy-text);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:13px}nav.side a:hover{background:#1c3a55}
+nav.side a.on{background:#234766;color:#fff;box-shadow:inset 3px 0 0 var(--primary)}
+main{flex:1;min-width:0;padding:32px 40px;max-width:1200px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--border)}
+h3{font-size:15px;margin:20px 0 6px}.sub{color:var(--muted);margin:0 0 20px}a{color:var(--primary)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0}.kpi{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .c{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;position:relative;border:1px solid var(--border);border-radius:8px;background:#fff;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}th{background:var(--subtle);text-align:left;font-weight:600;color:var(--ink2)}th,td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr:hover td{background:#f1f5f9}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}code{background:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+pre{background:#0f1e2c;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto}pre code{background:none;border:0;padding:0;color:inherit}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);white-space:nowrap}
+.ok{background:var(--success-bg);color:var(--success);border-color:#b7e0cd}.warn{background:var(--warning-bg);color:var(--warning);border-color:#f0d9a8}.bad{background:var(--danger-bg);color:var(--danger);border-color:#f3c5c5}
+.callout{border-left:3px solid var(--warning);background:var(--warning-bg);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;margin:10px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+figure{margin:0;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}figure img{width:100%;height:260px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--border)}
+figcaption{font-size:12px;color:var(--muted);padding-top:4px}.bar{height:8px;background:#edf1f5;border-radius:4px;overflow:hidden;min-width:120px}.bar>i{display:block;height:100%;background:var(--primary)}
+footer{color:var(--muted);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:860px){.layout{display:block}nav.side{width:auto;height:auto;position:static}main{padding:20px 16px}}
+</style></head><body><div class="layout">
+<nav class="side" aria-label="Report navigation"><div class="brand">VentureBridge docs</div><div class="lbl">Reports</div><a href="SYSTEM_ARCHITECTURE.html" class="on">Architecture</a><a href="DATABASE_DOCUMENTATION.html" class="">Database</a><a href="API_DOCUMENTATION.html" class="">API</a><a href="AI_ML_DOCUMENTATION.html" class="">AI / ML</a><a href="SECURITY_REPORT.html" class="">Security</a><a href="UI_UX_REPORT.html" class="">UI / UX</a><a href="TESTING_REPORT.html" class="">Testing</a><a href="DEPLOYMENT_GUIDE.html" class="">Deployment</a><a href="USER_GUIDE.html" class="">User guide</a><a href="FINAL_PROJECT_COMPLETION_REPORT.html" class="">Final report</a>
+<div class="lbl">Source docs</div><a href="INITIAL_PROJECT_AUDIT.html">Initial audit</a><a href="REQUIREMENTS_TRACEABILITY_MATRIX.csv">RTM (CSV)</a></nav>
+<main><h1>System architecture</h1><p class="sub">How the implemented system is structured, from the code as it stands.</p><div class="kpis"><div class="kpi"><div class="l">Backend packages</div><div class="v">20</div><div class="c">under backend/app</div></div><div class="kpi"><div class="l">API operations</div><div class="v">99</div><div class="c">84 paths</div></div><div class="kpi"><div class="l">Database tables</div><div class="v">32</div><div class="c">SQLAlchemy metadata</div></div><div class="kpi"><div class="l">Diagrams</div><div class="v">19</div><div class="c">Mermaid sources</div></div></div><h2>Overview</h2><div class="panel">VentureBridge is a three-role (Business, Investor, Admin) matchmaking platform.
+<b>Frontend:</b> Next.js 16 / React 19 / Tailwind 4 (<code>src/</code>), talking to the backend through <code>src/lib/api</code> with cookie sessions and CSRF header.
+<b>Backend:</b> FastAPI (<code>backend/app</code>) with SQLAlchemy + Alembic (PostgreSQL 15 in Docker, SQLite for local dev/tests), optional MongoDB for analytics events and app logs,
+Tesseract OCR (OpenCV preprocessing), scikit-learn for TF-IDF recommendations and the funding model. <b>Edge:</b> nginx with TLS and security headers (<code>nginx/</code>).</div><h2>Backend packages</h2><div class="tw"><table><thead><tr><th class="">Package</th><th class="">Path</th></tr></thead><tbody><tr><td class="">admin</td><td class=""><code>backend/app/admin</code></td></tr><tr><td class="">analytics</td><td class=""><code>backend/app/analytics</code></td></tr><tr><td class="">assistant</td><td class=""><code>backend/app/assistant</code></td></tr><tr><td class="">auth</td><td class=""><code>backend/app/auth</code></td></tr><tr><td class="">businesses</td><td class=""><code>backend/app/businesses</code></td></tr><tr><td class="">core</td><td class=""><code>backend/app/core</code></td></tr><tr><td class="">database</td><td class=""><code>backend/app/database</code></td></tr><tr><td class="">engagement</td><td class=""><code>backend/app/engagement</code></td></tr><tr><td class="">investors</td><td class=""><code>backend/app/investors</code></td></tr><tr><td class="">jobs</td><td class=""><code>backend/app/jobs</code></td></tr><tr><td class="">messaging</td><td class=""><code>backend/app/messaging</code></td></tr><tr><td class="">notifications</td><td class=""><code>backend/app/notifications</code></td></tr><tr><td class="">ranking</td><td class=""><code>backend/app/ranking</code></td></tr><tr><td class="">recommendation</td><td class=""><code>backend/app/recommendation</code></td></tr><tr><td class="">reviews</td><td class=""><code>backend/app/reviews</code></td></tr><tr><td class="">search</td><td class=""><code>backend/app/search</code></td></tr><tr><td class="">security</td><td class=""><code>backend/app/security</code></td></tr><tr><td class="">storage</td><td class=""><code>backend/app/storage</code></td></tr><tr><td class="">verification</td><td class=""><code>backend/app/verification</code></td></tr><tr><td class="">visualization</td><td class=""><code>backend/app/visualization</code></td></tr></tbody></table></div><h3>System context</h3><pre class="mermaid">flowchart LR
+  B[Business user] --&gt;|HTTPS| VB((Venture Bridge))
+  I[Investor] --&gt;|HTTPS/WSS| VB
+  A[Administrator] --&gt;|HTTPS| VB
+  VB --&gt;|HTTPS JSON, PII stripped| LLM[LLM API OpenAI/Anthropic]
+  VB --&gt;|SMTP/TLS| MAIL[Email service]
+  VB --&gt;|in-process| OCR[Tesseract / EasyOCR]
+</pre><p class="sub">Source: <code>docs/diagrams/01_system_context.mmd</code></p><h3>Complete architecture</h3><pre class="mermaid">flowchart TB
+  subgraph Client
+    FE[Next.js 16 frontend&lt;br/&gt;React 19, Tailwind 4]
+  end
+  subgraph Edge
+    NG[nginx TLS reverse proxy]
+  end
+  subgraph API[FastAPI modular monolith backend/app]
+    MW[Middleware: request_id, CORS, CSRF, error envelope]
+    SEC[security/deps: get_current_user, require_role]
+    CORE[auth, businesses, investors, search, messaging, notifications, reviews, admin, storage]
+    INT[verification, ranking, recommendation, analytics, visualization, assistant]
+    WS[/ws/chat/conv_id/]
+  end
+  subgraph Data
+    DB[(PostgreSQL 15 / SQLite dev)]
+    FS[(Encrypted document storage)]
+    ML[(backend/ml model artefacts)]
+  end
+  FE --&gt;|fetch credentials include| NG --&gt; MW --&gt; SEC --&gt; CORE
+  NG --&gt; WS
+  CORE --&gt;|lazy import| INT
+  CORE --&gt; DB
+  INT --&gt; DB
+  CORE --&gt; FS
+  INT --&gt; FS
+  INT --&gt; ML
+  INT --&gt;|assistant| LLM[External LLM API]
+</pre><p class="sub">Source: <code>docs/diagrams/02_architecture.mmd</code></p><h3>Module dependencies</h3><pre class="mermaid">flowchart LR
+  auth --&gt; security
+  security --&gt; database
+  businesses --&gt; security &amp; database &amp; audit[core/audit]
+  investors --&gt; security &amp; database
+  businesses -.lazy.-&gt; verification
+  verification --&gt; storage
+  verification -.-&gt; ranking
+  ranking -.-&gt; recommendation
+  reviews --&gt; ranking
+  recommendation --&gt; investors
+  search --&gt; businesses
+  messaging --&gt; recommendation
+  messaging --&gt; notifications
+  analytics --&gt; businesses
+  visualization --&gt; analytics
+  assistant --&gt; analytics
+  admin --&gt; verification &amp; reviews &amp; audit
+</pre><p class="sub">Source: <code>docs/diagrams/03_module_dependencies.mmd</code></p><h3>Use cases</h3><pre class="mermaid">flowchart LR
+  B([Business user]) --- UC1[UC-1 Register and log in]
+  I([Investor]) --- UC1
+  A([Administrator]) --- UC1
+  B --- UC2[UC-2 Manage business profile]
+  B --- UC3[UC-3 Submit documents for verification]
+  I --- UC4[UC-4 View AI recommendations]
+  I --- UC5[UC-5 Search and filter]
+  B --- UC6[UC-6 Chat with matched party]
+  I --- UC6
+  B --- UC7[UC-7 Predictive analytics and Fundability report]
+  I --- UC7
+  I --- UC8[UC-8 Rate and review]
+  A --- UC9[UC-9 Override verification and moderate]
+  B --- UC10[UC-10 Ask the AI assistant]
+  I --- UC10
+  A --- UC10
+</pre><p class="sub">Source: <code>docs/diagrams/04_use_cases.mmd</code></p><h3>Authentication sequence</h3><pre class="mermaid">sequenceDiagram
+  participant U as Browser
+  participant F as Next.js
+  participant A as FastAPI /api/auth
+  participant D as DB
+  U-&gt;&gt;F: submit login form
+  F-&gt;&gt;A: GET /api/csrf
+  A--&gt;&gt;F: Set-Cookie vb_csrf
+  F-&gt;&gt;A: POST /api/auth/login {email,password} + X-CSRF-Token
+  A-&gt;&gt;D: load user by email
+  alt &gt;=5 failures in 15 min
+    A--&gt;&gt;F: 429 error envelope
+  else bcrypt verify ok
+    A-&gt;&gt;D: audit login
+    A--&gt;&gt;F: 200 {role, expires_in} + Set-Cookie vb_session (HttpOnly)
+    F-&gt;&gt;A: GET /api/auth/me (cookie)
+    A--&gt;&gt;F: {user_id, role, profile_status}
+    F--&gt;&gt;U: redirect to role dashboard
+  else bad credentials
+    A--&gt;&gt;F: 401 generic message
+  end
+</pre><p class="sub">Source: <code>docs/diagrams/07_auth_sequence.mmd</code></p><h3>Business onboarding</h3><pre class="mermaid">flowchart TD
+  S([Register as business]) --&gt; P[Enter name, CNIC, sector, year, funding sought, type]
+  P --&gt; V{Fields valid? CNIC pattern}
+  V -- no --&gt; P
+  V -- yes --&gt; SV[PUT /api/businesses/me -&gt; version snapshot + audit]
+  SV --&gt; F[Enter year-wise financials PUT /financials/year]
+  F --&gt; D{Mandatory fields complete? BR-3}
+  D -- no --&gt; F
+  D -- yes --&gt; U[Upload registration, tax, CNIC documents]
+  U --&gt; OCR[[OCR verification]]
+  OCR --&gt; T{Badge Verified?}
+  T -- yes --&gt; R[Tier computed; visible in recommendations]
+  T -- no --&gt; W[Pending / Not Verified; re-upload or admin review]
+</pre><p class="sub">Source: <code>docs/diagrams/08_business_onboarding.mmd</code></p><h3>Investor onboarding</h3><pre class="mermaid">flowchart TD
+  S([Register as investor]) --&gt; P[Display name, sectors, stages, ticket min/max, visibility]
+  P --&gt; V{ticket_min &lt;= ticket_max and sectors non-empty?}
+  V -- no --&gt; P
+  V -- yes --&gt; SV[PUT /api/investors/me]
+  SV --&gt; RC[compute_recommendations]
+  RC --&gt; FEED[Discovery feed with match %, tier, Trust Score]
+  FEED --&gt; ACT{Action}
+  ACT --&gt; CHAT[Open chat with matched business]
+  ACT --&gt; REV[Rate / review]
+  ACT --&gt; SRCH[Search and filter]
+</pre><p class="sub">Source: <code>docs/diagrams/09_investor_onboarding.mmd</code></p><h3>Messaging sequence</h3><pre class="mermaid">sequenceDiagram
+  participant I as Investor browser
+  participant API as FastAPI
+  participant WS as /ws/chat/{conv_id}
+  participant D as DB
+  participant B as Business browser
+  I-&gt;&gt;API: POST /api/conversations {counterpart_id}
+  API-&gt;&gt;API: matched? (BR-8, TBD-4)
+  alt not matched
+    API--&gt;&gt;I: 403
+  else matched
+    API-&gt;&gt;D: create Conversation + participants
+    API--&gt;&gt;I: 201 {conv_id}
+  end
+  I-&gt;&gt;WS: connect (vb_session cookie)
+  B-&gt;&gt;WS: connect
+  WS-&gt;&gt;WS: verify JWT and participant (else close 4401/4403)
+  I-&gt;&gt;WS: frame {text}
+  WS-&gt;&gt;D: store AES-GCM ciphertext
+  WS--&gt;&gt;B: {msg_id, sender_id, body, sent_at}
+  WS-&gt;&gt;D: Notification for offline recipient
+</pre><p class="sub">Source: <code>docs/diagrams/15_messaging_sequence.mmd</code></p><h3>Admin moderation</h3><pre class="mermaid">flowchart TD
+  Q[Admin console queues] --&gt; R[Pending reviews]
+  Q --&gt; VQ[Verification cases]
+  Q --&gt; FA[Fraud alerts z-score]
+  R --&gt; D1{Approve / reject + reason}
+  D1 --&gt; P1[PATCH /api/admin/moderation/id]
+  VQ --&gt; D2{Override decision + reason required BR-12}
+  D2 --&gt; P2[POST /api/admin/verifications/id/override]
+  P2 --&gt; RT[recompute_tier]
+  FA --&gt; D3[Investigate / dismiss]
+  P1 &amp; P2 &amp; D3 --&gt; AU[(AuditLog: actor, time, reason)]
+  P1 --&gt; RT
+</pre><p class="sub">Source: <code>docs/diagrams/16_admin_moderation.mmd</code></p><h3>Data flow</h3><pre class="mermaid">flowchart LR
+  subgraph L0[Level 1 DFD]
+    BU[Business] --&gt;|profile, financials| P1((1 Profile mgmt))
+    BU --&gt;|documents| P2((2 Verification))
+    P1 --&gt; DS1[(Profiles/Financials)]
+    P2 --&gt; DS2[(Documents/Results)]
+    P2 --&gt;|trust score| P3((3 Ranking))
+    DS1 --&gt; P3
+    P3 --&gt; DS3[(Tiers)]
+    IN[Investor] --&gt;|preferences| P4((4 Recommendation))
+    DS1 &amp; DS3 --&gt; P4
+    P4 --&gt;|ranked feed| IN
+    DS1 --&gt; P5((5 Analytics))
+    P5 --&gt;|predictions, report| BU
+    IN &lt;--&gt;|messages| P6((6 Messaging))
+    BU &lt;--&gt; P6
+    P6 --&gt; DS4[(Messages encrypted)]
+    AD[Admin] --&gt;|overrides, moderation| P7((7 Admin))
+    P7 --&gt; DS5[(Audit log)]
+  end
+</pre><p class="sub">Source: <code>docs/diagrams/19_data_flow.mmd</code></p><h3>Deployment</h3><pre class="mermaid">flowchart TB
+  subgraph Host[Linux host - Docker Compose]
+    NG[nginx :443 TLS] --&gt; FE[frontend container Next.js :3000]
+    NG --&gt; BE[backend container uvicorn :8000]
+    BE --&gt; PG[(postgres:15 volume)]
+    BE --&gt; VOL[(encrypted uploads volume)]
+  end
+  Browser --&gt;|HTTPS/WSS| NG
+  BE --&gt;|HTTPS| LLM[LLM API]
+  BE --&gt;|SMTP TLS| SMTP[Email]
+  CI[GitHub Actions: lint, tests, build] -.images.-&gt; Host
+</pre><p class="sub">Source: <code>docs/diagrams/18_deployment.mmd</code></p><p>Architecture decisions are recorded in <a href="ARCHITECTURE_DECISIONS.md">ARCHITECTURE_DECISIONS.md</a>.</p>
+<footer>Generated 2026-12-07 from the repository (RTM, live OpenAPI schema, SQLAlchemy metadata, ML artifacts, test runs). Figures are measured; nothing is estimated unless stated.</footer></main></div><script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true,theme:"neutral",securityLevel:"strict"});</script></body></html>

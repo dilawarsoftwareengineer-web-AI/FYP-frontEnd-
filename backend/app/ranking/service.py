@@ -29,7 +29,27 @@ def tier_inputs(db: Session, business) -> dict:
             "review_count": int(n_reviews or 0), "years_of_data": len(revenues)}
 
 
-def recompute_tier(db: Session, business_id: int) -> dict:
+# FR-6.5 re-tiering events (financial data or Trust Score changes) plus BR-10 ratings
+# and admin overrides. Every event recomputes the tier; financial events also run
+# the Algorithm 6 anomaly scan.
+RETIER_EVENTS = ("financial_created", "financial_updated", "financial_deleted", "profile_updated",
+                 "trust_score_changed", "verification_override", "review_approved", "review_rejected", "rating_submitted")
+FINANCIAL_EVENTS = ("financial_created", "financial_updated", "financial_deleted")
+
+
+def on_event(db: Session, business_id: int, event: str) -> dict:
+    if event not in RETIER_EVENTS:
+        raise ValueError(f"unknown re-tier event: {event}")
+    alerts = []
+    if event in FINANCIAL_EVENTS:
+        from app.verification.anomaly import scan_business
+        alerts = scan_business(db, business_id)
+    result = recompute_tier(db, business_id, reason=event)
+    result["fraud_alerts"] = alerts
+    return result
+
+
+def recompute_tier(db: Session, business_id: int, reason: str | None = None) -> dict:
     import app.database.models as m
 
     business = db.get(m.BusinessProfile, business_id)
@@ -41,7 +61,7 @@ def recompute_tier(db: Session, business_id: int) -> dict:
     business.tier = result["tier"]
     db.add(m.TierRecord(business_id=business_id, tier=result["tier"], score=result["score"],
                         inputs={"inputs": inputs, "components": result["components"], "reasons": result["reasons"],
-                                "previous_tier": previous}))
+                                "previous_tier": previous, "trigger": reason}))
     db.flush()
     result["previous_tier"] = previous
     return result

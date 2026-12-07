@@ -2,9 +2,9 @@
 
 **AI-powered startup–investor matchmaking platform** that connects ambitious businesses with the right investors through verified profiles, intelligent matching, and investment intelligence.
 
-This repository contains the **frontend** for Venture Bridge, built as a production-quality Next.js application with mock services so the full product experience can be demonstrated without a live backend.
+This repository contains the full platform: a Next.js 16 frontend (`src/`) and a FastAPI backend (`backend/`) with PostgreSQL/SQLite, optional MongoDB, Tesseract OCR and scikit-learn models.
 
-[Features](#features) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [Demo accounts](#demo-accounts) · [Project structure](#project-structure)
+[Features](#features) · [Tech stack](#tech-stack) · [Getting started](#getting-started) · [Demo data](#demo-data) · [Project structure](#project-structure)
 
 ---
 
@@ -33,80 +33,99 @@ This repository contains the **frontend** for Venture Bridge, built as a product
 | Charts | Chart.js, react-chartjs-2 |
 | UI | Lucide React, Sonner |
 | State | React Context, Zustand |
+| Backend | FastAPI, SQLAlchemy, Alembic, PostgreSQL 15 / SQLite |
+| AI/ML | Tesseract + OpenCV, scikit-learn |
 
 ## Getting started
 
 ### Prerequisites
 
-- Node.js 20 or later
-- npm 10 or later
+- Node.js 20+ and npm 10+
+- Python 3.12 (backend)
+- Docker with Compose v2 (full stack)
+- Tesseract OCR on the host only if you want document OCR outside Docker
 
-### Installation
+### Local development (two terminals)
+
+Backend (SQLite by default, listens on 8000):
 
 ```bash
-git clone https://github.com/dilawarsoftwareengineer-web-AI/FYP-frontEnd-.git
-cd FYP-frontEnd-
+cd backend
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt   # Linux/macOS: .venv/bin/python
+.venv/Scripts/python.exe -m alembic upgrade head
+.venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+API docs: http://localhost:8000/docs. The backend reads settings from `backend/.env` (see `backend/app/core/config.py`: `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`, `MESSAGE_ENCRYPTION_KEY`, `STORAGE_ENCRYPTION_KEY`, SMTP and LLM settings).
+
+Frontend:
+
+```bash
 npm install
+echo NEXT_PUBLIC_API_URL=http://localhost:8000 > .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open http://localhost:3000.
 
-### Scripts
+### Full stack with Docker Compose
 
-| Command | Description |
+```bash
+cp .env.example .env        # replace every CHANGE_ME, or run the script below
+sh scripts/start-local.sh   # creates .env with random secrets + self-signed cert, then builds and starts
+docker compose up -d --build
+docker compose ps
+```
+
+Open https://localhost (self-signed certificate warning expected). The backend runs `alembic upgrade head` on start.
+
+> Known issue: `.env.example` uses `JWT_SECRET` but the backend reads `SECRET_KEY`. Add `SECRET_KEY=<64 hex chars>` to `.env` until this is fixed. See `docs/DEPLOYMENT_GUIDE.html`.
+
+### Demo data
+
+Synthetic, `[DEMO]`-prefixed data. Passwords come from the environment; none are hard-coded.
+
+```bash
+export DEMO_ADMIN_PASSWORD=... DEMO_BUSINESS_PASSWORD=... DEMO_INVESTOR_PASSWORD=...
+sh scripts/init-demo.sh                                  # Docker stack
+# or locally: cd backend && .venv/Scripts/python.exe -m scripts.seed_demo
+```
+
+Create an admin: `ADMIN_PASSWORD=... python -m scripts.create_admin admin@example.com` (from `backend/`).
+
+### Tests
+
+| Command | What |
 | --- | --- |
-| `npm run dev` | Start the development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Serve the production build |
-| `npm run lint` | Run ESLint |
+| `cd backend && .venv/Scripts/python.exe -m pytest -q` | Backend tests |
+| `npm test` | Frontend unit tests (vitest) |
+| `npx playwright test` | E2E (chromium, firefox, webkit; needs running backend + frontend) |
+| `npm run lint` | ESLint |
 
-## Demo accounts
+### Backup and restore
 
-The app currently uses mock data and local browser storage. Use any of the following accounts:
-
-| Role | Email | Password |
-| --- | --- | --- |
-| Business | `business@venturebridge.com` | `demo123` |
-| Investor | `investor@venturebridge.com` | `demo123` |
-| Admin | `admin@venturebridge.com` | `demo123` |
+```bash
+sh scripts/backup.sh
+sh scripts/restore.sh backups/<timestamp> --yes   # destructive
+```
 
 ## Project structure
 
 ```
-src/
-├── app/                    # Next.js App Router (marketing, auth, dashboard)
-├── components/             # Layout, shared, and UI primitives
-├── features/               # Feature modules and service adapters
-├── lib/                    # Utilities, mock data, and storage
-├── providers/              # App and auth providers
-└── types/                  # Domain TypeScript types
+src/                 Next.js App Router frontend
+backend/app/         FastAPI modules (auth, businesses, investors, verification, ranking, recommendation, ...)
+backend/migrations/  Alembic migrations
+backend/ml/          Funding model training/evaluation and OCR evaluation
+e2e/                 Playwright specs
+nginx/               Reverse proxy, TLS, security headers
+scripts/             Start, demo seed, backup/restore
+docs/                Reports, diagrams, RTM, screenshots
 ```
 
 ## Documentation
 
-| Document | Description |
-| --- | --- |
-| [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) | Phased implementation plan |
-| [COMPLETION_SUMMARY.md](./COMPLETION_SUMMARY.md) | Delivered modules and current status |
-| [FYP-1_Scope_document_VentureBridge_updated.pdf](./FYP-1_Scope_document_VentureBridge_updated.pdf) | Project scope document |
-
-## Architecture notes
-
-- Frontend-only demo: services in `src/features/*/services` talk to mock data and `src/lib/mock-storage.ts`.
-- Environment files (`.env*`) are ignored. Add a `.env.local` later when the backend is connected.
-- No secrets are required to run the current demo.
-
-## Deploy
-
-The app can be deployed on [Vercel](https://vercel.com/new) or any Node.js host that supports Next.js.
-
-```bash
-npm run build
-npm run start
-```
-
-See the [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more options.
+Start at [docs/FINAL_PROJECT_COMPLETION_REPORT.html](./docs/FINAL_PROJECT_COMPLETION_REPORT.html). Other reports: architecture, database, API, AI/ML, security, UI/UX, testing, deployment guide and user guide (`docs/*.html`), plus `docs/REQUIREMENTS_TRACEABILITY_MATRIX.csv` and `docs/diagrams/*.mmd`.
 
 ## License
 

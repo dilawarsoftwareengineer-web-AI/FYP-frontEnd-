@@ -86,3 +86,22 @@ def test_investor_visibility_br7():
     assert biz.get(f"/api/investors/{ip2['id']}").status_code == 403
     other_inv, _ = investor_client("third@example.com")
     assert other_inv.get(f"/api/investors/{ip['id']}").status_code == 403
+
+
+def test_financial_save_runs_anomaly_scan_fr_12_3():
+    """FR-12.3/FR-6.5: saving financial data triggers the Algorithm 6 scan (YoY revenue > 300 %)."""
+    from sqlalchemy import select
+
+    from app.database.models import FraudAlert
+    from app.database.session import SessionLocal
+
+    c, _ = business_client()
+    base = {"profit_margin": "10", "growth_rate": "10", "customers": 10,
+            "monthly_expenses": "100000", "cash_balance": "1200000"}
+    assert c.post("/api/businesses/me/financials", json={**base, "year": 2022, "revenue": "100000"}).status_code == 201
+    with SessionLocal() as s:
+        assert s.scalars(select(FraudAlert)).all() == []
+    assert c.post("/api/businesses/me/financials", json={**base, "year": 2023, "revenue": "1000000"}).status_code == 201
+    with SessionLocal() as s:
+        alerts = s.scalars(select(FraudAlert)).all()
+        assert [a.metric for a in alerts] == ["revenue_yoy_change"]

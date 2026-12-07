@@ -140,6 +140,7 @@ export function adaptRecommendation(r: Raw): T.Recommendation {
     stage_match: num(r.stage_match),
     amount_compat: num(r.amount_compat),
     explanation: Array.isArray(r.explanation) ? (r.explanation as string[]) : str(r.explanation),
+    feedback: r.feedback === "saved" || r.feedback === "dismissed" ? r.feedback : null,
   };
 }
 

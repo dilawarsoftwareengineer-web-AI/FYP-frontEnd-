@@ -47,12 +47,16 @@ test.describe.serial("Investor workflows", () => {
     await uiLogin(page, accounts.investor.email, accounts.investor.password);
     await page.goto("/dashboard/discover");
     await expect(page.getByRole("heading").first()).toBeVisible();
-    const compare = page.getByRole("checkbox", { name: /compare/i });
+    // Selection for comparison lives on /dashboard/compare (Discover is browse-only); picking
+    // businesses renders the side-by-side table directly. Wait for results before counting.
+    await page.goto("/dashboard/compare");
+    const compare = page.getByRole("checkbox", { name: /^Compare /, exact: false });
+    await compare.first().waitFor({ state: "visible" }).catch(() => undefined);
     test.skip((await compare.count()) < 2, "fewer than 2 seeded businesses visible for comparison");
     await compare.nth(0).check();
     await compare.nth(1).check();
-    await page.getByRole("button", { name: /compare/i }).first().click();
-    await expect(page.getByRole("table")).toBeVisible();
+    await expect(page.getByRole("table", { name: /Business comparison/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Compare businesses \(2 of/ })).toBeVisible();
   });
 
   test.afterAll(async () => { await api?.dispose(); });

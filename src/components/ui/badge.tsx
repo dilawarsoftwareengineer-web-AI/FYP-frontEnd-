@@ -2,18 +2,46 @@ import { cn } from "@/lib/utils";
 
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "info";
 
-export function Badge({ tone = "neutral", children, className }: { tone?: BadgeTone; children: React.ReactNode; className?: string }) {
+const TONE: Record<BadgeTone, string> = {
+  neutral: "bg-hover text-ink-2",
+  success: "bg-success-bg text-success",
+  warning: "bg-warning-bg text-warning",
+  danger: "bg-danger-bg text-danger",
+  info: "bg-info-bg text-info",
+};
+const DOT: Record<BadgeTone, string> = {
+  neutral: "bg-faint",
+  success: "bg-success",
+  warning: "bg-warning-fill",
+  danger: "bg-danger",
+  info: "bg-info",
+};
+
+/** DESIGN_SPEC 3.7: status only, tinted bg + semantic text. `dot` renders the dense-table variant. */
+export function Badge({
+  tone = "neutral",
+  dot,
+  children,
+  className,
+}: {
+  tone?: BadgeTone;
+  dot?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  if (dot) {
+    return (
+      <span className={cn("inline-flex items-center gap-1.5 text-sm text-ink-2", className)}>
+        <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} aria-hidden />
+        {children}
+      </span>
+    );
+  }
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded px-2 py-0.5 text-xs font-medium",
-        {
-          "bg-page text-muted border border-border": tone === "neutral",
-          "bg-success/10 text-success": tone === "success",
-          "bg-warning/10 text-warning": tone === "warning",
-          "bg-danger/10 text-danger": tone === "danger",
-          "bg-primary/10 text-primary": tone === "info",
-        },
+        "inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-xs font-medium whitespace-nowrap",
+        TONE[tone],
         className,
       )}
     >

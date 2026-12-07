@@ -1,0 +1,13 @@
+{
+  "profiles": 1000,
+  "synthetic": true,
+  "db": "sqlite (temp file)",
+  "runs_seconds": [
+    1.531,
+    0.602,
+    0.538
+  ],
+  "sklearn_import_seconds_in_this_process": 0.0,
+  "max_seconds": 1.531,
+  "target_seconds": 5.0
+}

@@ -4,50 +4,60 @@ export interface NavItem {
   label: string;
   href: string;
   icon: string; // lucide icon key, resolved in the sidebar
+  /** Sidebar section label (DESIGN_SPEC 3.13). Undefined = top ungrouped item. "bottom" = pinned to the bottom. */
+  group?: string;
 }
 
-/** Role navigation per MasterPrompt Phase 5. Hidden items are also enforced by the backend. */
+/** Role navigation per MasterPrompt Phase 5 / DESIGN_SPEC 3.13. Hidden items are also enforced by the backend. */
 export const NAV: Record<Role, NavItem[]> = {
   business: [
     { label: "Overview", href: "/dashboard", icon: "home" },
-    { label: "Business Profile", href: "/dashboard/business-profile", icon: "building" },
-    { label: "Financial Records", href: "/dashboard/financials", icon: "table" },
-    { label: "Version History", href: "/dashboard/versions", icon: "history" },
-    { label: "Document Verification", href: "/dashboard/verification", icon: "shield" },
-    { label: "Discover Investors", href: "/dashboard/investors", icon: "search" },
-    { label: "Predictive Analytics", href: "/dashboard/analytics", icon: "chart" },
-    { label: "Fundability Report", href: "/dashboard/fundability-report", icon: "file" },
-    { label: "Messages", href: "/dashboard/messages", icon: "message" },
-    { label: "Ratings and Reviews", href: "/dashboard/reviews", icon: "star" },
-    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
-    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+    { label: "Business Profile", href: "/dashboard/business-profile", icon: "building", group: "Profile" },
+    { label: "Financial Records", href: "/dashboard/financials", icon: "table", group: "Profile" },
+    { label: "Version History", href: "/dashboard/versions", icon: "history", group: "Profile" },
+    { label: "Document Verification", href: "/dashboard/verification", icon: "shield", group: "Trust" },
+    { label: "Fundability Report", href: "/dashboard/fundability-report", icon: "file", group: "Trust" },
+    { label: "Ratings and Reviews", href: "/dashboard/reviews", icon: "star", group: "Trust" },
+    { label: "Interested Investors", href: "/dashboard/interested-investors", icon: "target", group: "Growth" },
+    { label: "Discover Investors", href: "/dashboard/investors", icon: "search", group: "Growth" },
+    { label: "Predictive Analytics", href: "/dashboard/analytics", icon: "chart", group: "Growth" },
+    { label: "Messages", href: "/dashboard/messages", icon: "message", group: "Communication" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Communication" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
   ],
   investor: [
     { label: "Overview", href: "/dashboard", icon: "home" },
-    { label: "Recommendations", href: "/dashboard/recommendations", icon: "target" },
-    { label: "Discover Businesses", href: "/dashboard/discover", icon: "search" },
-    { label: "Compare Businesses", href: "/dashboard/compare", icon: "columns" },
-    { label: "Investment Preferences", href: "/dashboard/investor-profile", icon: "sliders" },
-    { label: "Portfolio Showcase", href: "/dashboard/portfolio", icon: "briefcase" },
-    { label: "Messages", href: "/dashboard/messages", icon: "message" },
-    { label: "Reviews", href: "/dashboard/reviews", icon: "star" },
-    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
-    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+    { label: "Recommendations", href: "/dashboard/recommendations", icon: "target", group: "Deal flow" },
+    { label: "Discover Businesses", href: "/dashboard/discover", icon: "search", group: "Deal flow" },
+    { label: "Compare Businesses", href: "/dashboard/compare", icon: "columns", group: "Deal flow" },
+    { label: "Investment Preferences", href: "/dashboard/investor-profile", icon: "sliders", group: "Profile" },
+    { label: "Portfolio Showcase", href: "/dashboard/portfolio", icon: "briefcase", group: "Profile" },
+    { label: "Reviews", href: "/dashboard/reviews", icon: "star", group: "Profile" },
+    { label: "Messages", href: "/dashboard/messages", icon: "message", group: "Communication" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Communication" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
   ],
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: "home" },
-    { label: "Users", href: "/dashboard/admin/users", icon: "users" },
-    { label: "Businesses", href: "/dashboard/admin/businesses", icon: "building" },
-    { label: "Investors", href: "/dashboard/admin/investors", icon: "briefcase" },
-    { label: "Document Verification", href: "/dashboard/admin/verification", icon: "shield" },
-    { label: "Fraud Alerts", href: "/dashboard/admin/fraud", icon: "alert" },
-    { label: "Review Moderation", href: "/dashboard/admin/moderation", icon: "star" },
-    { label: "Audit Logs", href: "/dashboard/admin/audit", icon: "history" },
-    { label: "Platform Analytics", href: "/dashboard/admin/analytics", icon: "chart" },
-    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant" },
-    { label: "Settings", href: "/dashboard/settings", icon: "settings" },
+    { label: "Users", href: "/dashboard/admin/users", icon: "users", group: "People" },
+    { label: "Businesses", href: "/dashboard/admin/businesses", icon: "building", group: "People" },
+    { label: "Investors", href: "/dashboard/admin/investors", icon: "briefcase", group: "People" },
+    { label: "Document Verification", href: "/dashboard/admin/verification", icon: "shield", group: "Trust and safety" },
+    { label: "Fraud Alerts", href: "/dashboard/admin/fraud", icon: "alert", group: "Trust and safety" },
+    { label: "Review Moderation", href: "/dashboard/admin/moderation", icon: "star", group: "Trust and safety" },
+    { label: "Profile and Review Reports", href: "/dashboard/admin/reports", icon: "flag", group: "Trust and safety" },
+    { label: "Audit Logs", href: "/dashboard/admin/audit", icon: "history", group: "Trust and safety" },
+    { label: "Platform Analytics", href: "/dashboard/admin/analytics", icon: "chart", group: "Insights" },
+    { label: "Background Jobs", href: "/dashboard/admin/jobs", icon: "cpu", group: "Insights" },
+    { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Insights" },
+    { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
   ],
 };
+
+/** Breadcrumb label for a dashboard path (nav label, else humanized segment). */
+export function labelForPath(role: Role, href: string): string | undefined {
+  return NAV[role].find((i) => i.href === href)?.label;
+}
 
 /** Which roles may open a given dashboard path. Longest prefix wins. */
 const ACCESS: [string, Role[]][] = [
@@ -57,6 +67,7 @@ const ACCESS: [string, Role[]][] = [
   ["/dashboard/versions", ["business"]],
   ["/dashboard/verification", ["business"]],
   ["/dashboard/investors", ["business", "admin"]],
+  ["/dashboard/interested-investors", ["business"]],
   ["/dashboard/analytics", ["business"]],
   ["/dashboard/fundability-report", ["business"]],
   ["/dashboard/recommendations", ["investor"]],

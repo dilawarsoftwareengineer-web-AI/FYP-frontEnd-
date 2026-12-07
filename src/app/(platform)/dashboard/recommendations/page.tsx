@@ -2,82 +2,280 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { recommendationApi, toPage } from "@/lib/api/endpoints";
-import { ApiError } from "@/lib/api/client";
-import { PageHeader, Pagination, TierBadge, VerificationBadge } from "@/components/shared/misc";
-import { EmptyState, QueryState } from "@/components/shared/states";
-import { Card, CardContent } from "@/components/ui/card";
-import { buttonClasses } from "@/components/ui/button";
-import { formatRatio, NOT_AVAILABLE } from "@/lib/utils";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bookmark, BookmarkCheck, Compass, EyeOff, RefreshCw, SlidersHorizontal, Undo2 } from "lucide-react";
+import { toast } from "sonner";
+import { engagementApi, investorApi, recommendationApi, toPage } from "@/lib/api/endpoints";
+import { ApiError, errorMessage } from "@/lib/api/client";
+import type { Recommendation } from "@/lib/api/types";
+import { PageHeader, Pagination } from "@/components/shared/misc";
+import { EmptyState, ErrorState, QueryState, Skeleton } from "@/components/shared/states";
+import { Tabs } from "@/components/ui/tabs";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { formatCurrency, formatRatio, formatRelativeTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { MatchBar, MatchReasons, reasonsOf } from "./match";
 
 const SIZE = 10;
+const MAX_COMPARE = 4;
+
+function RecSkeleton() {
+  return (
+    <div role="status" aria-label="Loading recommendations" className="divide-y divide-border rounded-lg border border-border bg-surface">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="space-y-2 px-5 py-4">
+          <Skeleton className="h-4 w-56" />
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="h-3 w-3/4" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type Feedback = "saved" | "dismissed" | null;
+
+function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; checked: boolean; onCheck: () => void; onFeedback: (f: Feedback) => void; busy: boolean }) {
+  const name = r.name ?? `Business #${r.business_id}`;
+  const href = `/dashboard/businesses/${r.business_id}`;
+  return (
+    <li className={checked ? "bg-primary-subtle" : undefined}>
+      <div className="flex gap-3 px-4 py-4 sm:px-5">
+        <input
+          type="checkbox"
+          className="mt-1 size-4 shrink-0 accent-[var(--color-primary)]"
+          aria-label={`Select ${name} for comparison`}
+          checked={checked}
+          onChange={onCheck}
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={href} className="font-medium text-ink hover:underline">{name}</Link>
+                {r.badge === "verified" && <span className="text-xs font-medium text-success">Verified</span>}
+              </div>
+              <p className="text-sm text-muted">
+                {[r.sector, r.tier ? `Tier ${r.tier}` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:flex-nowrap">
+              <MatchBar score={r.score} />
+              {r.feedback === "dismissed" ? (
+                <Button size="sm" variant="ghost" disabled={busy} icon={<Undo2 className="size-4" aria-hidden />} onClick={() => onFeedback(null)} aria-label={`Restore ${name}`}>Restore</Button>
+              ) : (
+                <>
+                  <Button size="sm" variant="ghost" disabled={busy} aria-pressed={r.feedback === "saved"}
+                    icon={r.feedback === "saved" ? <BookmarkCheck className="size-4" aria-hidden /> : <Bookmark className="size-4" aria-hidden />}
+                    onClick={() => onFeedback(r.feedback === "saved" ? null : "saved")} aria-label={`${r.feedback === "saved" ? "Unsave" : "Save"} ${name}`}>
+                    {r.feedback === "saved" ? "Saved" : "Save"}
+                  </Button>
+                  <Button size="sm" variant="ghost" disabled={busy} icon={<EyeOff className="size-4" aria-hidden />} onClick={() => onFeedback("dismissed")} aria-label={`Dismiss ${name}`}>Dismiss</Button>
+                </>
+              )}
+              <Link href={href} className={buttonClasses("secondary", "sm")} aria-label={`View ${name}`}>View</Link>
+            </div>
+          </div>
+          <MatchReasons reasons={reasonsOf(r)} />
+          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-muted">Sector similarity</dt><dd className="text-ink">{formatRatio(r.sector_sim)}</dd></div>
+            <div><dt className="text-xs text-muted">Stage match</dt><dd className="text-ink">{formatRatio(r.stage_match)}</dd></div>
+            <div><dt className="text-xs text-muted">Ticket fit</dt><dd className="text-ink">{formatRatio(r.amount_compat)}</dd></div>
+            <div><dt className="text-xs text-muted">Trust score</dt><dd className="text-ink">{r.trust_score == null ? NOT_AVAILABLE : `${r.trust_score} / 100`}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function SavedList() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["saved-businesses"], queryFn: () => engagementApi.savedBusinesses(1, 100) });
+  const unsave = useMutation({
+    mutationFn: (id: number) => engagementApi.unsaveBusiness(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["saved-businesses"] });
+      qc.invalidateQueries({ queryKey: ["recommendations"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  return (
+    <QueryState
+      query={q}
+      loading={<RecSkeleton />}
+      errorTitle="Could not load saved businesses"
+      isEmpty={(d) => d.items.length === 0}
+      empty={<EmptyState icon={Bookmark} title="No saved businesses" description="Use Save on a recommendation or business profile to keep it here." />}
+    >
+      {(d) => (
+        <section aria-label="Saved businesses" className="rounded-lg border border-border bg-surface">
+          <ul className="divide-y divide-border">
+            {d.items.map((b) => (
+              <li key={b.business_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="min-w-0">
+                  <Link href={`/dashboard/businesses/${b.business_id}`} className="font-medium text-ink hover:underline">{b.name ?? `Business #${b.business_id}`}</Link>
+                  <p className="text-sm text-muted">{[b.sector, b.tier ? `Tier ${b.tier}` : null, b.trust_score != null ? `Trust ${b.trust_score} / 100` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}</p>
+                </div>
+                <Button size="sm" variant="secondary" loading={unsave.isPending && unsave.variables === b.business_id} onClick={() => unsave.mutate(b.business_id)}>Remove</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </QueryState>
+  );
+}
 
 export default function RecommendationsPage() {
+  const qc = useQueryClient();
+  const [view, setView] = useState<"recommended" | "saved">("recommended");
+  const [showDismissed, setShowDismissed] = useState(false);
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState<number[]>([]);
   const q = useQuery({
-    queryKey: ["recommendations", page, SIZE],
-    queryFn: async () => toPage(await recommendationApi.list(page, SIZE), page, SIZE),
+    queryKey: ["recommendations", page, SIZE, showDismissed],
+    queryFn: async () => toPage(await recommendationApi.list(page, SIZE, showDismissed), page, SIZE),
     placeholderData: keepPreviousData,
   });
-  const noProfile = q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 409);
+  const feedback = useMutation({
+    mutationFn: async ({ id, f }: { id: number; f: Feedback }): Promise<unknown> => (f ? recommendationApi.setFeedback(id, f) : recommendationApi.clearFeedback(id)),
+    onSuccess: (_d, v) => {
+      toast.success(v.f === "dismissed" ? "Recommendation dismissed." : v.f === "saved" ? "Business saved." : "Feedback cleared.");
+      qc.invalidateQueries({ queryKey: ["recommendations"] });
+      qc.invalidateQueries({ queryKey: ["saved-businesses"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const prefs = useQuery({
+    queryKey: ["investor", "me"],
+    queryFn: async () => {
+      try {
+        return await investorApi.me();
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }
+    },
+  });
+  const noProfile = (q.error instanceof ApiError && (q.error.status === 404 || q.error.status === 409)) || prefs.data === null;
+  const p = prefs.data;
+  const basedOn = p
+    ? [
+        p.sectors.length ? p.sectors.map(humanize).join(", ") : null,
+        p.stages.length ? p.stages.map(humanize).join(", ") : null,
+        p.ticket_min != null || p.ticket_max != null ? `${formatCurrency(p.ticket_min)} to ${formatCurrency(p.ticket_max)}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
+  const toggle = (id: number) =>
+    setSelected((cur) => {
+      if (cur.includes(id)) return cur.filter((x) => x !== id);
+      if (cur.length >= MAX_COMPARE) {
+        toast.error(`You can compare up to ${MAX_COMPARE} businesses.`);
+        return cur;
+      }
+      return [...cur, id];
+    });
+
   return (
     <>
-      <PageHeader title="Recommendations" description="Businesses ranked by sector similarity, stage match and ticket-size compatibility with your preferences." />
+      <PageHeader
+        title="Recommendations"
+        description={
+          basedOn ? (
+            <>
+              Based on: {basedOn}{" "}
+              <Link href="/dashboard/investor-profile" className="ml-1 font-medium text-primary hover:underline">Edit preferences</Link>
+            </>
+          ) : (
+            "Businesses ranked by sector similarity, stage match and ticket-size compatibility with your preferences."
+          )
+        }
+        tabs={
+          !noProfile ? (
+            <Tabs<"recommended" | "saved">
+              label="Recommendation view"
+              idBase="rec-view"
+              value={view}
+              onChange={setView}
+              items={[{ value: "recommended", label: "Recommended" }, { value: "saved", label: "Saved" }]}
+            />
+          ) : undefined
+        }
+        actions={
+          !noProfile ? (
+            <>
+              <label className="flex items-center gap-2 text-sm text-ink-2">
+                <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={showDismissed} onChange={(e) => { setShowDismissed(e.target.checked); setPage(1); }} />
+                Show dismissed
+              </label>
+              {q.dataUpdatedAt > 0 && (
+                <span className="text-sm text-muted" aria-live="polite">Updated {formatRelativeTime(new Date(q.dataUpdatedAt))}</span>
+              )}
+              <Button variant="secondary" icon={<RefreshCw className="size-4" aria-hidden />} loading={q.isFetching && !q.isPending} loadingLabel="Refreshing" onClick={() => q.refetch()}>
+                Refresh
+              </Button>
+            </>
+          ) : undefined
+        }
+      />
       {noProfile ? (
         <EmptyState
+          icon={SlidersHorizontal}
           title="Set your investment preferences first"
+          description="Recommendations are calculated from your sectors, stages and ticket size."
           action={<Link href="/dashboard/investor-profile" className={buttonClasses("primary")}>Set preferences</Link>}
         />
+      ) : view === "saved" ? (
+        <SavedList />
+      ) : q.isPending ? (
+        <RecSkeleton />
+      ) : q.isError ? (
+        <ErrorState title="Could not load recommendations" error={q.error} onRetry={() => q.refetch()} />
+      ) : q.data.items.length === 0 ? (
+        <EmptyState
+          icon={Compass}
+          title="No matching businesses yet"
+          description="Recommendations include verified businesses only. Broaden your sectors or stages to see more."
+          action={<Link href="/dashboard/investor-profile" className={buttonClasses("secondary", "sm")}>Edit preferences</Link>}
+        />
       ) : (
-        <QueryState
-          query={q}
-          isEmpty={(d) => d.items.length === 0}
-          empty={<EmptyState title="No matching businesses yet" description="Recommendations include verified businesses only. Broaden your sectors or stages to see more." />}
-        >
-          {(d) => (
-            <>
-              <ol className="space-y-3">
-                {d.items.map((r) => {
-                  const reasons = Array.isArray(r.explanation) ? r.explanation : r.explanation ? [r.explanation] : [];
-                  return (
-                    <li key={r.business_id}>
-                      <Card>
-                        <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Link href={`/dashboard/businesses/${r.business_id}`} className="font-semibold hover:text-primary">{r.name ?? `Business #${r.business_id}`}</Link>
-                              <VerificationBadge badge={r.badge} />
-                              <TierBadge tier={r.tier} />
-                            </div>
-                            {r.sector && <p className="text-sm text-muted">{r.sector}</p>}
-                            <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-                              <div><dt className="text-xs text-muted">Sector similarity</dt><dd>{formatRatio(r.sector_sim)}</dd></div>
-                              <div><dt className="text-xs text-muted">Stage match</dt><dd>{formatRatio(r.stage_match)}</dd></div>
-                              <div><dt className="text-xs text-muted">Amount fit</dt><dd>{formatRatio(r.amount_compat)}</dd></div>
-                              <div><dt className="text-xs text-muted">Trust Score</dt><dd>{r.trust_score ?? NOT_AVAILABLE}</dd></div>
-                            </dl>
-                            {reasons.length > 0 && (
-                              <ul className="mt-3 list-disc space-y-0.5 pl-5 text-sm text-muted">
-                                {reasons.map((x) => <li key={x}>{x}</li>)}
-                              </ul>
-                            )}
-                          </div>
-                          <div className="shrink-0 text-right">
-                            <p className="tabular text-2xl font-semibold">{formatRatio(r.score)}</p>
-                            <p className="text-xs text-muted">match score</p>
-                            <Link href={`/dashboard/businesses/${r.business_id}`} className={buttonClasses("secondary", "sm", "mt-3")}>View business</Link>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </li>
-                  );
-                })}
-              </ol>
-              <Pagination page={d.page} size={d.size} total={d.total} onPage={setPage} />
-            </>
-          )}
-        </QueryState>
+        <section aria-label="Recommended businesses" className="rounded-lg border border-border bg-surface">
+          <ol className="divide-y divide-border" aria-busy={q.isFetching}>
+            {q.data.items.map((r) => (
+              <RecRow key={r.business_id} r={r} checked={selected.includes(r.business_id)} onCheck={() => toggle(r.business_id)}
+                busy={feedback.isPending && feedback.variables?.id === r.business_id} onFeedback={(f) => feedback.mutate({ id: r.business_id, f })} />
+            ))}
+          </ol>
+          <Pagination inPanel page={q.data.page} size={q.data.size} total={q.data.total} onPage={setPage} />
+        </section>
+      )}
+      {selected.length > 0 && (
+        <div className="sticky bottom-0 z-10 -mx-4 mt-4 border-t border-border bg-surface px-4 py-3 shadow-md sm:mx-0 sm:rounded-lg sm:border">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-ink" role="status">
+              <span className="tabular font-medium">{selected.length}</span> of {MAX_COMPARE} selected for comparison
+            </p>
+            <div className="flex gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setSelected([])}>Clear</Button>
+              <Link
+                href={`/dashboard/compare?ids=${selected.join(",")}`}
+                className={buttonClasses("primary", "sm")}
+                aria-disabled={selected.length < 2}
+                onClick={(e) => {
+                  if (selected.length < 2) {
+                    e.preventDefault();
+                    toast.error("Select at least two businesses to compare.");
+                  }
+                }}
+              >
+                Compare
+              </Link>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

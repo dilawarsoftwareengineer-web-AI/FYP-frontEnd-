@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deployment guide | VentureBridge</title><style>
+:root{--primary:#2563eb;--navy:#142d43;--navy-text:#cbd5e1;--navy-label:#94a3b8;--page:#f5f7fa;--surface:#fff;--subtle:#f8fafc;
+--ink:#17212f;--ink2:#334155;--muted:#5b6b80;--border:#e2e8f0;--success:#16805d;--success-bg:#ecf7f2;--warning:#946200;--warning-bg:#fdf6e7;
+--danger:#c24141;--danger-bg:#fdf0f0}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--page)}
+.layout{display:flex;min-height:100vh}nav.side{width:240px;flex:none;background:var(--navy);color:var(--navy-text);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav.side .brand{color:#fff;font-weight:600;font-size:15px;padding:0 10px 14px}nav.side .lbl{color:var(--navy-label);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+nav.side a{display:block;color:var(--navy-text);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:13px}nav.side a:hover{background:#1c3a55}
+nav.side a.on{background:#234766;color:#fff;box-shadow:inset 3px 0 0 var(--primary)}
+main{flex:1;min-width:0;padding:32px 40px;max-width:1200px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--border)}
+h3{font-size:15px;margin:20px 0 6px}.sub{color:var(--muted);margin:0 0 20px}a{color:var(--primary)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0}.kpi{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .c{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;position:relative;border:1px solid var(--border);border-radius:8px;background:#fff;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}th{background:var(--subtle);text-align:left;font-weight:600;color:var(--ink2)}th,td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr:hover td{background:#f1f5f9}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}code{background:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+pre{background:#0f1e2c;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto}pre code{background:none;border:0;padding:0;color:inherit}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);white-space:nowrap}
+.ok{background:var(--success-bg);color:var(--success);border-color:#b7e0cd}.warn{background:var(--warning-bg);color:var(--warning);border-color:#f0d9a8}.bad{background:var(--danger-bg);color:var(--danger);border-color:#f3c5c5}
+.callout{border-left:3px solid var(--warning);background:var(--warning-bg);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;margin:10px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+figure{margin:0;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}figure img{width:100%;height:260px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--border)}
+figcaption{font-size:12px;color:var(--muted);padding-top:4px}.bar{height:8px;background:#edf1f5;border-radius:4px;overflow:hidden;min-width:120px}.bar>i{display:block;height:100%;background:var(--primary)}
+footer{color:var(--muted);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:860px){.layout{display:block}nav.side{width:auto;height:auto;position:static}main{padding:20px 16px}}
+</style></head><body><div class="layout">
+<nav class="side" aria-label="Report navigation"><div class="brand">VentureBridge docs</div><div class="lbl">Reports</div><a href="SYSTEM_ARCHITECTURE.html" class="">Architecture</a><a href="DATABASE_DOCUMENTATION.html" class="">Database</a><a href="API_DOCUMENTATION.html" class="">API</a><a href="AI_ML_DOCUMENTATION.html" class="">AI / ML</a><a href="SECURITY_REPORT.html" class="">Security</a><a href="UI_UX_REPORT.html" class="">UI / UX</a><a href="TESTING_REPORT.html" class="">Testing</a><a href="DEPLOYMENT_GUIDE.html" class="on">Deployment</a><a href="USER_GUIDE.html" class="">User guide</a><a href="FINAL_PROJECT_COMPLETION_REPORT.html" class="">Final report</a>
+<div class="lbl">Source docs</div><a href="INITIAL_PROJECT_AUDIT.html">Initial audit</a><a href="REQUIREMENTS_TRACEABILITY_MATRIX.csv">RTM (CSV)</a></nav>
+<main><h1>Deployment guide</h1><p class="sub">How to install, configure, run, migrate and back up VentureBridge.</p><h3>Deployment topology</h3><pre class="mermaid">flowchart TB
+  subgraph Host[Linux host - Docker Compose]
+    NG[nginx :443 TLS] --&gt; FE[frontend container Next.js :3000]
+    NG --&gt; BE[backend container uvicorn :8000]
+    BE --&gt; PG[(postgres:15 volume)]
+    BE --&gt; VOL[(encrypted uploads volume)]
+  end
+  Browser --&gt;|HTTPS/WSS| NG
+  BE --&gt;|HTTPS| LLM[LLM API]
+  BE --&gt;|SMTP TLS| SMTP[Email]
+  CI[GitHub Actions: lint, tests, build] -.images.-&gt; Host
+</pre><p class="sub">Source: <code>docs/diagrams/18_deployment.mmd</code></p><h2>Environment requirements</h2><div class="tw"><table><thead><tr><th class="">Component</th><th class="">Version / note</th></tr></thead><tbody><tr><td class="">Docker + Compose v2</td><td class="">for the full stack</td></tr><tr><td class="">Node.js</td><td class="">20+ / npm 10+ (frontend dev)</td></tr><tr><td class="">Python</td><td class="">3.12 (backend dev, venv in backend/.venv)</td></tr><tr><td class="">PostgreSQL</td><td class="">15 (postgres:15-alpine)</td></tr><tr><td class="">MongoDB</td><td class="">7 (optional)</td></tr><tr><td class="">nginx</td><td class="">1.27-alpine, TLS certs in nginx/certs</td></tr><tr><td class="">Tesseract</td><td class="">required for OCR; installed in the backend image, not needed on the host for Docker</td></tr></tbody></table></div><h2>Configuration</h2><p>Copy <code>.env.example</code> to <code>.env</code> and set every <code>CHANGE_ME</code>. <code>scripts/start-local.sh</code> does this with random secrets and a self-signed dev certificate.</p>
+<div class="callout"><b>Known config mismatch (DOC-01):</b> the backend reads <code>SECRET_KEY</code>, <code>JWT_EXPIRE_MINUTES</code>, <code>PASSWORD_RESET_EXPIRE_MINUTES</code>, <code>MESSAGE_ENCRYPTION_KEY</code>, <code>STORAGE_ENCRYPTION_KEY</code> (base64 32-byte). <code>.env.example</code> uses <code>JWT_SECRET</code> etc. Until fixed, also set <code>SECRET_KEY</code> (&ge;32 chars) in <code>.env</code> and use <code>ENVIRONMENT=production</code> so the backend refuses an insecure secret.</div>
+<h2>Install and start (Docker)</h2><pre><code>cp .env.example .env            # edit secrets, or:
+sh scripts/start-local.sh       # creates .env + dev cert, builds, starts
+docker compose up -d --build
+docker compose ps
+# open https://localhost</code></pre>
+<h2>Migrations</h2><pre><code>docker compose exec backend alembic upgrade head   # also run automatically on backend start</code></pre>
+<h2>Demo data</h2><pre><code>export DEMO_ADMIN_PASSWORD=... DEMO_BUSINESS_PASSWORD=... DEMO_INVESTOR_PASSWORD=...
+sh scripts/init-demo.sh   # runs backend/scripts/seed_demo.py (synthetic, [DEMO]-prefixed)</code></pre>
+<h2>Admin account</h2><pre><code>docker compose exec -e ADMIN_PASSWORD=... backend python -m scripts.create_admin admin@example.com</code></pre>
+<h2>Backup and restore</h2><pre><code>sh scripts/backup.sh                 # PostgreSQL, MongoDB and storage to BACKUP_DIR; retention BACKUP_RETENTION_DAYS
+sh scripts/restore.sh backups/&lt;timestamp&gt; --yes   # DESTRUCTIVE
+backend/scripts/backup_restore_drill.sh   # drill script</code></pre>
+<h2>Production checklist</h2><div class="tw"><table><thead><tr><th class="">Item</th><th class="">Status</th></tr></thead><tbody><tr><td class="">Real TLS certificate in nginx/certs</td><td class="">deployment partner</td></tr><tr><td class="">SECRET_KEY, DB/Mongo passwords, encryption keys generated</td><td class="">required</td></tr><tr><td class="">ENVIRONMENT=production, COOKIE_SECURE=true</td><td class="">required</td></tr><tr><td class="">CORS_ORIGINS / FRONTEND_URL set to the real domain</td><td class="">required</td></tr><tr><td class="">SMTP credentials</td><td class="">missing (external)</td></tr><tr><td class="">LLM provider key</td><td class="">optional, missing</td></tr><tr><td class="">Shared rate-limit store for multiple workers (SEC-AUD-02)</td><td class="">open</td></tr><tr><td class="">Backups scheduled and restore drill done</td><td class="">scripts provided</td></tr><tr><td class="">Staging performance tests (NF-01..23)</td><td class="">blocked on host</td></tr></tbody></table></div>
+<footer>Generated 2026-12-07 from the repository (RTM, live OpenAPI schema, SQLAlchemy metadata, ML artifacts, test runs). Figures are measured; nothing is estimated unless stated.</footer></main></div><script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true,theme:"neutral",securityLevel:"strict"});</script></body></html>

@@ -1,114 +1,270 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { adminApi } from "@/lib/api/endpoints";
+import { FileCheck2, FileText } from "lucide-react";
+import { adminApi, adminBatchApi, adminExtraApi, adminReportsApi, batchSummary } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { BusinessProfile } from "@/lib/api/types";
-import { PageHeader, Pagination, ReasonDialog, StatusBadge, TierBadge, VerificationBadge } from "@/components/shared/misc";
-import { EmptyState, QueryState } from "@/components/shared/states";
-import { Card, CardContent } from "@/components/ui/card";
-import { Select } from "@/components/ui/select";
+import { DataTable, PageHeader, Pagination, ReasonDialog, StatusBadge, Table, Td, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
+import { EmptyState, QueryState, TableSkeleton } from "@/components/shared/states";
+import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Tabs } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { formatDateTime, formatPercentage, humanize, NOT_AVAILABLE } from "@/lib/utils";
 
-const SIZE = 10;
+type BadgeTab = "pending" | "not_verified" | "verified" | "all";
+type Decision = "approve" | "reject";
+
+function OcrFields({ fields }: { fields: Record<string, number> | null }) {
+  const entries = Object.entries(fields ?? {});
+  if (entries.length === 0) return <span className="text-muted">No fields extracted</span>;
+  return (
+    <ul className="space-y-0.5">
+      {entries.map(([k, v]) => (
+        <li key={k} className="flex justify-between gap-3"><span>{humanize(k)}</span><span className="tabular text-ink">{formatPercentage(v * 100, 0)}</span></li>
+      ))}
+    </ul>
+  );
+}
 
 function Evidence({ businessId }: { businessId: number }) {
-  const q = useQuery({ queryKey: ["admin", "evidence", businessId], queryFn: () => adminApi.verificationEvidence(businessId) });
+  const qc = useQueryClient();
+  const [reupload, setReupload] = useState<{ id: number; label: string } | null>(null);
+  const requestReupload = useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) => adminReportsApi.requestReupload(businessId, id, reason),
+    onSuccess: () => {
+      toast.success("Re-upload requested. The business has been notified and the badge is now Pending.");
+      setReupload(null);
+      qc.invalidateQueries({ queryKey: ["admin", "evidence-detail", businessId] });
+      qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const q = useQuery({ queryKey: ["admin", "evidence-detail", businessId], queryFn: () => adminExtraApi.evidenceDetail(businessId) });
+  const [busy, setBusy] = useState<number | null>(null);
+  const preview = async (docId: number) => {
+    setBusy(docId);
+    // Open the tab synchronously so pop-up blockers allow it, then point it at the blob.
+    const win = window.open("", "_blank");
+    try {
+      const blob = await adminExtraApi.documentFile(docId);
+      const url = URL.createObjectURL(blob);
+      if (win) win.location.href = url;
+      else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (e) {
+      win?.close();
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
-    <QueryState query={q} loadingRows={1} isEmpty={(d) => d.documents.length === 0} empty={<p className="text-sm text-muted">No documents uploaded.</p>}>
+    <>
+    <QueryState
+      query={q}
+      loading={<TableSkeleton rows={3} columns={5} label="Loading documents" />}
+      errorTitle="Could not load documents"
+      isEmpty={(d) => d.documents.length === 0}
+      empty={<EmptyState bordered={false} icon={FileText} title="No documents uploaded" description="The business has not submitted verification documents yet." />}
+    >
       {(d) => (
-        <table className="tabular w-full text-left text-sm">
-          <thead className="text-xs text-muted"><tr><th className="py-1">Document</th><th>Status</th><th>Uploaded</th><th>Message</th></tr></thead>
-          <tbody>
-            {d.documents.map((doc) => (
-              <tr key={doc.document_id} className="border-t border-border">
-                <td className="py-1.5">{humanize(doc.doc_type)}</td>
-                <td><StatusBadge status={doc.status} /></td>
-                <td>{formatDateTime(doc.uploaded_at)}</td>
-                <td className="text-muted">{doc.message ?? "—"}</td>
+        <Table head={["Document", "Status", "OCR confidence", "Extracted field match", ""]} caption="Uploaded verification documents with OCR results" bordered>
+          {d.documents.map((doc) => {
+            const r = d.results.find((x) => x.document_id === doc.document_id);
+            return (
+              <tr key={doc.document_id}>
+                <Td className="align-top">
+                  <div className="font-medium text-ink">{humanize(doc.doc_type)}</div>
+                  <div className="text-xs text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</div>
+                  {doc.message && <div className="mt-1 text-xs text-muted">{doc.message}</div>}
+                </Td>
+                <Td className="align-top"><StatusBadge dot status={doc.status} /></Td>
+                <Td className="align-top tabular">
+                  {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
+                  {r?.rules_total ? <div className="text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</div> : null}
+                  {r?.ocr_engine && <div className="text-xs text-muted">{r.ocr_engine}</div>}
+                </Td>
+                <Td className="align-top text-sm">{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</Td>
+                <Td className="align-top">
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${humanize(doc.doc_type)}`}>Preview</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label: humanize(doc.doc_type) })} aria-label={`Request re-upload of ${humanize(doc.doc_type)}`}>Request re-upload</Button>
+                  </div>
+                </Td>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            );
+          })}
+        </Table>
       )}
     </QueryState>
+    <ReasonDialog
+      open={!!reupload}
+      title={reupload ? `Request a new ${reupload.label} document` : ""}
+      description="The badge is set to Pending and the business is notified with your reason."
+      confirmLabel="Request re-upload"
+      loading={requestReupload.isPending}
+      onClose={() => setReupload(null)}
+      onConfirm={(reason) => reupload && requestReupload.mutate({ id: reupload.id, reason })}
+    />
+    </>
+  );
+}
+
+function Detail({ b, onDecide }: { b: BusinessProfile; onDecide: (d: Decision) => void }) {
+  return (
+    <Card as="section" aria-labelledby="ver-detail">
+      <CardHeader
+        titleId="ver-detail"
+        title={b.name}
+        description={`${b.sector ?? NOT_AVAILABLE} · Updated ${formatDateTime(b.updated_at)}`}
+        actions={<Link href={`/dashboard/businesses/${b.business_id}`} className="text-sm text-primary hover:underline">Open profile</Link>}
+      />
+      <CardContent className="space-y-4">
+        <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+          <div><dt className="text-muted">Badge</dt><dd className="mt-1"><VerificationBadge badge={b.badge} /></dd></div>
+          <div><dt className="text-muted">Tier</dt><dd className="mt-1"><TierBadge tier={b.tier} /></dd></div>
+          <div><dt className="text-muted">Trust Score</dt><dd className="tabular mt-1 font-medium text-ink">{b.trust_score ?? NOT_AVAILABLE}{b.trust_score != null && <span className="text-muted"> / 100</span>}</dd></div>
+        </dl>
+        <div>
+          <h3 className="mb-2 text-sm font-medium text-ink">Documents and OCR results</h3>
+          <Evidence businessId={b.business_id} />
+        </div>
+      </CardContent>
+      <CardFooter className="flex flex-wrap justify-end gap-2">
+        <Button variant="danger" onClick={() => onDecide("reject")}>Reject</Button>
+        <Button onClick={() => onDecide("approve")}>Approve</Button>
+      </CardFooter>
+    </Card>
   );
 }
 
 export default function AdminVerificationPage() {
   const qc = useQueryClient();
-  const [badge, setBadge] = useState("pending");
+  const [badge, setBadge] = useState<BadgeTab>("pending");
   const [page, setPage] = useState(1);
-  const [open, setOpen] = useState<number | null>(null);
-  const [action, setAction] = useState<{ b: BusinessProfile; decision: "approve" | "reject" } | null>(null);
+  const [size, setSize] = useState(20);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [action, setAction] = useState<{ b: BusinessProfile; decision: Decision } | null>(null);
+  const [selected, setSelected] = useState<(string | number)[]>([]);
+  const [batch, setBatch] = useState<Decision | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const q = useQuery({
-    queryKey: ["admin", "verifications", badge, page],
-    queryFn: () => adminApi.verifications({ badge: badge || undefined, page, size: SIZE }),
+    queryKey: ["admin", "verifications", badge === "all" ? "" : badge, page, size],
+    queryFn: () => adminApi.verifications({ badge: badge === "all" ? undefined : badge, page, size }),
     placeholderData: keepPreviousData,
   });
   const override = useMutation({
-    mutationFn: ({ b, decision, reason }: { b: BusinessProfile; decision: "approve" | "reject"; reason: string }) => adminApi.override(b.business_id, decision, reason),
+    mutationFn: ({ b, decision, reason }: { b: BusinessProfile; decision: Decision; reason: string }) => adminApi.override(b.business_id, decision, reason),
     onSuccess: (r) => {
       toast.success(`Decision recorded. Badge: ${humanize(r.badge)}.`);
       setAction(null);
+      setActiveId(null);
       qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const batchOverride = useMutation({
+    mutationFn: ({ decision, reason }: { decision: Decision; reason: string }) => adminBatchApi.override(selected.map(Number), decision, reason),
+    onSuccess: (r) => {
+      (r.failed.length ? toast.warning : toast.success)(batchSummary(r, "business"));
+      setBatch(null);
+      setSelected([]);
+      setActiveId(null);
+      qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const items = useMemo(() => q.data?.items ?? [], [q.data]);
+  const active = items.find((b) => b.business_id === activeId) ?? null;
+
+  const open = (b: BusinessProfile) => {
+    setActiveId(b.business_id);
+    // Below 1280 the detail stacks under the list; bring it into view.
+    if (window.matchMedia("(max-width: 1279px)").matches) requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
+  // J / K moves between queue items (spec 4.11).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (action || e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      const k = e.key.toLowerCase();
+      if ((k !== "j" && k !== "k") || items.length === 0) return;
+      const i = items.findIndex((b) => b.business_id === activeId);
+      const next = k === "j" ? Math.min(items.length - 1, i + 1) : Math.max(0, i < 0 ? 0 : i - 1);
+      setActiveId(items[next].business_id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [items, activeId, action]);
+
+  const columns: DataColumn<BusinessProfile>[] = [
+    { key: "name", header: "Business", mobile: "title", cell: (b) => <span className="font-medium text-ink">{b.name}</span> },
+    { key: "badge", header: "Badge", mobile: "status", cell: (b) => <VerificationBadge dot badge={b.badge} /> },
+    { key: "sector", header: "Sector", cell: (b) => b.sector ?? NOT_AVAILABLE },
+    { key: "updated", header: "Updated", numeric: true, className: "whitespace-nowrap", cell: (b) => formatDateTime(b.updated_at) },
+  ];
+
   return (
     <>
       <PageHeader
-        title="Document Verification"
-        description="Review OCR results and approve or reject verification. Every decision requires a reason and is audited (FR-12.2)."
-        actions={
-          <div className="w-48">
-            <Select
-              aria-label="Badge"
-              placeholder="All"
-              options={[{ value: "pending", label: "Pending" }, { value: "not_verified", label: "Not verified" }, { value: "verified", label: "Verified" }]}
-              value={badge}
-              onChange={(e) => { setBadge(e.target.value); setPage(1); }}
-            />
-          </div>
+        title="Document verification"
+        meta="Review OCR results, then approve or reject. Every decision requires a reason and is audited (FR-12.2)."
+        tabs={
+          <Tabs<BadgeTab>
+            label="Verification queue"
+            idBase="ver-badge"
+            value={badge}
+            onChange={(v) => { setBadge(v); setPage(1); setActiveId(null); setSelected([]); }}
+            items={[
+              { value: "pending", label: "Pending", count: badge === "pending" ? q.data?.total : undefined },
+              { value: "not_verified", label: "Not verified" },
+              { value: "verified", label: "Verified" },
+              { value: "all", label: "All" },
+            ]}
+          />
         }
       />
-      <QueryState query={q} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No businesses in this queue" />}>
-        {(d) => (
-          <>
-            <ul className="space-y-3">
-              {d.items.map((b) => (
-                <li key={b.business_id}>
-                  <Card>
-                    <CardContent className="space-y-3">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <Link href={`/dashboard/businesses/${b.business_id}`} className="font-semibold hover:text-primary">{b.name}</Link>
-                          <p className="tabular text-sm text-muted">{b.sector} · Trust Score {b.trust_score ?? NOT_AVAILABLE} · Updated {formatDateTime(b.updated_at)}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <VerificationBadge badge={b.badge} />
-                          <TierBadge tier={b.tier} />
-                          <Button size="sm" variant="secondary" aria-expanded={open === b.business_id} onClick={() => setOpen(open === b.business_id ? null : b.business_id)}>
-                            {open === b.business_id ? "Hide documents" : "View documents"}
-                          </Button>
-                          <Button size="sm" onClick={() => setAction({ b, decision: "approve" })}>Approve</Button>
-                          <Button size="sm" variant="danger" onClick={() => setAction({ b, decision: "reject" })}>Reject</Button>
-                        </div>
-                      </div>
-                      {open === b.business_id && <Evidence businessId={b.business_id} />}
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-            <Pagination page={d.page} size={d.size} total={d.total} onPage={setPage} />
-          </>
-        )}
-      </QueryState>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <DataTable
+          caption="Businesses in the verification queue"
+          columns={columns}
+          rows={items}
+          rowKey={(b) => b.business_id}
+          loading={q.isPending}
+          error={q.isError ? q.error : undefined}
+          onRetry={() => q.refetch()}
+          minWidth={520}
+          onRowClick={open}
+          isRowActive={(b) => b.business_id === activeId}
+          selectable
+          selected={selected}
+          onSelectedChange={setSelected}
+          rowLabel={(b) => b.name}
+          batchActions={
+            <>
+              <Button size="sm" onClick={() => setBatch("approve")}>Approve selected</Button>
+              <Button size="sm" variant="danger" onClick={() => setBatch("reject")}>Reject selected</Button>
+            </>
+          }
+          empty={<EmptyState bordered={false} icon={FileCheck2} title={badge === "pending" ? "Queue is clear" : "No businesses here"} description={badge === "pending" ? "There are no verifications waiting for review." : undefined} />}
+          rowActions={(b) => (
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); open(b); }} aria-label={`Review ${b.name}`}>Review</Button>
+          )}
+          footer={q.data && q.data.total > 0 ? <Pagination inPanel page={q.data.page} size={q.data.size} total={q.data.total} onPage={(p) => { setPage(p); setActiveId(null); }} onSizeChange={(s) => { setSize(s); setPage(1); }} /> : undefined}
+        />
+        <div ref={detailRef} className="scroll-mt-20 xl:sticky xl:top-20 xl:self-start">
+          {active ? (
+            <Detail b={active} onDecide={(decision) => setAction({ b: active, decision })} />
+          ) : items.length > 0 ? (
+            <EmptyState icon={FileText} title="Select a business to review" description="Choose an item from the queue. Press J and K to move between items." />
+          ) : null}
+        </div>
+      </div>
       <ReasonDialog
         open={!!action}
         title={action ? `${action.decision === "approve" ? "Approve" : "Reject"} verification for ${action.b.name}` : ""}
@@ -117,6 +273,16 @@ export default function AdminVerificationPage() {
         loading={override.isPending}
         onClose={() => setAction(null)}
         onConfirm={(reason) => action && override.mutate({ ...action, reason })}
+      />
+      <ReasonDialog
+        open={!!batch}
+        title={batch ? `${batch === "approve" ? "Approve" : "Reject"} ${selected.length} verification${selected.length === 1 ? "" : "s"}` : ""}
+        description="The reason is recorded on every business in the batch and each decision is audited separately."
+        confirmLabel={batch === "approve" ? "Approve selected" : "Reject selected"}
+        destructive={batch === "reject"}
+        loading={batchOverride.isPending}
+        onClose={() => setBatch(null)}
+        onConfirm={(reason) => batch && batchOverride.mutate({ decision: batch, reason })}
       />
     </>
   );

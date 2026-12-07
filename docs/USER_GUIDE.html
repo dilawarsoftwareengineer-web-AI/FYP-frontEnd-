@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>User guide | VentureBridge</title><style>
+:root{--primary:#2563eb;--navy:#142d43;--navy-text:#cbd5e1;--navy-label:#94a3b8;--page:#f5f7fa;--surface:#fff;--subtle:#f8fafc;
+--ink:#17212f;--ink2:#334155;--muted:#5b6b80;--border:#e2e8f0;--success:#16805d;--success-bg:#ecf7f2;--warning:#946200;--warning-bg:#fdf6e7;
+--danger:#c24141;--danger-bg:#fdf0f0}
+*{box-sizing:border-box}body{margin:0;font:14px/1.6 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--page)}
+.layout{display:flex;min-height:100vh}nav.side{width:240px;flex:none;background:var(--navy);color:var(--navy-text);padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav.side .brand{color:#fff;font-weight:600;font-size:15px;padding:0 10px 14px}nav.side .lbl{color:var(--navy-label);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px 10px 4px}
+nav.side a{display:block;color:var(--navy-text);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:13px}nav.side a:hover{background:#1c3a55}
+nav.side a.on{background:#234766;color:#fff;box-shadow:inset 3px 0 0 var(--primary)}
+main{flex:1;min-width:0;padding:32px 40px;max-width:1200px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:36px 0 10px;padding-top:8px;border-top:1px solid var(--border)}
+h3{font-size:15px;margin:20px 0 6px}.sub{color:var(--muted);margin:0 0 20px}a{color:var(--primary)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:12px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:12px 0}.kpi{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+.kpi .l{color:var(--muted);font-size:12px}.kpi .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.kpi .c{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;position:relative;border:1px solid var(--border);border-radius:8px;background:#fff;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}th{background:var(--subtle);text-align:left;font-weight:600;color:var(--ink2)}th,td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tr:hover td{background:#f1f5f9}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12.5px}code{background:var(--subtle);border:1px solid var(--border);border-radius:4px;padding:0 4px}
+pre{background:#0f1e2c;color:#e2e8f0;padding:12px 14px;border-radius:8px;overflow:auto}pre code{background:none;border:0;padding:0;color:inherit}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);white-space:nowrap}
+.ok{background:var(--success-bg);color:var(--success);border-color:#b7e0cd}.warn{background:var(--warning-bg);color:var(--warning);border-color:#f0d9a8}.bad{background:var(--danger-bg);color:var(--danger);border-color:#f3c5c5}
+.callout{border-left:3px solid var(--warning);background:var(--warning-bg);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.mermaid{background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px;overflow:auto;margin:10px 0}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+figure{margin:0;background:#fff;border:1px solid var(--border);border-radius:8px;padding:8px}figure img{width:100%;height:260px;object-fit:cover;object-position:top;border-radius:4px;border:1px solid var(--border)}
+figcaption{font-size:12px;color:var(--muted);padding-top:4px}.bar{height:8px;background:#edf1f5;border-radius:4px;overflow:hidden;min-width:120px}.bar>i{display:block;height:100%;background:var(--primary)}
+footer{color:var(--muted);font-size:12px;margin-top:48px;border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:860px){.layout{display:block}nav.side{width:auto;height:auto;position:static}main{padding:20px 16px}}
+</style></head><body><div class="layout">
+<nav class="side" aria-label="Report navigation"><div class="brand">VentureBridge docs</div><div class="lbl">Reports</div><a href="SYSTEM_ARCHITECTURE.html" class="">Architecture</a><a href="DATABASE_DOCUMENTATION.html" class="">Database</a><a href="API_DOCUMENTATION.html" class="">API</a><a href="AI_ML_DOCUMENTATION.html" class="">AI / ML</a><a href="SECURITY_REPORT.html" class="">Security</a><a href="UI_UX_REPORT.html" class="">UI / UX</a><a href="TESTING_REPORT.html" class="">Testing</a><a href="DEPLOYMENT_GUIDE.html" class="">Deployment</a><a href="USER_GUIDE.html" class="on">User guide</a><a href="FINAL_PROJECT_COMPLETION_REPORT.html" class="">Final report</a>
+<div class="lbl">Source docs</div><a href="INITIAL_PROJECT_AUDIT.html">Initial audit</a><a href="REQUIREMENTS_TRACEABILITY_MATRIX.csv">RTM (CSV)</a></nav>
+<main><h1>User guide</h1><p class="sub">How each role uses the platform.</p><h2>Getting started</h2><div class="panel">Register at <code>/register</code>, choosing <b>Business</b> or <b>Investor</b>. Log in at <code>/login</code>. Forgotten passwords use <code>/forgot-password</code> (requires SMTP to deliver the e-mail). Admin accounts are created by an operator, not by self-registration.</div>
+<h2>Business users</h2><ol><li><b>Business profile</b> (<code>/dashboard/business-profile</code>): name, sector, type, year established, funding sought. Edits are versioned.</li>
+<li><b>Financial records</b> (<code>/dashboard/financials</code>): yearly revenue, margin, growth, customers. Saving re-computes the tier and runs the fraud scan.</li>
+<li><b>Verification</b> (<code>/dashboard/verification</code>): upload CNIC, registration certificate and tax document (PDF/PNG/JPEG, max 10 MB). OCR compares them with your profile and produces a Trust Score; 70+ with 3 readable documents gives the Verified badge.</li>
+<li><b>Analytics</b> (<code>/dashboard/analytics</code>): charts, tier explanation and funding probability (model trained on synthetic data; treat as indicative).</li>
+<li><b>Messages</b>: conversations open only with matched investors (BR-8). Messages are encrypted at rest on the server (not end-to-end).</li>
+<li><b>Assistant</b>: asks about your own data; personal identifiers are redacted before any provider call.</li></ol>
+<h2>Investor users</h2><ol><li><b>Profile</b>: sectors, stages, ticket size range. These drive recommendations.</li>
+<li><b>Discover</b> (<code>/dashboard/discover</code>): search and filter verified businesses; filters stay in the URL.</li>
+<li><b>Recommendations</b>: ranked matches with score breakdown; Save, Dismiss or View.</li>
+<li><b>Compare</b> (<code>/dashboard/compare</code>): tick two or more businesses to see a comparison table.</li>
+<li><b>Portfolio, reviews, messages, notifications</b> from the sidebar. Reviews are moderated before they appear.</li></ol>
+<h2>Admins</h2><ol><li><b>Users</b>: search, suspend/reactivate.</li><li><b>Verification</b>: review OCR evidence and download documents.</li><li><b>Fraud</b>: alerts from document indicators and financial anomalies (Algorithm 6).</li>
+<li><b>Moderation</b>: approve/reject reviews, handle profile reports.</li><li><b>Audit</b> log and <b>analytics</b>.</li></ol>
+<p>Pages a role cannot use show an "Access restricted" message. Screenshots of every page are in the <a href="UI_UX_REPORT.html">UI/UX report</a>.</p><h3>Use cases</h3><pre class="mermaid">flowchart LR
+  B([Business user]) --- UC1[UC-1 Register and log in]
+  I([Investor]) --- UC1
+  A([Administrator]) --- UC1
+  B --- UC2[UC-2 Manage business profile]
+  B --- UC3[UC-3 Submit documents for verification]
+  I --- UC4[UC-4 View AI recommendations]
+  I --- UC5[UC-5 Search and filter]
+  B --- UC6[UC-6 Chat with matched party]
+  I --- UC6
+  B --- UC7[UC-7 Predictive analytics and Fundability report]
+  I --- UC7
+  I --- UC8[UC-8 Rate and review]
+  A --- UC9[UC-9 Override verification and moderate]
+  B --- UC10[UC-10 Ask the AI assistant]
+  I --- UC10
+  A --- UC10
+</pre><p class="sub">Source: <code>docs/diagrams/04_use_cases.mmd</code></p>
+<footer>Generated 2026-12-07 from the repository (RTM, live OpenAPI schema, SQLAlchemy metadata, ML artifacts, test runs). Figures are measured; nothing is estimated unless stated.</footer></main></div><script type="module">import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";mermaid.initialize({startOnLoad:true,theme:"neutral",securityLevel:"strict"});</script></body></html>

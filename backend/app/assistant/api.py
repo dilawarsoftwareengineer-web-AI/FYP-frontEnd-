@@ -50,6 +50,9 @@ def ask(body: AskIn, user: User = Depends(get_current_user), db: Session = Depen
     question = privacy.redact(body.question.strip())
     if not question:
         raise AppError(422, "validation_error", "Question is empty")
+    if privacy.injection_flags(question):
+        logger.info("assistant prompt-injection attempt blocked for user %s", user.id)
+        raise AppError(400, "unsafe_prompt", "This question cannot be processed. Please ask about your profile, metrics or the platform.")
     ctx: dict = {"role": user.role}
     if user.role == "business":
         b = db.scalar(select(BusinessProfile).where(BusinessProfile.user_id == user.id))

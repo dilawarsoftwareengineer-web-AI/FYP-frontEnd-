@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { InlineAlert } from "@/components/shared/states";
 import { authApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 
@@ -30,24 +31,26 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div role="status">
-        <h1 className="text-xl font-semibold">Check your email</h1>
-        <p className="mt-2 text-sm text-muted">
+      <>
+        <h1 className="text-xl font-semibold tracking-tight text-ink">Check your email</h1>
+        <InlineAlert tone="success" role="status" className="mt-6">
           If an account exists for {email}, a password reset link has been sent. The link expires after a short time and can be used once.
-        </p>
-        <Link href="/login" className="mt-6 inline-block text-sm text-primary hover:underline">Back to log in</Link>
-      </div>
+        </InlineAlert>
+        <Link href="/login" className={buttonClasses("secondary", "lg", "mt-6 w-full")}>Back to log in</Link>
+      </>
     );
   }
   return (
     <>
-      <h1 className="text-xl font-semibold">Reset your password</h1>
-      <p className="mt-1 text-sm text-muted">Enter your account email and we will send a reset link.</p>
+      <h1 className="text-xl font-semibold tracking-tight text-ink">Reset your password</h1>
+      <p className="mt-1 text-base text-muted">Enter your account email and we will send a reset link.</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
-        <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} required />
-        <Button type="submit" className="w-full" loading={loading}>Send reset link</Button>
+        <Input label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} required />
+        <Button type="submit" size="lg" className="w-full" loading={loading} loadingLabel="Sending">Send reset link</Button>
       </form>
-      <Link href="/login" className="mt-4 inline-block text-sm text-primary hover:underline">Back to log in</Link>
+      <p className="mt-6 text-base text-muted">
+        Remembered it? <Link href="/login" className="font-medium text-primary hover:underline">Back to log in</Link>
+      </p>
     </>
   );
 }

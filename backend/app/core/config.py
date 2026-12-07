@@ -61,6 +61,17 @@ class Settings(BaseSettings):
 
     trust_score_verified_threshold: int = 70
 
+    # MongoDB 7 (SDS SI-2: analytics events, application logs, audit trail mirror).
+    # Optional: when unset or unreachable the app keeps working (failure logged).
+    mongo_url: str | None = None
+    mongo_db: str = "venturebridge"
+    mongo_timeout_ms: int = 2000
+
+    # Retention (SDS 4.4 / 4.6, NFR-PR1)
+    deletion_grace_days: int = 30          # documents/CNIC removed within 30 days of a deletion request
+    app_log_retention_days: int = 90
+    audit_log_retention_days: int = 365    # at least 12 months
+
     @model_validator(mode="after")
     def _validate(self) -> "Settings":
         if self.jwt_expire_minutes <= 0 or self.jwt_expire_minutes > 24 * 60:
@@ -76,6 +87,16 @@ class Settings(BaseSettings):
                     raise ValueError(f"{name.upper()} must be base64") from exc
                 if len(raw) != 32:
                     raise ValueError(f"{name.upper()} must decode to 32 bytes")
+        if self.deletion_grace_days < 0 or self.deletion_grace_days > 30:
+            raise ValueError("DELETION_GRACE_DAYS must be between 0 and 30 (NFR-PR1)")
+        if self.audit_log_retention_days < 365:
+            raise ValueError("AUDIT_LOG_RETENTION_DAYS must be at least 365 (12 months)")
+        if self.app_log_retention_days < 1:
+            raise ValueError("APP_LOG_RETENTION_DAYS must be positive")
+        if not self.database_url.startswith(("sqlite", "postgresql")):
+            raise ValueError("DATABASE_URL must be a sqlite:// or postgresql:// URL")
+        if self.mongo_url and not self.mongo_url.startswith(("mongodb://", "mongodb+srv://")):
+            raise ValueError("MONGO_URL must start with mongodb:// or mongodb+srv://")
         if self.environment == "production":
             problems = []
             if self.secret_key == _DEV_SECRET or len(self.secret_key) < 32:

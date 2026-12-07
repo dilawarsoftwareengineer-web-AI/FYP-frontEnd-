@@ -37,6 +37,16 @@ def recompute_tier(db: Session, business_id: int):
     return result
 
 
+def on_event(db: Session, business_id: int, event: str):
+    """FR-6.5/FR-12.3: re-tier for an event; financial events also run the Algorithm 6 anomaly scan."""
+    result = _call("app.ranking.service", "on_event", db, business_id, event)
+    try:
+        db.commit()
+    except Exception:  # noqa: BLE001
+        db.rollback()
+    return result
+
+
 def process_verification(db: Session, business_id: int):
     return _call("app.verification.service", "process_verification", db, business_id)
 

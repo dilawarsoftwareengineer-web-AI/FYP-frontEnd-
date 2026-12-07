@@ -113,7 +113,7 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
     db.flush()
     try:  # Algorithm 2 line 14: trigger re-tiering
         from app.ranking.service import recompute_tier
-        result["tier"] = recompute_tier(db, business_id)["tier"]
+        result["tier"] = recompute_tier(db, business_id, reason="trust_score_changed")["tier"]
     except Exception:  # noqa: BLE001
         logger.exception("re-tiering after verification failed")
     try:  # cached recommendations containing this business are now stale

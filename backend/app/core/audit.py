@@ -13,4 +13,7 @@ def audit(db: Session, actor_id: int | None, action: str, entity: str, entity_id
     db.add(entry)
     if commit:
         db.commit()
+    # SDS: audit trail also appended to MongoDB when configured (no-op otherwise).
+    from app.database import mongo
+    mongo.mirror_audit(actor_id, action, entity, entry.entity_id, entry.details)
     return entry

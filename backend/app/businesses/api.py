@@ -108,8 +108,8 @@ def _apply_financial(bp: BusinessProfile, rec: FinancialRecord, body: FinancialI
             setattr(rec, k, v)
 
 
-def _after_financial_change(db: Session, bp: BusinessProfile) -> None:
-    intelligence.recompute_tier(db, bp.id)
+def _after_financial_change(db: Session, bp: BusinessProfile, event: str) -> None:
+    intelligence.on_event(db, bp.id, event)
 
 
 @router.get("/me/financials")
@@ -133,7 +133,7 @@ def create_financial(body: FinancialCreateIn, user: User = Depends(business_only
     except IntegrityError:
         db.rollback()
         raise AppError(409, "duplicate_year", f"A financial record for {body.year} already exists")
-    _after_financial_change(db, bp)
+    _after_financial_change(db, bp, "financial_created")
     return financial_out(rec, bp.business_type)
 
 
@@ -151,7 +151,7 @@ def upsert_financial(year: int, body: FinancialIn, user: User = Depends(business
     audit(db, user.id, "business.financial_created" if created else "business.financial_updated", "financial_record", rec.id,
           {"business_id": bp.id, "year": year})
     db.commit()
-    _after_financial_change(db, bp)
+    _after_financial_change(db, bp, "financial_updated")
     return financial_out(rec, bp.business_type)
 
 
@@ -164,7 +164,7 @@ def delete_financial(year: int, user: User = Depends(business_only), db: Session
     db.delete(rec)
     audit(db, user.id, "business.financial_deleted", "financial_record", rec.id, {"business_id": bp.id, "year": year})
     db.commit()
-    _after_financial_change(db, bp)
+    _after_financial_change(db, bp, "financial_deleted")
 
 
 @router.get("/{business_id}")

@@ -18,8 +18,8 @@ test.describe.serial("Business workflows", () => {
     const confirm = page.getByLabel(/confirm password/i);
     if (await confirm.count()) await confirm.fill(password);
     // The role radios are visually hidden (sr-only) inside a styled <label>; click the label like a user would.
-    await page.locator('label:has(input[name="role"][value="business"])').click();
-    await expect(page.locator('input[name="role"][value="business"]')).toBeChecked();
+    await page.getByRole("radio", { name: /business/i }).check({ force: true });
+    await expect(page.getByRole("radio", { name: /business/i })).toBeChecked();
     await page.getByRole("button", { name: /create account|register|sign up/i }).click();
     await expect(page).toHaveURL(/\/(dashboard|login)/);
     // duplicate registration must be rejected (API-01: 409)
@@ -45,7 +45,7 @@ test.describe.serial("Business workflows", () => {
   test("W3 financial data submission (3 years)", async () => {
     for (const [i, year] of [2022, 2023, 2024].entries()) {
       const rec = await api.json(await api.send("PUT", `/api/businesses/me/financials/${year}`, { data: {
-        revenue: 1_000_000 * (i + 1), profit_margin: 0.1 + i * 0.02, growth_rate: 0.2, future_valuation: 20_000_000,
+        revenue: 1_000_000 * (i + 1), profit_margin: [0.1, 0.12, 0.14][i], growth_rate: 0.2, future_valuation: 20_000_000,
         customers: 100 * (i + 1), prior_funding: 0, monthly_expenses: 60_000, cash_balance: 900_000,
       } }), 200);
       expect(Number(rec.revenue)).toBe(1_000_000 * (i + 1));
@@ -108,8 +108,8 @@ test.describe.serial("Business workflows", () => {
     expect(direct.headers()["content-type"]).toContain("application/pdf");
     expect((await direct.body()).subarray(0, 4).toString()).toBe("%PDF");
     await uiLogin(page, email, password);
-    await page.goto("/dashboard/analytics");
-    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /fundability|report|download/i }).first().click()]);
+    await page.goto("/dashboard/fundability-report");
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /download report/i }).click()]);
     expect(dl.suggestedFilename()).toMatch(/\.pdf$/i);
   });
 

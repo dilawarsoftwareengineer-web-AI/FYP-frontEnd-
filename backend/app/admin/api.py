@@ -20,6 +20,10 @@ from app.database.models import (AuditLog, BusinessProfile, Conversation, FraudA
 from app.database.session import get_db
 from app.notifications.service import notify
 from app.reviews.service import review_out
+from app.admin.schemas import ProfileReportOut, ProfileReportPage, TimeSeriesOut, errors
+from app.reviews.api import report_out
+from app.reviews.models import ProfileReport
+from app.database.models import InvestorProfile
 from app.security.deps import require_role
 from app.storage import service as storage
 
@@ -77,16 +81,28 @@ def list_users(role: Literal["business", "investor", "admin"] | None = None, q: 
 
 @router.patch("/users/{user_id}")
 def update_user(user_id: int, body: UserUpdateIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    u = _apply_user_update(db, admin, user_id, body.is_active, body.reason)
+    db.commit()
+    return user_admin_out(u)
+
+
+def _apply_user_update(db: Session, admin: User, user_id: int, is_active: bool, reason: str, batch: str | None = None) -> User:
     u = db.get(User, user_id)
     if not u:
         raise not_found("User")
     if u.id == admin.id:
         raise AppError(400, "self_action", "Administrators cannot deactivate themselves")
-    u.is_active = body.is_active
+    u.is_active = is_active
     u.token_version += 1  # revoke sessions
-    audit(db, admin.id, "admin.user_activated" if body.is_active else "admin.user_deactivated", "user", u.id, {"reason": body.reason})
-    db.commit()
-    return user_admin_out(u)
+    audit(db, admin.id, "admin.user_activated" if is_active else "admin.user_deactivated", "user", u.id, _details(reason, batch))
+    return u
+
+
+def _details(reason: str, batch: str | None, **extra) -> dict:
+    d = {"reason": reason, **extra}
+    if batch:
+        d["batch_id"] = batch
+    return d
 
 
 def _doc_out(d: VerificationDocument) -> dict:
@@ -137,21 +153,53 @@ def download_document(document_id: int, admin: User = Depends(admin_only), db: S
 
 @router.post("/verifications/{business_id}/override")
 def override_verification(business_id: int, body: OverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    bp = _apply_override(db, admin, business_id, body.decision, body.reason)
+    db.commit()
+    intelligence.recompute_tier(db, bp.id)
+    db.refresh(bp)
+    return {"business_id": bp.id, "badge": bp.badge, "trust_score": bp.trust_score, "tier": bp.tier}
+
+
+def _apply_override(db: Session, admin: User, business_id: int, decision: str, reason: str, batch: str | None = None) -> BusinessProfile:
     bp = db.get(BusinessProfile, business_id)
     if not bp:
         raise not_found("Business")
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     # The Trust Score itself is left as computed; the override sets the badge and is recorded with its reason.
-    bp.badge = "verified" if body.decision == "approve" else "not_verified"
-    db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge=bp.badge, source="override", reason=body.reason, actor_id=admin.id))
+    bp.badge = "verified" if decision == "approve" else "not_verified"
+    db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge=bp.badge, source="override", reason=reason, actor_id=admin.id))
     audit(db, admin.id, "admin.verification_override", "business_profile", bp.id,
-          {"decision": body.decision, "reason": body.reason, "before": before, "after": {"badge": bp.badge, "trust_score": bp.trust_score}})
-    notify(db, bp.user_id, "verification", f"Verification {'approved' if body.decision == 'approve' else 'rejected'} by an administrator",
-           body.reason, "/business/verification")
+          _details(reason, batch, decision=decision, before=before, after={"badge": bp.badge, "trust_score": bp.trust_score}))
+    notify(db, bp.user_id, "verification", f"Verification {'approved' if decision == 'approve' else 'rejected'} by an administrator",
+           reason, "/business/verification")
+    return bp
+
+
+class ReuploadIn(Reasoned):
+    pass
+
+
+@router.post("/verifications/{business_id}/documents/{document_id}/request-reupload", responses=errors(401, 403, 404, 409, 422))
+def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """UC-4 alternative flow 3a: the badge is set to Pending and the business user is asked for a new document."""
+    bp = db.get(BusinessProfile, business_id)
+    if not bp:
+        raise not_found("Business")
+    d = db.get(VerificationDocument, document_id)
+    if not d or d.business_id != bp.id:
+        raise not_found("Document")
+    before = {"badge": bp.badge, "trust_score": bp.trust_score}
+    bp.badge = "pending"
+    d.status_message = f"Re-upload requested by an administrator: {body.reason}"[:500]
+    db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge="pending", source="reupload", reason=body.reason,
+                            actor_id=admin.id, details={"document_id": d.id, "doc_type": d.doc_type}))
+    audit(db, admin.id, "admin.reupload_requested", "verification_document", d.id,
+          {"reason": body.reason, "business_id": bp.id, "doc_type": d.doc_type, "before": before, "after": {"badge": bp.badge}})
+    notify(db, bp.user_id, "verification", f"Please re-upload your {d.doc_type} document", body.reason, "/business/verification")
     db.commit()
     intelligence.recompute_tier(db, bp.id)
     db.refresh(bp)
-    return {"business_id": bp.id, "badge": bp.badge, "trust_score": bp.trust_score, "tier": bp.tier}
+    return {"business_id": bp.id, "document_id": d.id, "badge": bp.badge, "status_message": d.status_message}
 
 
 def _alert_out(a: FraudAlert) -> dict:
@@ -171,13 +219,18 @@ def list_alerts(status: Literal["open", "dismissed", "confirmed"] | None = None,
 
 @router.patch("/alerts/{alert_id}")
 def update_alert(alert_id: int, body: AlertUpdateIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    a = _apply_alert(db, admin, alert_id, body.status, body.reason)
+    db.commit()
+    return _alert_out(a)
+
+
+def _apply_alert(db: Session, admin: User, alert_id: int, status: str, reason: str, batch: str | None = None) -> FraudAlert:
     a = db.get(FraudAlert, alert_id)
     if not a:
         raise not_found("Alert")
-    a.status, a.resolution_reason, a.resolved_by, a.resolved_at = body.status, body.reason, admin.id, utcnow()
-    audit(db, admin.id, f"admin.alert_{body.status}", "fraud_alert", a.id, {"reason": body.reason})
-    db.commit()
-    return _alert_out(a)
+    a.status, a.resolution_reason, a.resolved_by, a.resolved_at = status, reason, admin.id, utcnow()
+    audit(db, admin.id, f"admin.alert_{status}", "fraud_alert", a.id, _details(reason, batch))
+    return a
 
 
 @router.get("/moderation")
@@ -189,20 +242,105 @@ def moderation_queue(status: Literal["pending", "approved", "rejected", "removed
 
 @router.patch("/moderation/{review_id}")
 def moderate(review_id: int, body: ModerationIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
-    r = db.get(Review, review_id)
-    if not r:
-        raise not_found("Review")
-    new_status = {"approve": "approved", "reject": "rejected", "remove": "removed"}[body.action]
-    r.status, r.moderated_by, r.moderated_at = new_status, admin.id, utcnow()
-    db.add(ModerationRecord(target_type="review", target_id=r.id, action=body.action, reason=body.reason, actor_id=admin.id))
-    audit(db, admin.id, f"admin.review_{new_status}", "review", r.id, {"reason": body.reason})
-    from app.database.models import InvestorProfile
-    ip = db.get(InvestorProfile, r.investor_id)
-    if ip:
-        notify(db, ip.user_id, "review", f"Your review was {new_status}", body.reason, None)
+    r = _apply_moderation(db, admin, review_id, body.action, body.reason)
     db.commit()
     intelligence.recompute_tier(db, r.business_id)  # re-tier trigger after moderation (contract request)
     return review_out(db, r, include_status=True)
+
+
+def _apply_moderation(db: Session, admin: User, review_id: int, action: str, reason: str, batch: str | None = None) -> Review:
+    r = db.get(Review, review_id)
+    if not r:
+        raise not_found("Review")
+    new_status = {"approve": "approved", "reject": "rejected", "remove": "removed"}[action]
+    r.status, r.moderated_by, r.moderated_at = new_status, admin.id, utcnow()
+    db.add(ModerationRecord(target_type="review", target_id=r.id, action=action, reason=reason, actor_id=admin.id))
+    audit(db, admin.id, f"admin.review_{new_status}", "review", r.id, _details(reason, batch))
+    ip = db.get(InvestorProfile, r.investor_id)
+    if ip:
+        notify(db, ip.user_id, "review", f"Your review was {new_status}", reason, None)
+    return r
+
+
+# ---------------------------------------------------------------- batch actions (each item applied and audited individually)
+
+class BatchBase(Reasoned):
+    ids: list[int] = Field(min_length=1, max_length=100)
+
+    @field_validator("ids")
+    @classmethod
+    def _unique(cls, v: list[int]) -> list[int]:
+        return list(dict.fromkeys(v))
+
+
+class BatchOverrideIn(BatchBase):
+    decision: Literal["approve", "reject"]
+
+
+class BatchUserIn(BatchBase):
+    is_active: bool
+
+
+class BatchAlertIn(BatchBase):
+    status: Literal["dismissed", "confirmed"]
+
+
+class BatchModerationIn(BatchBase):
+    action: Literal["approve", "reject", "remove"]
+
+
+def _run_batch(db: Session, admin: User, kind: str, ids: list[int], reason: str, apply, extra: dict) -> tuple[dict, list[int]]:
+    """Apply `apply(id, batch_id)` to every id in its own savepoint so one failure does not undo the others.
+    A summary entry is audited in addition to the per-item entries (SEC-11: bulk overrides are traceable)."""
+    import uuid
+    batch_id = uuid.uuid4().hex
+    succeeded, failed = [], []
+    for item_id in ids:
+        sp = db.begin_nested()
+        try:
+            apply(item_id, batch_id)
+            sp.commit()
+            succeeded.append(item_id)
+        except AppError as exc:
+            sp.rollback()
+            failed.append({"id": item_id, "code": exc.code, "message": exc.message})
+    audit(db, admin.id, f"admin.batch_{kind}", "batch", batch_id,
+          {"reason": reason, "requested": ids, "succeeded": succeeded, "failed": [f["id"] for f in failed], **extra})
+    db.commit()
+    return {"batch_id": batch_id, "succeeded": succeeded, "failed": failed}, succeeded
+
+
+@router.post("/verifications/batch-override", responses=errors(401, 403, 422))
+def batch_override(body: BatchOverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    out, done = _run_batch(db, admin, "verification_override", body.ids, body.reason,
+                           lambda i, b: _apply_override(db, admin, i, body.decision, body.reason, b), {"decision": body.decision})
+    for bid in done:
+        intelligence.recompute_tier(db, bid)
+    return out
+
+
+@router.post("/users/batch", responses=errors(401, 403, 422))
+def batch_users(body: BatchUserIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    out, _ = _run_batch(db, admin, "user_update", body.ids, body.reason,
+                        lambda i, b: _apply_user_update(db, admin, i, body.is_active, body.reason, b), {"is_active": body.is_active})
+    return out
+
+
+@router.post("/alerts/batch", responses=errors(401, 403, 422))
+def batch_alerts(body: BatchAlertIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    out, _ = _run_batch(db, admin, "alert_update", body.ids, body.reason,
+                        lambda i, b: _apply_alert(db, admin, i, body.status, body.reason, b), {"status": body.status})
+    return out
+
+
+@router.post("/moderation/batch", responses=errors(401, 403, 422))
+def batch_moderation(body: BatchModerationIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    out, done = _run_batch(db, admin, "moderation", body.ids, body.reason,
+                           lambda i, b: _apply_moderation(db, admin, i, body.action, body.reason, b), {"action": body.action})
+    business_ids = {db.get(Review, i).business_id for i in done}
+    for bid in business_ids:
+        intelligence.recompute_tier(db, bid)
+    return out
 
 
 def _parse_dt(v: str | None, end: bool = False) -> datetime | None:
@@ -238,9 +376,13 @@ def audit_logs(from_: str | None = Query(None, alias="from"), to: str | None = N
         "created_at": _iso(a.created_at)})
 
 
-@router.get("/analytics")
+@router.get("/analytics", responses=errors(401, 403, 422))
 def platform_analytics(period: int = Query(30, ge=1, le=365, description="Period in days"), admin: User = Depends(admin_only),
                        db: Session = Depends(get_db)):
+    return _platform_analytics(period, db)
+
+
+def _platform_analytics(period: int, db: Session) -> dict:
     """FR-12.5: all values are real database counts for the period."""
     since = utcnow() - timedelta(days=period)
     count = lambda stmt: db.scalar(stmt) or 0  # noqa: E731
@@ -267,3 +409,81 @@ def platform_analytics(period: int = Query(30, ge=1, le=365, description="Period
         "moderation": {"pending_reviews": count(select(func.count()).where(Review.status == "pending")),
                        "open_alerts": count(select(func.count()).where(FraudAlert.status == "open"))},
     }
+
+
+class ReportActionIn(Reasoned):
+    action: Literal["uphold", "dismiss"]
+
+
+@router.get("/reports", response_model=ProfileReportPage, responses=errors(401, 403))
+def list_reports(status: Literal["open", "upheld", "dismissed"] | None = "open", params: PageParams = Depends(),
+                 admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """FR-12.4: profile reports awaiting action."""
+    stmt = select(ProfileReport)
+    if status:
+        stmt = stmt.where(ProfileReport.status == status)
+    return paginate(db, stmt.order_by(ProfileReport.created_at.asc(), ProfileReport.id.asc()), params, report_out)
+
+
+@router.patch("/reports/{report_id}", response_model=ProfileReportOut, responses=errors(401, 403, 404, 409, 422))
+def resolve_report(report_id: int, body: ReportActionIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """FR-12.4 / BR-12: resolve a profile report; a reason is mandatory and the action is audited."""
+    r = db.get(ProfileReport, report_id)
+    if not r:
+        raise not_found("Report")
+    if r.status != "open":
+        raise AppError(409, "already_resolved", "This report has already been resolved")
+    r.status = "upheld" if body.action == "uphold" else "dismissed"
+    r.resolved_by, r.resolution_reason, r.resolved_at = admin.id, body.reason, utcnow()
+    db.add(ModerationRecord(target_type="profile_report", target_id=r.id, action=body.action, reason=body.reason, actor_id=admin.id))
+    audit(db, admin.id, f"admin.report_{r.status}", "profile_report", r.id,
+          {"reason": body.reason, "target_type": r.target_type, "target_id": r.target_id})
+    if r.reporter_id:
+        notify(db, r.reporter_id, "report", f"Your profile report was {r.status}", body.reason, None)
+    db.commit()
+    return report_out(r)
+
+
+def _aware(d: datetime) -> datetime:
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def _bucket_start(d: datetime, bucket: str) -> date:
+    day = _aware(d).astimezone(timezone.utc).date()
+    return day - timedelta(days=day.weekday()) if bucket == "week" else day
+
+
+@router.get("/analytics/timeseries", response_model=TimeSeriesOut, responses=errors(401, 403, 422))
+def analytics_timeseries(period: int = Query(30, ge=1, le=365, description="Period in days"),
+                         bucket: Literal["day", "week"] = "day", admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """FR-12.5: per-day / per-week counts computed from stored records only. Empty buckets are reported as 0."""
+    end = utcnow()
+    start_day = (end - timedelta(days=period - 1)).date()
+    start = datetime(start_day.year, start_day.month, start_day.day, tzinfo=timezone.utc)
+    sources = {
+        "registrations": select(User.created_at).where(User.created_at >= start),
+        "business_registrations": select(User.created_at).where(User.created_at >= start, User.role == "business"),
+        "investor_registrations": select(User.created_at).where(User.created_at >= start, User.role == "investor"),
+        "verifications": select(TrustScoreRecord.created_at).where(TrustScoreRecord.created_at >= start, TrustScoreRecord.badge == "verified"),
+        "documents_uploaded": select(VerificationDocument.uploaded_at).where(VerificationDocument.uploaded_at >= start),
+        "reviews": select(Review.created_at).where(Review.created_at >= start),
+        "profile_reports": select(ProfileReport.created_at).where(ProfileReport.created_at >= start),
+    }
+    keys: list[date] = []
+    k = _bucket_start(start, bucket)
+    while k <= end.date():
+        keys.append(k)
+        k += timedelta(days=7 if bucket == "week" else 1)
+    series, totals = {}, {}
+    for name, stmt in sources.items():
+        counts = {key: 0 for key in keys}
+        for (ts,) in db.execute(stmt).all():
+            if ts is None:
+                continue
+            b = _bucket_start(ts, bucket)
+            if b in counts:
+                counts[b] += 1
+        series[name] = [{"period_start": key.isoformat(), "count": c} for key, c in counts.items()]
+        totals[name] = sum(counts.values())
+    return {"period_days": period, "bucket": bucket, "start": start.isoformat(), "end": end.isoformat(), "series": series, "totals": totals,
+            "source": "database records (users, trust_score_records badge=verified, verification_documents, reviews, profile_reports)"}
