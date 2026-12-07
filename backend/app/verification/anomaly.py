@@ -105,7 +105,10 @@ def scan_business(db, business_id: int) -> list[dict]:
     b = db.get(m.BusinessProfile, business_id)
     if b is None:
         return []
-    recs = sorted(b.financial_records or [], key=lambda r: r.year)
+    # Query directly: the ORM relationship may be stale within the request that just saved a record.
+    db.flush()
+    recs = list(db.scalars(select(m.FinancialRecord).where(m.FinancialRecord.business_id == b.id)
+                           .order_by(m.FinancialRecord.year)).all())
     if not recs:
         return []
     rec, prev = recs[-1], (recs[-2] if len(recs) > 1 else None)
