@@ -1,26 +1,31 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** VentureBridge mark: two piers joined by a rising arch. */
+/** The bridge from the VentureBridge logo on a white tile, so it reads on light and dark surfaces. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md bg-navy text-white", className)} aria-hidden>
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-        <path d="M3 18C5.5 9.5 18.5 9.5 21 6" />
-        <path d="M7 12.4V18M16.5 9.6V18" />
-        <circle cx="21" cy="6" r="1.4" fill="#b58aef" stroke="none" />
-      </svg>
+    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md bg-white p-0.5", className)} aria-hidden>
+      <Image src="/logo-icon.png" alt="" width={192} height={192} className="size-full" />
     </span>
   );
 }
 
+/**
+ * Header form: the investor, bridge and entrepreneur artwork with the name beside it.
+ * The "light" tone (dark backgrounds) shows the complete logo, tagline included, on a white card.
+ */
 export function Logo({ tone = "dark", className }: { tone?: "dark" | "light"; className?: string }) {
+  if (tone === "light") {
+    return (
+      <Link href="/" className={cn("inline-block rounded-lg bg-white p-4 focus-visible:outline-white", className)}>
+        <Image src="/logo-full.png" alt="VentureBridge: verified startups, matched investors" width={640} height={471} className="h-auto w-52" />
+      </Link>
+    );
+  }
   return (
-    <Link
-      href="/"
-      className={cn("flex items-center gap-2.5 rounded-md font-display text-md font-bold tracking-tight", tone === "dark" ? "text-ink" : "text-white focus-visible:outline-white", className)}
-    >
-      <LogoMark className={tone === "light" ? "bg-white/12 ring-1 ring-white/20" : undefined} />
+    <Link href="/" className={cn("flex items-center gap-2 rounded-md font-display text-md font-extrabold tracking-tight text-[#123a6b]", className)}>
+      <Image src="/logo-wide.png" alt="" width={440} height={130} className="h-8 w-auto sm:h-9" loading="eager" />
       <span>VentureBridge</span>
     </Link>
   );

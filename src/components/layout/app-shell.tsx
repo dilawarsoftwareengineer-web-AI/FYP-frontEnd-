@@ -110,7 +110,7 @@ function SidebarNav({ collapsed, drawer, onNavigate }: { collapsed: boolean; dra
 function Wordmark({ collapsed }: { collapsed?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-2.5 rounded-sm font-display text-md font-bold tracking-tight text-white focus-visible:outline-white" aria-label="VentureBridge home">
-      <LogoMark className="bg-white/12 ring-1 ring-white/20" />
+      <LogoMark />
       {!collapsed && "VentureBridge"}
     </Link>
   );
