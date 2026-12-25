@@ -19,3 +19,16 @@ class MessageClientId(Base):
     client_msg_id: Mapped[str] = mapped_column(String(64), nullable=False)
     message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), unique=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
+
+
+class ChatKey(Base):
+    """A user's chat identity (FR-8.4). The private key is encrypted in the browser with a passphrase the server
+    never receives."""
+    __tablename__ = "chat_keys"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    public_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    wrapped_key: Mapped[str] = mapped_column(String(400), nullable=False)
+    wrap_iv: Mapped[str] = mapped_column(String(24), nullable=False)
+    salt: Mapped[str] = mapped_column(String(64), nullable=False)
+    iterations: Mapped[int] = mapped_column(Integer, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)

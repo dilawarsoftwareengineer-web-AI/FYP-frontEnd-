@@ -7,13 +7,18 @@ Date: 2026-12-26. Reference: *VentureBridge SRS/SDS, FYP-II*. Module detail: [MO
 | Item | Result |
 | --- | --- |
 | Total requirements (60 functional, 16 business rules, 23 non-functional) | 99 |
-| Fully implemented and verified | 90 |
-| Partially implemented | 3 (FR-8.4, FR-9.1, NFR-A2) |
+| Fully implemented and verified | 93 |
+| Partially implemented | 0 |
 | Not implemented | 0 |
 | Needs verification (deployment, real documents or human study) | 6 |
-| Modules | 12 of 12 working; M-4, M-8 and M-9 have open limitations |
+| Modules | 12 of 12 working; M-4, M-8 and M-9 have limitations noted below |
 | Pages visited in the browser | 52 page views: public pages and all three roles |
 | Problems found and fixed | 39 (listed below) |
+
+## Completed 2026-12-26: end-to-end chat and the F1 target
+
+- **FR-8.4:** chat is now end-to-end encrypted in the browser. The server refuses plaintext. Verified by backend and browser tests in Chromium, Firefox and WebKit.
+- **FR-9.1, NFR-A2:** the funding model scores F1 0.812 on held-out synthetic data (was 0.7397) after removing class re-weighting; calibration error fell from 0.154 to 0.036. **Read with care:** always answering yes scores 0.817 on the same set, because 69% of rows are positive. ROC AUC (0.741) did not change. BO-4 is met as written; it is not evidence of real predictive accuracy.
 
 ## Fixed: altered documents could get the Verified badge
 
@@ -79,9 +84,9 @@ The indicators were already present in the test set used to choose this rule, so
 
 | Test | Result |
 | --- | --- |
-| Backend pytest, Windows (Python 3.14), final code | 563 passed, 2 skipped |
+| Backend pytest, Windows (Python 3.14), final code | 574 passed, 2 skipped |
 | Backend line coverage | 89% |
-| Frontend unit tests (Node 24), TypeScript, ESLint | 45 passed; pass; 0 errors, 6 warnings in old test fixtures |
+| Frontend unit tests (Node 24), TypeScript, ESLint | 49 passed; pass; 0 errors, 6 warnings in old test fixtures |
 | Playwright over HTTPS, Chromium, final build | 81 of 81 passed |
 | Playwright over HTTPS, Firefox and WebKit | WebKit 81 of 81. Firefox: each spec passed, but not all in one run (see below). Run before the last text and header changes |
 | Page walk, 52 page views, with axe | no script errors or accessibility violations; the expected 401 on public pages when signed out |
@@ -123,8 +128,8 @@ Loading a page does not exercise every control on it. Workflows are covered by t
 ## Known limitations
 
 1. Verification accuracy is measured on computer-generated documents only.
-2. The funding-success model is trained on synthetic data (F1 0.7397, target 0.75). Meeting BO-4 needs real outcome data.
-3. Chat encryption is server-side, not end-to-end.
+2. The funding-success model is trained on synthetic data; its F1 does not beat an always-yes baseline. Real outcome data is needed.
+3. Chat: a forgotten passphrase loses old messages, there is no forward secrecy, and the server is trusted to hand out the right public keys (compare the security code).
 4. WebSocket delivery works for a single API process only.
 5. Verification is document matching, not confirmation with SECP or FBR.
 6. The small local model often gives weak or garbled answers, and the first answers after start can exceed 10 s.

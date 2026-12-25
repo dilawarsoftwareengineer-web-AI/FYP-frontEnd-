@@ -1,9 +1,20 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { Api, expectErrorEnvelope } from "../fixtures/api";
 import { accounts, runId } from "../fixtures/env";
 import { uiLogin } from "../fixtures/ui";
 
 // Workflows 14-18. Requires the demo business & investor to be a matched pair (seed data).
+async function openChat(page: Page, convId: number | string, passphrase: string) {
+  await page.goto(`/dashboard/messages/${convId}`);
+  const fields = page.getByLabel(/chat passphrase/i);
+  const composer = page.getByRole("textbox", { name: /message/i });
+  await expect(fields.first().or(composer)).toBeVisible({ timeout: 20_000 });
+  if (await composer.isVisible()) return;
+  for (const field of await fields.all()) await field.fill(passphrase);
+  await page.getByRole("button", { name: /^(unlock|create chat key)$/i }).click();
+  await expect(composer).toBeVisible({ timeout: 30_000 });
+}
+
 test.describe.serial("Messaging, reviews, moderation", () => {
   let inv: Api, biz: Api, admin: Api;
   let businessId: string | number, businessUserId: string | number, convId: string | number, reviewId: string | number;
@@ -40,12 +51,16 @@ test.describe.serial("Messaging, reviews, moderation", () => {
     const a = await ctxA.newPage(), b = await ctxB.newPage();
     await uiLogin(a, accounts.investor.email, accounts.investor.password);
     await uiLogin(b, accounts.business.email, accounts.business.password);
-    await a.goto(`/dashboard/messages/${convId}`);
-    await b.goto(`/dashboard/messages/${convId}`);
+    // End-to-end chat: each side unlocks (or creates) its key. Seeded demo keys use the sign-in password.
+    await openChat(b, convId, accounts.business.password);
+    await openChat(a, convId, accounts.investor.password);
     const text = `hello from e2e ${runId}`;
     await a.getByRole("textbox", { name: /message/i }).fill(text);
     await a.getByRole("button", { name: /send/i }).click();
     await expect(b.getByText(text)).toBeVisible({ timeout: 15_000 }); // pushed via WS, no reload
+    // FR-8.4: what the server returns holds no readable text.
+    const history = await inv.json(await inv.get(`/api/conversations/${convId}/messages`), 200);
+    expect(JSON.stringify(history)).not.toContain(text);
     await ctxA.close(); await ctxB.close();
   });
 

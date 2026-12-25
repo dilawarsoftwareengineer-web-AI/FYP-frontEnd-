@@ -1,5 +1,6 @@
 import { wsUrl } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
+import type { Envelope } from "@/lib/e2e";
 
 export type SocketState = "connecting" | "open" | "reconnecting" | "closed" | "forbidden";
 
@@ -68,9 +69,9 @@ export class ChatSocket {
   }
 
   /** Returns false if the socket is not open (caller should fall back to REST). */
-  send(body: string): boolean {
+  send(e2e: Envelope): boolean {
     if (!this.ws || this.ws.readyState !== 1) return false;
-    this.ws.send(JSON.stringify({ type: "message", body }));
+    this.ws.send(JSON.stringify({ type: "message", e2e }));
     return true;
   }
 

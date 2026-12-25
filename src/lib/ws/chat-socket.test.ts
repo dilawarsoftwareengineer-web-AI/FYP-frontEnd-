@@ -48,14 +48,15 @@ describe("ChatSocket", () => {
     s.connect();
     const ws = FakeWS.instances[0];
     expect(ws.url).toBe("ws://localhost:8000/ws/chat/7");
-    expect(s.send("hi")).toBe(false);
+    const sealed = { ciphertext: "c", iv: "i", sender_key: "s", recipient_key: "r" };
+    expect(s.send(sealed)).toBe(false);
     ws.open();
     expect(states).toEqual(["connecting", "open"]);
     ws.onmessage?.({ data: JSON.stringify({ msg_id: 1, sender_id: 2, ciphertext: "x", sent_at: "t" }) });
     ws.onmessage?.({ data: "not json" });
     expect(msgs).toHaveLength(1);
-    expect(s.send("hello")).toBe(true);
-    expect(JSON.parse(ws.sent[0])).toEqual({ type: "message", body: "hello" });
+    expect(s.send(sealed)).toBe(true);
+    expect(JSON.parse(ws.sent[0])).toEqual({ type: "message", e2e: sealed });
   });
 
   it("reconnects with backoff after an abnormal close", () => {

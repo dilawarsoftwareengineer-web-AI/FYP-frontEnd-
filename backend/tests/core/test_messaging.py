@@ -5,6 +5,7 @@ from starlette.websockets import WebSocketDisconnect
 from app.database.models import Message, Recommendation
 from app.database.session import SessionLocal
 from tests.core.conftest import business_client, investor_client, new_client
+from tests.messaging.e2e_helpers import chat_pair
 
 
 def _clear_recs():
@@ -51,15 +52,16 @@ def test_matched_chat_encrypted_history_and_unread(db):
     r = inv.post("/api/conversations", json={"counterpart_id": bp["user_id"]})
     assert r.status_code == 201
     conv_id = r.json()["conv_id"]
-    r = inv.post(f"/api/conversations/{conv_id}/messages", json={"body": "Secret plan PKR 5M"})
-    assert r.status_code == 201 and r.json()["body"] == "Secret plan PKR 5M"
+    sender, reader = chat_pair(inv, biz, conv_id)
+    r = sender.send("Secret plan PKR 5M")
+    assert r.status_code == 201 and r.json()["body"] is None and reader.open(r.json()) == "Secret plan PKR 5M"
     row = db.scalar(select(Message))
-    assert b"Secret plan" not in row.ciphertext and len(row.nonce) == 12
+    assert b"Secret plan" not in row.ciphertext and len(row.nonce) == 12 and row.key_version == 2
     convs = biz.get("/api/conversations").json()["items"]
     assert convs[0]["unread"] == 1 and convs[0]["counterpart"]["role"] == "investor"
-    assert biz.get("/api/notifications/unread-count").json()["unread"] == 1
+    assert biz.get("/api/notifications/unread-count").json()["unread"] == 2  # the message and the set-up-chat prompt
     msgs = biz.get(f"/api/conversations/{conv_id}/messages").json()["items"]
-    assert [m["body"] for m in msgs] == ["Secret plan PKR 5M"]
+    assert [reader.open(m) for m in msgs] == ["Secret plan PKR 5M"] == [sender.open(m) for m in msgs]
     assert biz.get("/api/conversations").json()["items"][0]["unread"] == 0
     assert biz.get("/api/notifications/unread-count").json()["unread"] == 0
     outsider, _ = investor_client("outsider@example.com")
@@ -81,11 +83,12 @@ def test_websocket_delivery_and_auth():
     assert exc.value.code == 4403
     # Note: Starlette's TestClient runs each socket on its own event loop, so cross-socket fan-out is
     # not observable here; the sender's own echo plus persisted history verify the delivery path.
+    sender, reader = chat_pair(inv, biz, conv_id)
     with inv.websocket_connect(f"/ws/chat/{conv_id}") as wi:
-        wi.send_json({"type": "message", "body": "hello over ws"})
+        wi.send_json({"type": "message", "e2e": sender.seal("hello over ws")})
         got_i = wi.receive_json()
-        assert got_i["body"] == "hello over ws" and got_i["sender_id"] == ip["user_id"]
-        wi.send_json({"type": "message", "body": "   "})
+        assert reader.open(got_i) == "hello over ws" and got_i["sender_id"] == ip["user_id"]
+        wi.send_json({"type": "message", "body": "plaintext is refused"})
         assert wi.receive_json()["type"] == "error"
     hist = biz.get(f"/api/conversations/{conv_id}/messages").json()["items"]
     assert len(hist) == 1

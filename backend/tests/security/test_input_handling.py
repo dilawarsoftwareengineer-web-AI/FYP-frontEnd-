@@ -13,6 +13,8 @@ from tests.security.conftest import (PNG_1PX, STORAGE_DIR, business_client, inve
 
 
 # ------------------------------------------------------------------ uploads
+from tests.messaging.e2e_helpers import chat_pair
+
 def _upload(c, data, name="doc.png", ctype="image/png", doc_type=None):
     from app.verification import engine
     doc_type = doc_type or engine.DOC_TYPES[0]
@@ -175,9 +177,11 @@ def test_message_xss_payload_is_returned_only_as_json_data():
     biz, bp = business_client()
     match(ip["id"], bp["id"])
     cid = inv.post("/api/conversations", json={"counterpart_id": bp["user_id"]}).json()["conv_id"]
-    assert inv.post(f"/api/conversations/{cid}/messages", json={"body": XSS}).status_code == 201
+    me, reader = chat_pair(inv, biz, cid)
+    assert me.send(XSS).status_code == 201
     r = biz.get(f"/api/conversations/{cid}/messages")
     _assert_safe_json(r)
+    assert reader.open(r.json()["items"][0]) == XSS
 
 
 def test_profile_xss_in_name_is_returned_only_as_json_data():
@@ -194,10 +198,11 @@ def test_review_text_length_bounded():
 
 def test_message_body_length_bounded():
     inv, ip = investor_client()
-    _, bp = business_client()
+    biz, bp = business_client()
     match(ip["id"], bp["id"])
     cid = inv.post("/api/conversations", json={"counterpart_id": bp["user_id"]}).json()["conv_id"]
-    assert inv.post(f"/api/conversations/{cid}/messages", json={"body": "x" * 100_000}).status_code in (413, 422)
+    me, _ = chat_pair(inv, biz, cid)
+    assert me.send("x" * 100_000).status_code in (413, 422)
 
 
 def test_error_responses_do_not_leak_stack_traces():

@@ -17,7 +17,8 @@ from app.database.models import (BusinessProfile, Conversation, ConversationPart
                                  Notification, User, utcnow)
 from app.database.session import get_db
 from app.messaging.service import (MAX_FRAME_BYTES, conversation_out, ensure_participants, is_matched, manager, message_out,
-                                   participant_conversation, store_message_idempotent)
+                                   participant_conversation, public_key_of, store_message_idempotent)
+from app.messaging.models import ChatKey
 from app.notifications.service import notify
 from app.security.deps import get_current_user, require_role, user_from_token
 
@@ -29,8 +30,24 @@ class ConversationIn(BaseModel):
     counterpart_id: int = Field(description="User id of the counterpart (business or investor user)")
 
 
+class Envelope(BaseModel):
+    """A message encrypted in the sender's browser; all values are base64."""
+    ciphertext: str = Field(max_length=21400)
+    iv: str = Field(max_length=24)
+    sender_key: str = Field(max_length=200)
+    recipient_key: str = Field(max_length=200)
+
+
+class ChatKeyIn(BaseModel):
+    public_key: str = Field(min_length=80, max_length=200, pattern=r"^[A-Za-z0-9+/=]+$")
+    wrapped_key: str = Field(min_length=80, max_length=400, pattern=r"^[A-Za-z0-9+/=]+$")
+    wrap_iv: str = Field(min_length=16, max_length=24, pattern=r"^[A-Za-z0-9+/=]+$")
+    salt: str = Field(min_length=16, max_length=64, pattern=r"^[A-Za-z0-9+/=]+$")
+    iterations: int = Field(ge=600_000, le=5_000_000)
+
+
 class MessageIn(BaseModel):
-    body: str = Field(min_length=1, max_length=4000)
+    e2e: Envelope
     client_msg_id: str | None = Field(default=None, max_length=64, description="Client-generated id; resending it is idempotent")
 
 
@@ -111,6 +128,41 @@ def respond_introduction(intro_id: int, body: IntroductionDecision, user: User =
     return intro_out(db, i)
 
 
+# ---------------- Chat keys (FR-8.4) ----------------
+@router.get("/api/chat-keys/me")
+def my_chat_key(user: User = Depends(require_role("investor", "business")), db: Session = Depends(get_db)):
+    k = db.get(ChatKey, user.id)
+    if not k:
+        return {"exists": False}
+    return {"exists": True, "public_key": k.public_key, "wrapped_key": k.wrapped_key, "wrap_iv": k.wrap_iv, "salt": k.salt,
+            "iterations": k.iterations}
+
+
+@router.put("/api/chat-keys/me")
+def set_chat_key(body: ChatKeyIn, user: User = Depends(require_role("investor", "business")), db: Session = Depends(get_db)):
+    """Create or replace the caller's chat key. Replacing it makes earlier messages unreadable to this user."""
+    k = db.get(ChatKey, user.id)
+    replaced = k is not None
+    if not k:
+        k = ChatKey(user_id=user.id)
+        db.add(k)
+    for field, value in body.model_dump().items():
+        setattr(k, field, value)
+    k.updated_at = utcnow()
+    audit(db, user.id, "chat.key_replaced" if replaced else "chat.key_created", "user", user.id)
+    db.commit()
+    return {"exists": True}
+
+
+def _ask_to_set_up(db: Session, conv: Conversation, user_id: int, from_name: str) -> None:
+    """One unread prompt per conversation, so that the other side can receive messages."""
+    title = f"Set up secure chat to exchange messages with {from_name}"
+    link = f"/dashboard/messages/{conv.id}"
+    if not db.scalar(select(Notification.id).where(Notification.user_id == user_id, Notification.title == title,
+                                                   Notification.is_read.is_(False)).limit(1)):
+        notify(db, user_id, "message", title, None, link)
+
+
 # ---------------- Conversations ----------------
 @router.get("/api/conversations")
 def list_conversations(user: User = Depends(require_role("investor", "business")), db: Session = Depends(get_db)):
@@ -134,6 +186,8 @@ def open_conversation(body: ConversationIn, user: User = Depends(require_role("i
         db.flush()
         audit(db, user.id, "conversation.opened", "conversation", conv.id)
     ensure_participants(conv, [ip.user_id, bp.user_id])
+    if not public_key_of(db, counterpart.id):
+        _ask_to_set_up(db, conv, counterpart.id, ip.display_name if user.role == "investor" else bp.name)
     db.commit()
     return {"conv_id": conv.id, **conversation_out(db, conv, user)}
 
@@ -172,7 +226,7 @@ def mark_conversation_read(conv_id: int, user: User = Depends(get_current_user),
 async def send_message_rest(conv_id: int, body: MessageIn, response: Response, user: User = Depends(get_current_user),
                             db: Session = Depends(get_db)):
     conv = participant_conversation(db, conv_id, user)
-    m, created = store_message_idempotent(db, conv, user, body.body, body.client_msg_id)
+    m, created = store_message_idempotent(db, conv, user, body.e2e.model_dump(), body.client_msg_id)
     out = message_out(m, body.client_msg_id)
     if created:
         await manager.broadcast(conv.id, {"type": "message", **out})
@@ -221,7 +275,7 @@ async def chat_ws(websocket: WebSocket, conv_id: int, db: Session = Depends(get_
                 if user_from_token(db, websocket.cookies.get(settings.session_cookie_name)) is None:
                     await websocket.close(code=4401)  # session revoked / token expired mid-connection
                     break
-                m, created = store_message_idempotent(db, conv, user, str(data.get("body", "")), cid)
+                m, created = store_message_idempotent(db, conv, user, data.get("e2e"), cid)
             except AppError as exc:
                 db.rollback()
                 await websocket.send_json({"type": "error", "code": exc.code, "message": exc.message, "client_msg_id": cid

@@ -58,6 +58,8 @@ POLICY: dict[tuple[str, str], object] = {
     ("POST", "/api/introductions"): I,
     ("GET", "/api/introductions"): B | I,
     ("POST", "/api/introductions/{intro_id}/respond"): B,
+    ("GET", "/api/chat-keys/me"): B | I,
+    ("PUT", "/api/chat-keys/me"): B | I,
     ("GET", "/api/conversations"): B | I,
     ("POST", "/api/conversations"): B | I,
     ("GET", "/api/conversations/{conv_id}/messages"): ANY,
@@ -273,7 +275,7 @@ def test_idor_conversation_non_participant(world):
     cid = world["conv_id"]
     for c in (world["inv_a"], world["biz_a"]):
         assert c.get(f"/api/conversations/{cid}/messages").status_code == 403
-        assert c.post(f"/api/conversations/{cid}/messages", json={"body": "intrude"}).status_code == 403
+        assert c.post(f"/api/conversations/{cid}/messages", json={"e2e": {"ciphertext": "a" * 40, "iv": "a" * 16, "sender_key": "a", "recipient_key": "a"}}).status_code == 403
         assert c.post(f"/api/conversations/{cid}/read").status_code == 403
 
 

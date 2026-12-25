@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, type ReactN
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, onUnauthorized } from "@/lib/api/client";
 import { authApi } from "@/lib/api/endpoints";
+import { deviceKeys } from "@/lib/e2e";
 import type { CurrentUser, Role } from "@/lib/api/types";
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await authApi.logout();
     } finally {
+      await deviceKeys.clear();
       qc.clear();
       qc.setQueryData(ME_KEY, null);
     }

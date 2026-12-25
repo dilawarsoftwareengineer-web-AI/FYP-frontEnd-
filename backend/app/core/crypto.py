@@ -1,4 +1,5 @@
-"""AES-256-GCM helpers for at-rest encryption (messages, documents).
+"""AES-256-GCM helpers for server-side at-rest encryption (documents, and messages sent before chat became
+end-to-end encrypted; new messages are encrypted in the browser and never pass through here).
 
 This is server-side encryption at rest. It is NOT end-to-end encryption:
 the server holds the keys and can decrypt content.

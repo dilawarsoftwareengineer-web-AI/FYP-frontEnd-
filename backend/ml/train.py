@@ -28,11 +28,13 @@ F1_ACCEPTANCE = 0.75  # BO-4
 
 
 def build_pipeline() -> Pipeline:
+    # No class re-weighting: it shifted every probability away from the observed funding rate, and the
+    # displayed percentage and the BR-13 risk bands need calibrated probabilities.
     pre = ColumnTransformer([
         ("num", StandardScaler(), NUMERIC),
         ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
-    return Pipeline([("pre", pre), ("clf", LogisticRegression(class_weight="balanced", max_iter=2000))])
+    return Pipeline([("pre", pre), ("clf", LogisticRegression(max_iter=2000))])
 
 
 def train(version: str = "v1", rows: int = 3000, seed: int = 42) -> dict:
@@ -40,7 +42,7 @@ def train(version: str = "v1", rows: int = 3000, seed: int = 42) -> dict:
     X, y = df[FEATURES], df["funded_12m"]
     X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.2, stratify=y, random_state=seed)
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
-    search = GridSearchCV(build_pipeline(), {"clf__C": [0.01, 0.1, 1.0, 10.0]}, scoring="f1", cv=cv)
+    search = GridSearchCV(build_pipeline(), {"clf__C": [0.01, 0.1, 1.0, 10.0]}, scoring="neg_log_loss", cv=cv)
     search.fit(X_tr, y_tr)
     model = search.best_estimator_
     pred = model.predict(X_te)
@@ -51,15 +53,17 @@ def train(version: str = "v1", rows: int = 3000, seed: int = 42) -> dict:
         "dataset": SYNTHETIC_NOTICE, "synthetic": True, "rows": rows, "seed": seed,
         "class_balance": {"positive": int(y.sum()), "negative": int((1 - y).sum())},
         "split": {"train": len(X_tr), "test": len(X_te), "stratified": True},
-        "cv": {"folds": 5, "scoring": "f1", "best_C": search.best_params_["clf__C"],
-               "mean_f1_by_C": {str(c): round(float(s), 4) for c, s in zip(search.cv_results_["param_clf__C"], search.cv_results_["mean_test_score"])}},
+        "cv": {"folds": 5, "scoring": "neg_log_loss", "best_C": search.best_params_["clf__C"],
+               "mean_neg_log_loss_by_C": {str(c): round(float(s), 4) for c, s in zip(search.cv_results_["param_clf__C"], search.cv_results_["mean_test_score"])}},
         "test": {"f1": round(f1, 4), "precision": round(float(precision_score(y_te, pred)), 4),
                  "recall": round(float(recall_score(y_te, pred)), 4), "accuracy": round(float(accuracy_score(y_te, pred)), 4),
                  "roc_auc": round(float(roc_auc_score(y_te, proba)), 4),
                  "confusion_matrix": {"labels": [0, 1], "matrix": confusion_matrix(y_te, pred).tolist()}},
+        # F1 alone flatters a model when most rows are positive, so the trivial classifier is recorded beside it.
+        "baseline_always_positive": {"f1": round(float(f1_score(y_te, [1] * len(y_te))), 4), "roc_auc": 0.5},
         "acceptance": {"criterion": f"F1 >= {F1_ACCEPTANCE} (BO-4)", "passed_on_synthetic": f1 >= F1_ACCEPTANCE,
                        "note": "Measured on SYNTHETIC data only; real-world performance is unknown."},
-        "features": FEATURES, "class_weight": "balanced",
+        "features": FEATURES, "class_weight": None,
         "trained_at": datetime.now(timezone.utc).isoformat(), "sklearn": sklearn.__version__, "python": platform.python_version(),
     }
     ART.mkdir(parents=True, exist_ok=True)

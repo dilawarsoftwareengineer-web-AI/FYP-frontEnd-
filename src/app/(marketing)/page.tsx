@@ -33,7 +33,7 @@ const FEATURES: Feature[] = [
 ];
 
 const SECURITY = [
-  { icon: Lock, title: "Encrypted storage", body: "Documents and messages are encrypted at rest." },
+  { icon: Lock, title: "Encrypted storage", body: "Documents are encrypted at rest; messages are end-to-end encrypted." },
   { icon: KeyRound, title: "Role-based access", body: "Business, investor and admin roles see only what they are allowed to. Sessions use HttpOnly cookies." },
   { icon: ScrollText, title: "Audit logs", body: "Administrative actions such as verification overrides are recorded." },
   { icon: Trash2, title: "Data retention", body: "CNIC numbers are masked in lists, and you can request deletion of your account and documents." },

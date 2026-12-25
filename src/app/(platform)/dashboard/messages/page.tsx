@@ -17,7 +17,7 @@ export default function MessagesPage() {
   });
   return (
     <>
-      <PageHeader title="Messages" description="Conversations with matched investors and businesses. Messages are encrypted at rest on the server (not end-to-end)." />
+      <PageHeader title="Messages" description="Conversations with matched investors and businesses. Messages are end-to-end encrypted: only you and the other person can read them." />
       <IntroductionsPanel />
       <QueryState
         query={q}

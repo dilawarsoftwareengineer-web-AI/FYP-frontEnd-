@@ -15,21 +15,21 @@
   },
   "cv": {
     "folds": 5,
-    "scoring": "f1",
-    "best_C": 1.0,
-    "mean_f1_by_C": {
-      "0.01": 0.7548,
-      "0.1": 0.7529,
-      "1.0": 0.7573,
-      "10.0": 0.7571
+    "scoring": "neg_log_loss",
+    "best_C": 0.1,
+    "mean_neg_log_loss_by_C": {
+      "0.01": -0.5413,
+      "0.1": -0.5358,
+      "1.0": -0.5366,
+      "10.0": -0.5368
     }
   },
   "test": {
-    "f1": 0.7397,
-    "precision": 0.8269,
-    "recall": 0.6691,
-    "accuracy": 0.675,
-    "roc_auc": 0.7404,
+    "f1": 0.8122,
+    "precision": 0.741,
+    "recall": 0.8986,
+    "accuracy": 0.7133,
+    "roc_auc": 0.7408,
     "confusion_matrix": {
       "labels": [
         0,
@@ -37,19 +37,23 @@
       ],
       "matrix": [
         [
-          128,
-          58
+          56,
+          130
         ],
         [
-          137,
-          277
+          42,
+          372
         ]
       ]
     }
   },
+  "baseline_always_positive": {
+    "f1": 0.8166,
+    "roc_auc": 0.5
+  },
   "acceptance": {
     "criterion": "F1 >= 0.75 (BO-4)",
-    "passed_on_synthetic": false,
+    "passed_on_synthetic": true,
     "note": "Measured on SYNTHETIC data only; real-world performance is unknown."
   },
   "features": [
@@ -62,8 +66,8 @@
     "sector",
     "stage"
   ],
-  "class_weight": "balanced",
-  "trained_at": "2026-12-05T23:27:17.265404+00:00",
+  "class_weight": null,
+  "trained_at": "2026-12-25T20:55:30.971351+00:00",
   "sklearn": "1.9.0",
-  "python": "3.12.0"
+  "python": "3.12.16"
 }

@@ -157,6 +157,7 @@ export function adaptConversation(r: Raw): T.Conversation {
     counterpart_id: num(other.user_id) ?? undefined,
     counterpart_name: str(r.counterpart_name ?? other.name),
     counterpart_role: (str(other.role) as T.Role | null) ?? null,
+    peer_key: str(r.peer_key),
     last_message: str(r.last_message),
     last_message_at: str(r.last_message_at),
     unread_count: num(r.unread_count ?? r.unread) ?? 0,

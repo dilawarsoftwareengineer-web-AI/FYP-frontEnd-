@@ -297,9 +297,12 @@ class Message(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True, nullable=False)
     sender_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)  # AES-256-GCM; no plaintext column exists
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)  # AES-256-GCM from the sender's browser; no plaintext column exists
     nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     key_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    # key_version 2 (end-to-end): the public keys the browser used, so history stays readable if a peer resets theirs.
+    sender_key: Mapped[str | None] = mapped_column(String(200))
+    recipient_key: Mapped[str | None] = mapped_column(String(200))
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True, nullable=False)
 
     __table_args__ = (Index("ix_messages_conv_sent", "conversation_id", "sent_at"),)

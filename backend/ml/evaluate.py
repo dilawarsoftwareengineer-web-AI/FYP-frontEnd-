@@ -32,7 +32,7 @@ GRID = {"clf__C": [0.01, 0.1, 1.0, 10.0]}
 
 
 def _fit(X, y, seed):
-    s = GridSearchCV(build_pipeline(), GRID, scoring="f1", cv=StratifiedKFold(5, shuffle=True, random_state=seed))
+    s = GridSearchCV(build_pipeline(), GRID, scoring="neg_log_loss", cv=StratifiedKFold(5, shuffle=True, random_state=seed))
     s.fit(X, y)
     return s.best_estimator_, s.best_params_["clf__C"]
 

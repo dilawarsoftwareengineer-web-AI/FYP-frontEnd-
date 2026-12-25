@@ -34,6 +34,7 @@ from app.core.config import settings  # noqa: E402
 from app.database.models import BusinessProfile, BusinessProfileVersion, FinancialRecord, InvestorProfile, InvestorSector, User  # noqa: E402
 from app.database.session import SessionLocal  # noqa: E402
 from app.security.passwords import hash_password, password_problems  # noqa: E402
+from scripts import chat_crypto  # noqa: E402
 
 # Fictional businesses. "docs" = which synthetic documents the pipeline uploads: the Healthtech
 # business deliberately uploads only two, so the real engine leaves it Pending (C < 1).
@@ -153,6 +154,18 @@ class _Session:
         return r.json()
 
 
+def _chat_identity(session: "_Session", passphrase: str):
+    """(user id, private key, public key) for a demo account, creating the key on first use."""
+    stored = session.call("GET", "/api/chat-keys/me")
+    if stored["exists"]:
+        private, public = chat_crypto.unwrap(passphrase, stored), stored["public_key"]
+    else:
+        private, body = chat_crypto.new_identity(passphrase)
+        session.call("PUT", "/api/chat-keys/me", json=body)
+        public = body["public_key"]
+    return session.call("GET", "/api/auth/me")["user_id"], private, public
+
+
 def run_pipeline(admin_pw: str, biz_pw: str, inv_pw: str) -> None:
     from app.main import app
     from app.verification import engine
@@ -198,8 +211,13 @@ def run_pipeline(admin_pw: str, biz_pw: str, inv_pw: str) -> None:
             print(f"   {inv_email} -> {biz_email}: not matched by the engine, no conversation ({conv.get('error', conv)})")
             continue
         cid = conv["conv_id"]
-        si.call("POST", f"/api/conversations/{cid}/messages", json={"body": msg, "client_msg_id": f"demo-{cid}-1"})
-        sb.call("POST", f"/api/conversations/{cid}/messages", json={"body": reply, "client_msg_id": f"demo-{cid}-2"})
+        # Demo only: each account's chat passphrase is its sign-in password. Real users choose their own.
+        inv_id, inv_key, inv_pub = _chat_identity(si, inv_pw)
+        biz_id, biz_key, biz_pub = _chat_identity(sb, biz_pw)
+        for n, (session, key, mine, peer, sender_id, text) in enumerate(
+                ((si, inv_key, inv_pub, biz_pub, inv_id, msg), (sb, biz_key, biz_pub, inv_pub, biz_id, reply)), start=1):
+            session.call("POST", f"/api/conversations/{cid}/messages",
+                         json={"e2e": chat_crypto.encrypt(key, mine, peer, cid, sender_id, text), "client_msg_id": f"demo-{cid}-{n}"})
         bid = bids[ids[biz_email]]
         mine = si.call("GET", "/api/investors/me/reviews")
         if not any(r.get("business_id") == bid for r in mine.get("items", [])):

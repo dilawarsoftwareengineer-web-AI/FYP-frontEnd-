@@ -58,9 +58,9 @@ How the two halves connect: the browser calls `NEXT_PUBLIC_API_URL` through `src
 - **Code:** `backend/app/messaging`; `dashboard/messages`, `src/lib/ws/chat-socket.ts`.
 - **API:** `/introductions`, `/conversations`, `/conversations/{id}/messages|read`, WebSocket `/ws/chat/{id}`.
 - **Data:** `conversations`, `conversation_participants`, `messages`, `message_client_ids`, `introductions`.
-- **How it works:** only matched pairs can open a conversation (BR-8). Message bodies are AES-GCM encrypted in the database.
+- **How it works:** only matched pairs can open a conversation (BR-8). Messages are end-to-end encrypted: ECDH P-256, HKDF-SHA256, AES-256-GCM in the browser (`src/lib/e2e.ts`). Each user sets a chat passphrase; the server keeps the public key and the passphrase-encrypted private key (`/chat-keys/me`, table `chat_keys`). The private key is held non-extractable on the device and cleared at sign-out.
 - **Changed 2026-12-25:** counterpart names showed as "[object Object]"; messages sent before the recipient's socket joined were never shown; the unread marker did not clear on opening.
-- **Limitations:** encryption is server-side at rest plus TLS, not client-side end-to-end (SRS TBD-5 allows this fallback). The WebSocket registry is per process, so running several API instances needs a message broker.
+- **Limitations:** a forgotten passphrase means earlier messages cannot be read. Someone must set up secure chat before they can be sent a message (they are notified). Messages sent before 2026-12-26 remain server-encrypted. The server distributes public keys and serves the app code, so it is trusted not to substitute either; users can compare the security code shown in a conversation. No forward secrecy. The WebSocket registry is per process, so running several API instances needs a message broker.
 
 ## M-9 Predictive analytics and assistant
 - **Code:** `backend/app/analytics`, `backend/app/assistant`, `backend/ml`; `dashboard/analytics`, `fundability-report`, `assistant`.
@@ -69,7 +69,7 @@ How the two halves connect: the browser calls `NEXT_PUBLIC_API_URL` through `src
 - **How it works:** logistic regression gives success probability and risk band. Health score and runway are formulas from the SRS. The report compares the business with the median of verified businesses in the same sector (BR-11) and lists actions in priority order.
 - **Configuration:** `RUNWAY_WARNING_MONTHS` (default 6); `ASSISTANT_PROVIDER`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`; `OPENAI_BASE_URL` and `ASSISTANT_MAX_TOKENS` for an OpenAI-compatible server such as the local one in `docker-compose.free-services.yml`.
 - **Changed 2026-12-25:** peer benchmark and charts added to the PDF; startups and established businesses see different panels (FR-2.3); runway warning (FR-10.3).
-- **Limitations:** the model is trained on synthetic data and scores F1 0.7397, below the 75% target (BO-4). The assistant was tested with a free local model only; no paid provider has been tested.
+- **Limitations:** the model is trained on synthetic data. F1 0.812 meets the 75% target (BO-4), but a model that always says yes scores 0.817 on the same test set; ROC AUC 0.741 is the better measure of skill. Class re-weighting was removed on 2026-12-26, which cut calibration error from 0.154 to 0.036. The assistant was tested with a free local model only; no paid provider has been tested.
 
 ## M-10 Charts and comparison
 - **Code:** `backend/app/visualization`; `src/components/charts`, `dashboard/compare`.

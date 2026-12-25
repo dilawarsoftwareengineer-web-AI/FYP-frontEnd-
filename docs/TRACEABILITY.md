@@ -4,10 +4,10 @@ Checked 2026-12-26 against *VentureBridge SRS/SDS FYP-II*. Evidence: **BT** = ba
 
 | Group | Total | Complete | Partial | Not implemented | Incorrect | Needs verification |
 | --- | --- | --- | --- | --- | --- | --- |
-| Functional | 60 | 58 | 2 | 0 | 0 | 0 |
+| Functional | 60 | 60 | 0 | 0 | 0 | 0 |
 | Business rules | 16 | 16 | 0 | 0 | 0 | 0 |
-| Non-functional | 23 | 16 | 1 | 0 | 0 | 6 |
-| All | 99 | 90 | 3 | 0 | 0 | 6 |
+| Non-functional | 23 | 17 | 0 | 0 | 0 | 6 |
+| All | 99 | 93 | 0 | 0 | 0 | 6 |
 
 ## Functional requirements
 
@@ -49,9 +49,9 @@ Checked 2026-12-26 against *VentureBridge SRS/SDS FYP-II*. Evidence: **BT** = ba
 | FR-8.1 | One-to-one channel | COMPLETE | BT, E2E |  |
 | FR-8.2 | Persistent history | COMPLETE | BT, E2E |  |
 | FR-8.3 | Real-time delivery | COMPLETE | BT, E2E | Messages could be lost while the socket connected; fixed |
-| FR-8.4 | End-to-end encryption | PARTIALLY IMPLEMENTED | BT | Server-side AES-GCM at rest plus TLS; no client-side end-to-end (SRS TBD-5 fallback) |
+| FR-8.4 | End-to-end encryption | COMPLETE | BT, E2E | Browser encrypts and decrypts (ECDH P-256, AES-256-GCM); server stores ciphertext and passphrase-wrapped keys only. Chromium, Firefox, WebKit |
 | FR-8.5 | Message notifications | COMPLETE | BT, BR | Links and unread marker fixed |
-| FR-9.1 | Funding success probability | PARTIALLY IMPLEMENTED | BT, BR | Displayed and working, but the acceptance criterion also requires F1 >= 75%; measured 0.7397 on synthetic data |
+| FR-9.1 | Funding success probability | COMPLETE | BT, BR | F1 0.812 on held-out SYNTHETIC data (target 0.75). A model that always says yes scores 0.817, so see NFR-A2 |
 | FR-9.2 | Risk category | COMPLETE | BT, BR |  |
 | FR-9.3 | Expected ROI | COMPLETE | BT, BR | Benchmark is the sector median of investor portfolio entries |
 | FR-9.4 | Health Score | COMPLETE | BT, BR |  |
@@ -108,7 +108,7 @@ Checked 2026-12-26 against *VentureBridge SRS/SDS FYP-II*. Evidence: **BT** = ba
 | NFR-R2 | Daily backups, 24 h recovery point | NEEDS VERIFICATION | Backup and restore of PostgreSQL, MongoDB and files passed; the daily schedule must be set up on the deployment host |
 | NFR-R3 | External service failure does not stop core functions | COMPLETE | Entire audit ran without LLM, SMTP or MongoDB |
 | NFR-A1 | Verification accuracy above 90% | NEEDS VERIFICATION | Synthetic labelled set of 60: 60/60 correct after flagged sets are held for review (30 genuine verified, 30 altered not verified). Real scanned documents not tested |
-| NFR-A2 | Classifier F1 at least 75% | PARTIALLY IMPLEMENTED | 0.7397 on synthetic data |
+| NFR-A2 | Classifier F1 at least 75% | COMPLETE | Met on SYNTHETIC data only: F1 0.812, ROC AUC 0.741. The target does not show skill here (always-yes F1 0.817); re-measure on real outcomes |
 | NFR-A3 | 40% fewer mismatches | NEEDS VERIFICATION | Needs a pilot study |
 | NFR-A4 | 50% less screening time | NEEDS VERIFICATION | Needs a pilot study |
 | NFR-S1 | HTTPS/WSS everywhere | COMPLETE | Full stack run behind nginx: HTTPS, WSS, HTTP redirect, HSTS, Secure cookies. Self-signed certificate locally |

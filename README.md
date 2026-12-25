@@ -92,6 +92,8 @@ sh scripts/init-demo.sh                                  # Docker stack
 # or locally: cd backend && .venv/Scripts/python.exe -m scripts.seed_demo
 ```
 
+Chat is end-to-end encrypted. With `--pipeline`, each demo account's chat passphrase is its sign-in password (demo only).
+
 Create an admin: `ADMIN_PASSWORD=... python -m scripts.create_admin admin@example.com` (from `backend/`).
 
 ### Tests

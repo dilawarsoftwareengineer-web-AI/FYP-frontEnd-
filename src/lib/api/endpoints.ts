@@ -1,3 +1,4 @@
+import type { Envelope, StoredChatKey } from "@/lib/e2e";
 import { api, type QueryValue } from "./client";
 import type * as T from "./types";
 import * as A from "./adapters";
@@ -97,11 +98,16 @@ export const searchApi = {
     A.mapPage(await api.get<unknown>("/api/search", { ...(p as Q), type: "businesses" }), A.adaptSearchResult, p.page ?? 1, p.size ?? 20),
 };
 
+export const chatKeyApi = {
+  mine: () => api.get<({ exists: true } & StoredChatKey) | { exists: false }>("/api/chat-keys/me"),
+  save: (key: StoredChatKey) => api.put<{ exists: true }>("/api/chat-keys/me", key),
+};
+
 export const messagingApi = {
   conversations: async () => A.mapPage(await api.get<unknown>("/api/conversations"), A.adaptConversation, 1, 100),
   open: (counterpart_id: number) => api.post<{ conv_id: number }>("/api/conversations", { counterpart_id }),
   messages: async (convId: number | string) => toPage((await api.get<{ items: T.Message[] } | T.Message[]>(`/api/conversations/${convId}/messages`, { limit: 200 })) as T.Message[] | T.Paginated<T.Message>),
-  send: (convId: number | string, body: string) => api.post<T.Message>(`/api/conversations/${convId}/messages`, { body }),
+  send: (convId: number | string, e2e: Envelope) => api.post<T.Message>(`/api/conversations/${convId}/messages`, { e2e }),
   markRead: (convId: number | string) => api.post<void>(`/api/conversations/${convId}/read`),
   introductions: async () => A.mapPage(await api.get<unknown>("/api/introductions"), (r) => r as unknown as T.Introduction, 1, 100),
   requestIntroduction: (business_id: number, note?: string) => api.post<T.Introduction>("/api/introductions", { business_id, note }),

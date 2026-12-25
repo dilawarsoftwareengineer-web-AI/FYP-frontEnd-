@@ -185,9 +185,13 @@ export interface Conversation {
   last_message_at?: string | null;
   unread_count?: number;
   created_at: string;
+  /** The other party's chat public key; null until they set up secure chat. */
+  peer_key?: string | null;
 }
 
 export interface Message {
+  /** End-to-end encrypted content; `body` is only present on messages sent before end-to-end encryption. */
+  e2e?: import("@/lib/e2e").Envelope | null;
   msg_id: number;
   conv_id?: number;
   sender_id: number;

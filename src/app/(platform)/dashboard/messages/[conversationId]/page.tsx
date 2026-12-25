@@ -10,6 +10,8 @@ import { errorMessage } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
 import { ChatSocket, type SocketState } from "@/lib/ws/chat-socket";
 import { mergeMessages, messageText } from "@/lib/messages";
+import { decryptMessage, encryptMessage, securityCode } from "@/lib/e2e";
+import { ChatLock, useChatIdentity } from "@/components/messaging/chat-lock";
 import { useAuth } from "@/providers/auth-provider";
 import { EmptyState, ErrorState, InlineAlert, Skeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
@@ -100,8 +102,16 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
   const qc = useQueryClient();
   const key = ["messages", conversationId];
   const q = useQuery({ queryKey: key, queryFn: async () => toPage(await messagingApi.messages(conversationId), 1, 200).items });
-  const convs = useQuery({ queryKey: ["conversations"], queryFn: () => messagingApi.conversations() });
+  const convs = useQuery({
+    queryKey: ["conversations"],
+    queryFn: () => messagingApi.conversations(),
+    refetchInterval: 15_000, // notices when the other side sets up secure chat
+  });
   const conv = convs.data?.items.find((c) => String(c.conv_id) === conversationId);
+  const chat = useChatIdentity(user?.user_id);
+  const peerKey = conv?.peer_key ?? null;
+  const [plain, setPlain] = useState<Record<number, string | null>>({});
+  const [code, setCode] = useState<string | null>(null);
   const [state, setState] = useState<SocketState>("connecting");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -116,7 +126,10 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
         // Catch up on anything sent before the socket joined or while it was reconnecting.
         if (next === "open") qc.invalidateQueries({ queryKey: ["messages", conversationId] });
       },
-      onError: (msg) => toast.error(msg),
+      onError: (msg) => {
+        toast.error(msg);
+        qc.invalidateQueries({ queryKey: ["conversations"] }); // picks up a changed chat key
+      },
       onMessage: (m) => {
         qc.setQueryData<Message[]>(["messages", conversationId], (cur) => mergeMessages(cur ?? [], [m]));
         qc.invalidateQueries({ queryKey: ["conversations"] });
@@ -134,19 +147,41 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     return () => s.close();
   }, [conversationId, qc]);
 
+  // Decrypt in the browser; the server only ever holds ciphertext.
+  useEffect(() => {
+    const me = chat.identity;
+    if (!me || !q.data) return;
+    let live = true;
+    Promise.all(
+      q.data
+        .filter((m) => m.e2e)
+        .map(async (m) => [m.msg_id, await decryptMessage(me, m.e2e!, conversationId, m.sender_id, m.sender_id === user?.user_id)] as const),
+    ).then((entries) => {
+      if (live) setPlain(Object.fromEntries(entries));
+    });
+    return () => {
+      live = false;
+    };
+  }, [chat.identity, q.data, conversationId, user?.user_id]);
+
+  useEffect(() => {
+    if (chat.identity && peerKey) securityCode(chat.identity.publicKey, peerKey).then(setCode);
+  }, [chat.identity, peerKey]);
+
   useEffect(() => {
     bottom.current?.scrollIntoView({ block: "end" });
-  }, [q.data?.length]);
+  }, [q.data?.length, plain]);
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const body = draft.trim();
-    if (!body) return;
+    if (!body || !chat.identity || !peerKey || !user) return;
     setSending(true);
     try {
-      const viaSocket = socketRef.current?.send(body) ?? false;
+      const sealed = await encryptMessage(chat.identity, peerKey, conversationId, user.user_id, body);
+      const viaSocket = socketRef.current?.send(sealed) ?? false;
       if (!viaSocket) {
-        const m = await messagingApi.send(conversationId, body);
+        const m = await messagingApi.send(conversationId, sealed);
         qc.setQueryData<Message[]>(key, (cur) => mergeMessages(cur ?? [], [m]));
       }
       setDraft("");
@@ -192,12 +227,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <span className={cn("size-2 rounded-full", state === "open" ? "bg-success" : state === "forbidden" ? "bg-danger" : "bg-warning")} aria-hidden />
             {STATE_LABEL[state]}
             <span className="hidden items-center gap-1 sm:inline-flex">
-              <Lock className="ml-2 size-3.5" aria-hidden /> Encrypted at rest
+              <Lock className="ml-2 size-3.5" aria-hidden />
+              <span title={code ? `Security code ${code}. It should match on both sides.` : undefined}>End-to-end encrypted</span>
             </span>
           </p>
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
-          {q.isPending ? (
+          {!chat.identity ? (
+            <ChatLock chat={chat} />
+          ) : q.isPending ? (
             <div className="space-y-3" role="status" aria-label="Loading messages">
               <Skeleton className="h-10 w-1/2" />
               <Skeleton className="ml-auto h-10 w-2/5" />
@@ -224,7 +262,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                             )}
                           >
                             <span className="sr-only">{mine ? "You" : title}: </span>
-                            <p className="whitespace-pre-wrap break-words">{messageText(m)}</p>
+                            <p className="whitespace-pre-wrap break-words">
+                              {m.e2e ? (plain[m.msg_id] === null ? "This message cannot be read with your current chat key." : (plain[m.msg_id] ?? "Decrypting…")) : messageText(m)}
+                            </p>
                             <p className={cn("tabular mt-1 text-right text-[11px]", mine ? "text-white/80" : "text-muted")}>
                               <time dateTime={m.sent_at}>{timeOf(m.sent_at)}</time>
                             </p>
@@ -239,7 +279,15 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
           )}
           <div ref={bottom} />
         </div>
-        {state === "forbidden" ? (
+        {chat.identity && code && (
+          <p className="border-t border-border px-4 py-1 text-center text-[11px] text-muted">Security code {code}</p>
+        )}
+        {chat.identity && convs.data && !peerKey && (
+          <p role="status" className="border-t border-border px-4 py-2 text-sm text-muted">
+            {title} has not set up secure chat yet. They have been asked to; you can send once they do.
+          </p>
+        )}
+        {!chat.identity ? null : state === "forbidden" ? (
           <div className="border-t border-border p-3">
             <InlineAlert tone="danger" title="You cannot send messages here">
               You are not a participant in this conversation or your session has expired.
@@ -263,7 +311,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
               placeholder="Write a message"
               className="max-h-32 min-h-10 flex-1 resize-none rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-faint focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15"
             />
-            <Button type="submit" loading={sending} loadingLabel="Sending" disabled={!draft.trim()}>Send</Button>
+            <Button type="submit" loading={sending} loadingLabel="Sending" disabled={!draft.trim() || !peerKey}>Send</Button>
           </form>
         )}
       </section>

@@ -16,6 +16,7 @@ from sqlalchemy import create_engine
 
 BACKEND = Path(__file__).resolve().parents[2]
 PW = "Str0ngPassw0rd"
+from tests.messaging.e2e_helpers import chat_pair
 
 
 def _free_port():
@@ -77,6 +78,8 @@ def test_delivery_to_multiple_sockets(server):
     assert r.status_code == 201, r.text
     cid = r.json()["conv_id"]
     url = f"ws://127.0.0.1:{port}/ws/chat/{cid}"
+    reader, writer = chat_pair(inv, biz, cid)
+    envelope = writer.seal("hello both tabs")
 
     def hdr(c):
         return {"Cookie": f"vb_session={c.cookies.get('vb_session')}", "Origin": "http://localhost:3000"}
@@ -86,11 +89,11 @@ def test_delivery_to_multiple_sockets(server):
                 websockets.connect(url, additional_headers=hdr(inv)) as inv_b, \
                 websockets.connect(url, additional_headers=hdr(biz)) as biz_ws:
             await asyncio.sleep(0.2)
-            await biz_ws.send(json.dumps({"type": "message", "body": "hello both tabs", "client_msg_id": "live-1"}))
+            await biz_ws.send(json.dumps({"type": "message", "e2e": envelope, "client_msg_id": "live-1"}))
             got = [json.loads(await asyncio.wait_for(w.recv(), 5)) for w in (inv_a, inv_b, biz_ws)]
-            assert {g["body"] for g in got} == {"hello both tabs"}
+            assert {reader.open(g) for g in got} == {"hello both tabs"}
             assert len({g["msg_id"] for g in got}) == 1
-            await biz_ws.send(json.dumps({"type": "message", "body": "hello both tabs", "client_msg_id": "live-1"}))
+            await biz_ws.send(json.dumps({"type": "message", "e2e": envelope, "client_msg_id": "live-1"}))
             dup = json.loads(await asyncio.wait_for(biz_ws.recv(), 5))
             assert dup["duplicate"] is True
             with pytest.raises(asyncio.TimeoutError):  # duplicate is not re-broadcast
