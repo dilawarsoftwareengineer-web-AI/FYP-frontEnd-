@@ -140,6 +140,8 @@ docs/                Reports, diagrams, RTM, screenshots
 
 ## Documentation
 
+How the AI, scoring, data and Docker setup work: [docs/AI_DATA_AND_ENGINEERING.pdf](./docs/AI_DATA_AND_ENGINEERING.pdf). Test results: [docs/AUDIT_REPORT.md](./docs/AUDIT_REPORT.md#test-results-actually-run).
+
 Current status: [docs/AUDIT_REPORT.md](./docs/AUDIT_REPORT.md), [docs/TRACEABILITY.md](./docs/TRACEABILITY.md), [docs/MODULES.md](./docs/MODULES.md). The HTML reports below are older and overstate completion.
 
 Start at [docs/FINAL_PROJECT_COMPLETION_REPORT.html](./docs/FINAL_PROJECT_COMPLETION_REPORT.html). Other reports: architecture, database, API, AI/ML, security, UI/UX, testing, deployment guide and user guide (`docs/*.html`), plus `docs/REQUIREMENTS_TRACEABILITY_MATRIX.csv` and `docs/diagrams/*.mmd`.

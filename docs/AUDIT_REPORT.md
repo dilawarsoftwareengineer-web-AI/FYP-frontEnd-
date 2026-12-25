@@ -82,20 +82,60 @@ The indicators were already present in the test set used to choose this rule, so
 
 ## Test results (actually run)
 
-| Test | Result |
-| --- | --- |
-| Backend pytest, Windows (Python 3.14), final code | 574 passed, 2 skipped |
-| Backend line coverage | 89% |
-| Frontend unit tests (Node 24), TypeScript, ESLint | 49 passed; pass; 0 errors, 6 warnings in old test fixtures |
-| Playwright over HTTPS, Chromium, final build | 81 of 81 passed |
-| Playwright over HTTPS, Firefox and WebKit | WebKit 81 of 81. Firefox: each spec passed, but not all in one run (see below). Run before the last text and header changes |
-| Page walk, 52 page views, with axe | no script errors or accessibility violations; the expected 401 on public pages when signed out |
-| Full Docker stack (nginx TLS, PostgreSQL, MongoDB, mail catcher, local model) | 18 of 18 checks passed; later assistant runs showed timeouts on a cold model |
-| Backup and restore drill | passed |
-| Load test, 100 users, 3 minutes | 0 failures in 7,456 requests; 95th percentile 1.3 s |
-| OWASP ZAP 2.17.1, unauthenticated | no High findings |
+Run on 2026-12-26 after the redesign.
 
-Some end-to-end runs had a single intermittent failure (a navigation timeout, a connection reset, or a chat message not appearing in time in Firefox). Each affected spec passed when rerun. nginx logged no errors at the time and the machine had about 1.2 GB of free RAM, but the cause was not proven.
+| Level | Result |
+| --- | --- |
+| Backend unit and integration tests (pytest, Windows, Python 3.14) | 574 passed, 2 skipped; then 18 new unit tests passed |
+| Backend line coverage (both runs combined) | 91% |
+| Frontend unit and component tests (vitest, Node 24) | 73 passed |
+| TypeScript and ESLint | no type errors; 0 lint errors, 6 old warnings |
+| System tests, CI on a clean machine (redesign commit 944837d) | all stages passed, including Playwright in Chromium |
+| System tests, this laptop (Playwright, Chromium, 81 tests) | two full runs, each with 1 failure in a different test (80 passed in the second); both passed when rerun |
+| Page walk, 52 page views, with axe | no script errors or accessibility violations; no sideways overflow at 390px |
+
+The two skips are tests that need a live MongoDB or a platform feature not available on Windows; CI runs the MongoDB one.
+
+### Module tests (backend)
+
+| Module | What it does | Test files | Line coverage |
+| --- | --- | --- | --- |
+| auth | registration, login, password reset | core/test_auth, security/test_auth_abuse, test_csrf_jwt | 99% |
+| businesses | profiles, financials, versions | core/test_profiles, test_business_rules | 93% |
+| investors | preferences, visibility | core/test_profiles | 93% |
+| search | filters and discovery | core/test_search | 90% |
+| verification | OCR, Trust Score, fraud hold, anomalies | intelligence/test_verification_engine, test_fraud_hold, core/test_support_units | 87% |
+| ranking | tiers | intelligence/test_ranking | 98% |
+| recommendation | matching | intelligence/test_recommendation | 95% |
+| analytics | funding model, health, runway, report | intelligence/test_analytics | 88% |
+| assistant | AI assistant safety and provider | intelligence/test_hardening | 87% |
+| messaging | chat, encryption, WebSocket | messaging/*, core/test_messaging | 90% |
+| reviews | ratings and moderation | core/test_reviews_admin | 98% |
+| admin | administration | core/test_reviews_admin, security/test_authz_matrix | 93% |
+| engagement | introductions, feedback | core/test_engagement | 95% |
+| notifications | in-app notices | core/test_platform | 95% |
+| jobs | background jobs | jobs/test_jobs | 84% |
+| security | CSRF, roles, privacy, deletion | security/* | 88% |
+| database, storage, core | data layer, files, config, middleware | data/test_data_layer, core/test_support_units | 93 to 94% |
+| visualization | chart data | intelligence/test_api_integration | 95% |
+
+### Frontend unit tests
+
+| File | Covers |
+| --- | --- |
+| lib/utils.test | formatting, masking, password rules |
+| lib/logic.test | role access, form validation |
+| lib/e2e.test | end-to-end chat encryption |
+| lib/api/*.test, lib/ws/chat-socket.test | API client, adapters, reconnection |
+| components/components.test | loading, empty and error states, inputs, charts |
+| components/brand.test | header, footer, logo, landing artwork, badges, KPI tile |
+| test/auth-pages.test | login, registration, password recovery |
+
+### Not covered by these tests
+
+- Dashboard pages have no unit tests of their own; they are exercised by the Playwright tests and the page walk. Frontend line coverage is not measured.
+- Firefox and WebKit, the load test, OWASP ZAP and the backup drill were run before the redesign and not repeated.
+- No real documents, real funding data or real users.
 
 ## Page verification
 

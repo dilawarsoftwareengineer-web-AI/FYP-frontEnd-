@@ -25,7 +25,7 @@ describe("end-to-end chat", () => {
     const again = await unlockIdentity("correct horse battery", a.stored);
     expect(again.privateKey.extractable).toBe(false);
     expect(await decryptMessage(again, sealed, 1, 2, false)).toBe("hello");
-  });
+  }, 30_000); // several 600k-round PBKDF2 derivations: slower than the 5s default on a busy machine
 
   it("gives both sides the same security code", async () => {
     expect(await securityCode("x", "y")).toBe(await securityCode("y", "x"));
