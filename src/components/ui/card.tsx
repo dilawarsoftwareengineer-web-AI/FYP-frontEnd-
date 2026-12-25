@@ -8,7 +8,7 @@ interface Props {
 /** DESIGN_SPEC 3.3 Panel: white, 1px border, radius lg, no shadow. `Card` and `Panel` are the same component. */
 export function Card({ children, className, as: Tag = "section", ...rest }: Props & { as?: "section" | "div" | "article"; id?: string; "aria-labelledby"?: string }) {
   return (
-    <Tag className={cn("min-w-0 rounded-lg border border-border bg-surface", className)} {...rest}>
+    <Tag className={cn("min-w-0 rounded-lg border border-border bg-surface shadow-sm", className)} {...rest}>
       {children}
     </Tag>
   );
@@ -32,7 +32,7 @@ export function CardHeader({
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-4 sm:px-5", className)}>
       {title ? (
         <div className="min-w-0">
-          <h2 id={titleId} className="text-md font-semibold text-ink">{title}</h2>
+          <h2 id={titleId} className="text-md font-bold text-ink">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
       ) : null}

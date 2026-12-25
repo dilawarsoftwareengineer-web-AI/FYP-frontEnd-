@@ -17,6 +17,7 @@ import { cn, formatRelativeTime, getInitials, humanize } from "@/lib/utils";
 import { ForbiddenState, LoadingBlock } from "@/components/shared/states";
 import { Breadcrumbs, type Crumb } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/layout/logo";
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home, building: Building2, table: Table2, history: History, shield: Shield, search: Search,
@@ -41,14 +42,14 @@ function NavLink({ item, collapsed, drawer, onNavigate }: { item: NavItem; colla
         aria-current={active ? "page" : undefined}
         aria-label={collapsed ? item.label : undefined}
         className={cn(
-          "relative flex items-center gap-3 rounded-md px-3 text-base text-navy-text transition-colors duration-(--duration-fast)",
+          "relative flex items-center gap-3 rounded-full px-3 text-base text-navy-text transition-colors duration-(--duration-fast)",
           drawer ? "h-11" : "h-9",
           "hover:bg-navy-hover hover:text-white focus-visible:outline-white",
-          active && "bg-navy-active font-medium text-white",
+          active && "bg-linear-to-r from-violet/70 to-violet/25 font-semibold text-white",
           collapsed && "justify-center px-0",
         )}
       >
-        {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" aria-hidden />}
+        {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-lavender" aria-hidden />}
         <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
         {!collapsed && <span className="truncate">{item.label}</span>}
       </Link>
@@ -108,8 +109,9 @@ function SidebarNav({ collapsed, drawer, onNavigate }: { collapsed: boolean; dra
 
 function Wordmark({ collapsed }: { collapsed?: boolean }) {
   return (
-    <Link href="/" className="rounded-sm text-md font-semibold tracking-tight text-white focus-visible:outline-white" aria-label="VentureBridge home">
-      {collapsed ? "VB" : "VentureBridge"}
+    <Link href="/" className="flex items-center gap-2.5 rounded-sm font-display text-md font-bold tracking-tight text-white focus-visible:outline-white" aria-label="VentureBridge home">
+      <LogoMark className="bg-white/12 ring-1 ring-white/20" />
+      {!collapsed && "VentureBridge"}
     </Link>
   );
 }
@@ -170,7 +172,7 @@ function UserMenu() {
         onKeyDown={(e) => e.key === "ArrowDown" && (e.preventDefault(), setOpen(true))}
         className="flex items-center gap-2 rounded-md p-1 hover:bg-hover sm:pr-2"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-navy text-xs font-medium text-white">{getInitials(name)}</span>
+        <span className="flex size-8 items-center justify-center rounded-full bg-linear-to-br from-violet to-navy text-xs font-semibold text-white">{getInitials(name)}</span>
         <span className="hidden text-left sm:block">
           <span className="block max-w-40 truncate text-sm font-medium text-ink">{name}</span>
           <span className="block text-xs text-muted">{humanize(user.role)}</span>
@@ -493,7 +495,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside
         aria-label="Sidebar"
         className={cn(
-          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-navy-border bg-navy transition-[width] duration-(--duration-base) ease-(--ease-standard) lg:flex",
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-navy-border vb-sidebar transition-[width] duration-(--duration-base) ease-(--ease-standard) lg:flex",
           collapsed ? "w-(--sidebar-w-collapsed)" : "w-(--sidebar-w)",
         )}
       >
@@ -519,7 +521,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {drawer && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
           <div className="absolute inset-0 bg-[rgb(15_23_42/0.45)]" onClick={() => setDrawer(false)} aria-hidden />
-          <div ref={drawerRef} className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-navy shadow-lg">
+          <div ref={drawerRef} className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col vb-sidebar shadow-lg">
             <div className="flex h-14 shrink-0 items-center justify-between px-4">
               <Wordmark />
               <button
@@ -537,7 +539,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface px-4 md:px-6">
+        <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-border bg-surface/85 px-4 backdrop-blur-md md:px-6">
           <button
             ref={menuBtnRef}
             type="button"

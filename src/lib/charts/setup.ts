@@ -29,17 +29,17 @@ const reduce =
 
 Chart.defaults.font.family = "Inter, ui-sans-serif, system-ui, sans-serif";
 Chart.defaults.font.size = 12;
-Chart.defaults.color = "#5B6B80"; // ticks and legend text, 5.4:1
-Chart.defaults.borderColor = "#EEF2F6"; // gridlines
+Chart.defaults.color = "#5F6177"; // ticks and legend text, 6:1
+Chart.defaults.borderColor = "#EFEBF3"; // gridlines
 Chart.defaults.maintainAspectRatio = false; // parent sets height: 240-320 desktop, 200 mobile
 Chart.defaults.animation = reduce ? false : { duration: 250 };
 Chart.defaults.plugins.legend.position = "bottom";
 Chart.defaults.plugins.legend.align = "start";
 Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 8, boxHeight: 8, usePointStyle: true, padding: 16 });
 Object.assign(Chart.defaults.plugins.tooltip, {
-  backgroundColor: "#17212F",
+  backgroundColor: "#101323",
   titleColor: "#FFFFFF",
-  bodyColor: "#E2E8F0",
+  bodyColor: "#E4E1EE",
   padding: 10,
   cornerRadius: 6,
   boxWidth: 8,
@@ -49,11 +49,11 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   intersect: false,
 });
 
-export const SERIES = ["#2563EB", "#0F766E", "#B45309", "#BE185D", "#475569"] as const;
+export const SERIES = ["#5824A8", "#0F766E", "#B45309", "#BE185D", "#475569"] as const;
 export const DASHES: readonly number[][] = [[], [6, 4], [2, 3], [10, 3, 2, 3], [1, 2]];
 export const NEGATIVE = "#C24141";
-export const AXIS = "#CBD5E1";
-export const GRID = "#EEF2F6";
+export const AXIS = "#D4CDDD";
+export const GRID = "#EFEBF3";
 
 export const pkr = (v: number, compact = false) =>
   "PKR " +

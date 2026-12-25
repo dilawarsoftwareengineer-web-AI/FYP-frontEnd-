@@ -31,7 +31,7 @@ export function SectionHeading({ id, eyebrow, title, intro }: { id?: string; eye
   return (
     <div className="max-w-2xl">
       {eyebrow && <p className="text-sm font-medium text-primary">{eyebrow}</p>}
-      <h2 id={id} className="mt-1 text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+      <h2 id={id} className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">
         {title}
       </h2>
       {intro && <p className="mt-3 text-md text-ink-2">{intro}</p>}
@@ -42,10 +42,10 @@ export function SectionHeading({ id, eyebrow, title, intro }: { id?: string; eye
 /** Page intro for audience pages: H1 44/52 desktop, 30/38 mobile. */
 export function PageIntro({ eyebrow, title, intro, children }: { eyebrow: string; title: string; intro: string; children?: React.ReactNode }) {
   return (
-    <MSection tone="surface">
-      <div className="max-w-3xl">
+    <MSection tone="surface" className="vb-wash">
+      <div className="vb-rise max-w-3xl">
         <p className="text-sm font-medium text-primary">{eyebrow}</p>
-        <h1 className="mt-2 text-[1.875rem] leading-[2.375rem] font-semibold tracking-tight text-ink lg:text-3xl">{title}</h1>
+        <h1 className="mt-2 text-[2rem] leading-[2.5rem] font-extrabold tracking-tight text-ink lg:text-3xl">{title}</h1>
         <p className="mt-4 text-md text-ink-2 sm:text-lg sm:leading-8">{intro}</p>
         {children && <div className="mt-8">{children}</div>}
       </div>
@@ -128,7 +128,7 @@ export function FeatureRows({ features }: { features: Feature[] }) {
         <div key={f.title} className="grid items-start gap-6 py-8 md:grid-cols-2 md:gap-12 lg:py-10">
           <div className={cn(i % 2 === 1 && "md:order-2")}>
             <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-md bg-primary-subtle text-primary">
+              <span className="flex size-9 items-center justify-center rounded-md bg-primary-subtle text-violet">
                 <f.icon className="size-5" strokeWidth={1.75} aria-hidden />
               </span>
               <h3 className="text-lg font-semibold text-ink">{f.title}</h3>

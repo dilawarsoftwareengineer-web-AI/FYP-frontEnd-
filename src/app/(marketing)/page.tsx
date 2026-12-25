@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { BarChart3, FileCheck2, KeyRound, Lock, ScrollText, ShieldCheck, Target, Trash2 } from "lucide-react";
+import { ArrowRight, BarChart3, FileCheck2, FileText, Gauge, KeyRound, Lock, ScrollText, ShieldCheck, Target, Trash2 } from "lucide-react";
+import { Orbit } from "@/components/brand/orbit";
 import { buttonClasses } from "@/components/ui/button";
 import { BulletList, CtaPair, FeatureRows, MSection, SectionHeading, Steps, type Feature } from "./_components/marketing";
 import { FaqAccordion } from "./_components/faq-accordion";
@@ -32,6 +33,14 @@ const FEATURES: Feature[] = [
   },
 ];
 
+const CAPABILITIES = [
+  { icon: FileCheck2, label: "Document checks with OCR" },
+  { icon: Gauge, label: "Trust Score 0 to 100" },
+  { icon: Target, label: "Explainable matching" },
+  { icon: Lock, label: "End-to-end encrypted chat" },
+  { icon: FileText, label: "PDF diagnostic report" },
+];
+
 const SECURITY = [
   { icon: Lock, title: "Encrypted storage", body: "Documents are encrypted at rest; messages are end-to-end encrypted." },
   { icon: KeyRound, title: "Role-based access", body: "Business, investor and admin roles see only what they are allowed to. Sessions use HttpOnly cookies." },
@@ -42,41 +51,40 @@ const SECURITY = [
 export default function HomePage() {
   return (
     <>
-      <MSection tone="surface" labelledBy="hero-title">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-          <div>
-            <h1 id="hero-title" className="text-[1.875rem] leading-[2.375rem] font-semibold tracking-tight text-ink lg:text-3xl">
-              Investment discovery for Pakistani SMEs and investors
-            </h1>
-            <p className="mt-5 max-w-xl text-md text-ink-2 sm:text-lg sm:leading-8">
-              Verified business profiles, year-wise financials and explainable matching in one place.
-            </p>
-            <CtaPair
-              className="mt-8"
-              primary={{ href: "/register?role=business", label: "Register your business" }}
-              secondary={{ href: "/register?role=investor", label: "Register as investor" }}
-            />
-            <p className="mt-4 text-sm text-muted">VentureBridge does not guarantee funding or returns.</p>
+      <section aria-labelledby="hero-title" className="vb-hero -mt-[65px] overflow-hidden lg:-mt-[73px]">
+        <div className="mx-auto max-w-(--container-content) px-4 pt-24 sm:px-6 md:pt-[120px] lg:px-8 lg:pt-[152px]">
+          <div className="grid items-start gap-12 pb-14 lg:grid-cols-[1.08fr_1fr] lg:gap-8 lg:pb-20">
+            <div className="vb-rise">
+              <h1 id="hero-title" className="text-[2rem] leading-[2.5rem] min-[375px]:text-[2.25rem] min-[375px]:leading-[2.875rem] font-extrabold tracking-tight md:text-[3.5rem] md:leading-[3.875rem] lg:text-[3.25rem] lg:leading-[4.375rem] xl:text-[3.5rem] xl:leading-[4.25rem]">
+                <span className="block max-w-[11.5em] text-navy">Where Ambitious Businesses</span>{" "}
+                <span className="block max-w-[13em] text-white">Meet Their Next Investment Opportunity.</span>
+              </h1>
+              <p className="mt-6 max-w-xl text-md text-white/90 sm:text-lg sm:leading-8">
+                Discover verified businesses, intelligent investment opportunities and data-driven connections through one unified investment platform.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link href="/explore" className={buttonClasses("primary", "lg", "h-13 bg-navy px-7 shadow-[0_14px_34px_rgb(16_19_35/0.45)] hover:-translate-y-0.5 hover:bg-navy-hover active:bg-navy-active focus-visible:outline-white")}>
+                  Explore Opportunities
+                  <ArrowRight aria-hidden />
+                </Link>
+                <Link href="/register" className={buttonClasses("secondary", "lg", "h-13 border-white/40 bg-white/10 px-7 text-white backdrop-blur-sm hover:bg-white/20 active:bg-white/25 focus-visible:outline-white")}>
+                  Join Venture Bridge
+                </Link>
+              </div>
+              <p className="mt-5 text-sm text-white/75">VentureBridge does not guarantee funding or returns.</p>
+            </div>
+            <Orbit className="max-w-[min(100%,540px)] lg:-mt-12" />
           </div>
-          <div className="rounded-lg border border-border bg-page p-5 shadow-md sm:p-6" aria-labelledby="hero-panel-title">
-            <p id="hero-panel-title" className="text-sm font-semibold text-ink">What an investor sees for each match</p>
-            <dl className="mt-4 divide-y divide-border rounded-md border border-border bg-surface text-base">
-              {[
-                ["Verification", "Trust Score and badge from document checks"],
-                ["Tier", "Based on financial records and Trust Score"],
-                ["Sector similarity", "Business description against your interests"],
-                ["Stage and ticket size", "Compared with your stated preferences"],
-                ["Analytics", "Charts from reported records, or \"Insufficient data\""],
-              ].map(([k, v]) => (
-                <div key={k} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
-                  <dt className="font-medium text-ink">{k}</dt>
-                  <dd className="text-ink-2">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+          <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t border-white/15 py-7 text-sm font-semibold text-white/80 lg:justify-between" aria-label="Platform capabilities">
+            {CAPABILITIES.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-2.5">
+                <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
-      </MSection>
+      </section>
 
       <MSection tone="page" labelledBy="how-title">
         <SectionHeading id="how-title" eyebrow="How it works" title="Three steps from profile to match" />
@@ -165,6 +173,18 @@ export default function HomePage() {
           </aside>
         </div>
       </MSection>
+
+      <section aria-labelledby="start-title" className="vb-deep">
+        <div className="mx-auto max-w-(--container-content) px-4 py-16 text-center sm:px-6 lg:py-24">
+          <h2 id="start-title" className="text-2xl font-extrabold tracking-tight text-white lg:text-3xl">Start with verified information</h2>
+          <p className="mx-auto mt-4 max-w-xl text-md text-white/80">Create a free account as a business looking for investment, or as an investor looking for opportunities.</p>
+          <CtaPair
+            className="mt-8 justify-center [&>a]:focus-visible:outline-white"
+            primary={{ href: "/register?role=business", label: "Register your business" }}
+            secondary={{ href: "/register?role=investor", label: "Register as investor" }}
+          />
+        </div>
+      </section>
     </>
   );
 }

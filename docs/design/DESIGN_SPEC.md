@@ -5,6 +5,18 @@ Principles and patterns only; no proprietary assets, logos, or code copied from 
 
 ---
 
+## 0. Brand redesign (current; overrides sections 2, 3 and 4.1-4.2 where they differ)
+
+Source of truth for values: `src/app/globals.css`.
+
+- **Palette:** midnight navy `#101323`, royal violet `#5824A8` (primary), rich purple `#7026C8`, soft lavender `#B58AEF`, champagne `#F4D8B9`, warm off-white `#F8F6F3`. Muted text is `#5F6177`, darker than the brief's slate `#73758A`, which is too faint for small text.
+- **Gradient:** champagne, lavender, violet, navy. Utilities `vb-hero`, `vb-aurora` (auth), `vb-wash` (inner page titles), `vb-deep` (closing band), `vb-sidebar`. Text on gradients is navy on the light end and white from violet downwards.
+- **Type:** Plus Jakarta Sans for `h1`, `h2` and figures; Inter for body and UI.
+- **Shape:** pill buttons; radii 6 / 10 / 16 / 22px; soft violet-tinted shadows on cards.
+- **Motion:** entrance rise and floating orbit items only; all disabled by `prefers-reduced-motion`.
+- **Home:** transparent nav over the hero; two-tone headline left, orbital illustration right (illustrated anonymous portraits, no photos, no invented statistics); capability strip in place of partner logos.
+- **Auth:** brand panel beside a floating form card. "Remember me on this device" stores the email address only; session length is set by the server.
+
 ## 1. What makes the reference products look professional
 
 | Pattern | Where it is visible | Rule for VentureBridge |

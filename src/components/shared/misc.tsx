@@ -44,7 +44,7 @@ export function PageHeader({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-semibold text-ink sm:text-xl">{title}</h1>
+            <h1 className="text-xl font-extrabold text-ink sm:text-[1.75rem] sm:leading-9">{title}</h1>
             {badge}
           </div>
           {sub && <p className="mt-1 max-w-3xl text-sm text-muted">{sub}</p>}
@@ -193,7 +193,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
       {unknown ? (
         <p className="mt-1.5 text-base text-muted">{NOT_AVAILABLE}</p>
       ) : (
-        <p className="tabular mt-1 text-xl font-semibold text-ink">
+        <p className="tabular mt-1.5 font-display text-xl font-extrabold text-ink">
           {value}
           {suffix && <span className="ml-1 text-base font-normal text-muted">{suffix}</span>}
         </p>
@@ -212,10 +212,10 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
       {context && <p className="mt-1 text-xs text-muted">{context}</p>}
     </>
   );
-  const cls = cn("block min-h-26 min-w-0 rounded-lg border border-border bg-surface p-4", className);
+  const cls = cn("block min-h-26 min-w-0 rounded-lg border border-border bg-surface p-4 shadow-sm sm:p-5", className);
   if (href) {
     return (
-      <Link href={href} className={cn(cls, "transition-colors duration-(--duration-fast) hover:bg-subtle")}>
+      <Link href={href} className={cn(cls, "transition-[box-shadow,translate,border-color] duration-(--duration-base) hover:-translate-y-0.5 hover:border-primary-border hover:shadow-md")}>
         {body}
       </Link>
     );

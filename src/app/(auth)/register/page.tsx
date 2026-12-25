@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Briefcase, Building2 } from "lucide-react";
 import { InlineAlert } from "@/components/shared/states";
 import { PasswordChecklist, PasswordField } from "../_components/password-field";
 import { Input } from "@/components/ui/input";
@@ -56,7 +57,11 @@ export default function RegisterPage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold tracking-tight text-ink">Create your account</h1>
+      <ol className="mb-6 grid grid-cols-2 gap-2 text-xs font-semibold" aria-label="Registration progress">
+        <li aria-current="step" className="border-t-2 border-primary pt-2 text-primary">1. Account</li>
+        <li className="border-t-2 border-border pt-2 text-muted">2. Your profile</li>
+      </ol>
+      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Create your account</h1>
       <p className="mt-1 text-base text-muted">Choose how you will use VentureBridge.</p>
       {errors.form && <InlineAlert tone="danger" className="mt-6">{errors.form}</InlineAlert>}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
@@ -67,12 +72,13 @@ export default function RegisterPage() {
               <label
                 key={r}
                 className={cn(
-                  "flex min-h-11 cursor-pointer flex-col rounded-md border px-3 py-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30",
+                  "flex min-h-11 cursor-pointer flex-col rounded-md border-2 px-3.5 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30",
                   role === r ? "border-primary bg-primary-subtle" : "border-border hover:border-border-strong",
                 )}
               >
                 <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
-                <span className="text-base font-medium text-ink">{r === "business" ? "Business" : "Investor"}</span>
+                {r === "business" ? <Building2 className="mb-2 size-5 text-violet" strokeWidth={1.75} aria-hidden /> : <Briefcase className="mb-2 size-5 text-violet" strokeWidth={1.75} aria-hidden />}
+                <span className="text-base font-semibold text-ink">{r === "business" ? "Business" : "Investor"}</span>
                 <span className="text-xs text-muted">{r === "business" ? "Seeking investment" : "Looking for opportunities"}</span>
               </label>
             ))}
