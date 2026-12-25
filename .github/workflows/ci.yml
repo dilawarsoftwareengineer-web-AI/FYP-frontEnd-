@@ -70,7 +70,7 @@ jobs:
       - name: Data-layer and core tests on PostgreSQL
         run: |
           psql postgresql://ci:ci_only_password@localhost:5432/venturebridge_test -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
-          pytest -q -p tests.data.pg_plugin tests/core tests/data
+          python -m pytest -q -p tests.data.pg_plugin tests/core tests/data
         env:
           VB_TEST_PG_URL: postgresql+psycopg://ci:ci_only_password@localhost:5432/venturebridge_test
       - name: pip-audit
