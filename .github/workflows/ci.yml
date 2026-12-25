@@ -94,6 +94,8 @@ jobs:
           sed -e "s|^SECRET_KEY=.*|SECRET_KEY=$(openssl rand -hex 32)|" \
               -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(secret)|" \
               -e "s|^MONGO_PASSWORD=.*|MONGO_PASSWORD=$(secret)|" .env.example > .env
+          # Every browser test logs in from one address; the per-IP limit itself is covered by backend tests.
+          echo "AUTH_RATE_LIMIT_PER_MINUTE=1000" >> .env
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=localhost \
             -addext "subjectAltName=DNS:localhost" \
             -keyout nginx/certs/privkey.pem -out nginx/certs/fullchain.pem
