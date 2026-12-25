@@ -1,3 +1,5 @@
+> **2026-12-25:** the entries below are historical. Current status: [AUDIT_REPORT.md](AUDIT_REPORT.md), [TRACEABILITY.md](TRACEABILITY.md), [MODULES.md](MODULES.md).
+
 
 ## E2E (Playwright) — agent E2E
 - Added playwright.config.ts (chromium/firefox/webkit, retries 0, workers 1) and e2e/ (fixtures + 6 spec files) covering the 24 Phase 23 workflows, role-access matrix, CSRF check and 6 responsive viewports.

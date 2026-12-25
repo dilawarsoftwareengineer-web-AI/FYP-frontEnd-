@@ -34,7 +34,10 @@ const blank = (year: number): FinancialRecord => ({
   prior_funding: null, monthly_expenses: null, cash_balance: null,
 });
 
-function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord; existing: boolean; onClose: () => void }) {
+/** FR-2.2: burn-rate inputs apply to startups only. */
+const STARTUP_ONLY: (keyof FinancialRecord)[] = ["monthly_expenses", "cash_balance"];
+
+function RecordDialog({ initial, existing, startup, onClose }: { initial: FinancialRecord; existing: boolean; startup: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const [rec, setRec] = useState<FinancialRecord>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -62,7 +65,7 @@ function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord
       onClose={onClose}
       title={existing ? `Edit ${rec.year}` : "Add financial year"}
       size="form"
-      description="Optional fields (expected valuation, expenses, cash balance) enable valuation, burn rate and runway."
+      description={startup ? "Optional fields (expected valuation, expenses, cash balance) enable valuation, burn rate and runway." : "Expected valuation is optional."}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -81,7 +84,7 @@ function RecordDialog({ initial, existing, onClose }: { initial: FinancialRecord
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <Input label="Year" type="number" numeric value={rec.year} disabled={existing} onChange={(e) => setRec({ ...rec, year: Number(e.target.value) })} error={errors.year} required />
-        {FIELDS.map((f) => (
+        {FIELDS.filter((f) => startup || !STARTUP_ONLY.includes(f.key)).map((f) => (
           <Input
             key={f.key}
             label={f.label}
@@ -234,7 +237,7 @@ export default function FinancialsPage() {
           </>
         )}
       </div>
-      {editing && <RecordDialog initial={editing.rec} existing={editing.existing} onClose={() => setEditing(null)} />}
+      {editing && <RecordDialog initial={editing.rec} existing={editing.existing} startup={biz.data?.business_type !== "established"} onClose={() => setEditing(null)} />}
       <Dialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}

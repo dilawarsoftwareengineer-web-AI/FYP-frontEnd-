@@ -69,7 +69,7 @@ export default function FraudAlertsPage() {
     <>
       <PageHeader
         title="Fraud alerts"
-        meta="Raised automatically when reported financial figures deviate strongly from sector statistics (FR-12.3)."
+        meta="Raised automatically when verification documents do not match, or reported financial figures deviate strongly from sector statistics (FR-12.3)."
         tabs={
           <Tabs<StatusTab>
             label="Alert status"

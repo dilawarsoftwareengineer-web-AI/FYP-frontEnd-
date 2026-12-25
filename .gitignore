@@ -54,7 +54,7 @@ __pycache__/
 *.db
 *.sqlite3
 backend/storage/
-storage/
+/storage/
 backups/
 nginx/certs/*
 !nginx/certs/.gitkeep
@@ -62,7 +62,7 @@ tests/perf/*.html
 
 # backend encrypted uploads (integrator)
 backend/storage_private/
-storage_private/
+/storage_private/
 
 # playwright output
 e2e/test-results/
@@ -72,3 +72,6 @@ playwright-report/
 .coverage
 backend/.coverage
 e2e/report/
+
+# local LLM weights
+/models/

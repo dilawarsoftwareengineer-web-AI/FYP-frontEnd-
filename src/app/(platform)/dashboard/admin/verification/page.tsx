@@ -72,6 +72,15 @@ function Evidence({ businessId }: { businessId: number }) {
       empty={<EmptyState bordered={false} icon={FileText} title="No documents uploaded" description="The business has not submitted verification documents yet." />}
     >
       {(d) => (
+        <>
+        {d.fraud_indicators.length > 0 && (
+          <div className="mb-3 rounded-lg border border-border bg-sunken px-4 py-3 text-sm">
+            <p className="font-medium text-danger">Fraud checks flagged these documents</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
+              {d.fraud_indicators.map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
+            </ul>
+          </div>
+        )}
         <Table head={["Document", "Status", "OCR confidence", "Extracted field match", ""]} caption="Uploaded verification documents with OCR results" bordered>
           {d.documents.map((doc) => {
             const r = d.results.find((x) => x.document_id === doc.document_id);
@@ -99,6 +108,7 @@ function Evidence({ businessId }: { businessId: number }) {
             );
           })}
         </Table>
+        </>
       )}
     </QueryState>
     <ReasonDialog

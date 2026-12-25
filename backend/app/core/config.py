@@ -10,10 +10,14 @@ import logging
 from functools import cached_property
 from typing import Literal
 
+from dotenv import load_dotenv
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("venturebridge.config")
+
+# Modules that read os.environ directly (e.g. the assistant provider) must see .env too.
+load_dotenv(".env")
 
 _DEV_SECRET = "dev-insecure-secret-key-change-me-0000000000"
 
@@ -60,6 +64,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
 
     trust_score_verified_threshold: int = 70
+    runway_warning_months: float = 6.0  # FR-10.3: warn when runway falls below this
 
     # MongoDB 7 (SDS SI-2: analytics events, application logs, audit trail mirror).
     # Optional: when unset or unreachable the app keeps working (failure logged).

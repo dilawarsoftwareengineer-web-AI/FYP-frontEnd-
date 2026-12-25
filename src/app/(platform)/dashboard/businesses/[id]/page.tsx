@@ -172,6 +172,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
           <Tabs
             label="Business sections"
             idBase="biz"
+            panels
             value={tab}
             onChange={setTab}
             items={[
@@ -187,7 +188,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
           <>
             <KpiGrid cols={4}>
               <KpiTile label="Trust score" value={b.trust_score ?? null} suffix={b.trust_score != null ? "/ 100" : undefined} hint={b.trust_score == null ? "No verified documents yet" : "From document verification"} />
-              <KpiTile label="Tier" value={b.tier ? `Tier ${b.tier}` : null} />
+              <KpiTile label="Tier" value={b.tier ? humanize(b.tier) : null} />
               <KpiTile label="Funding sought" value={b.funding_sought == null ? null : formatCurrency(b.funding_sought)} />
               <KpiTile
                 label="Average rating"

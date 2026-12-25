@@ -12,7 +12,9 @@ from app.recommendation.scoring import Candidate, rank, stage_of
 def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20, include_dismissed: bool = False) -> dict:
     import app.database.models as m
 
-    inv = db.get(m.InvestorProfile, investor_id)
+    # Row lock: concurrent requests for one investor would otherwise both delete and re-insert the cached
+    # rows below and collide on uq_recommendation_pair (HTTP 500). Held until the commit.
+    inv = db.get(m.InvestorProfile, investor_id, with_for_update=True)
     if inv is None:
         raise ValueError("investor not found")
     businesses = db.scalars(select(m.BusinessProfile).where(m.BusinessProfile.badge == "verified")).all()
@@ -43,6 +45,7 @@ def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: 
         b = by_id[r["business_id"]]
         items.append({**r, "name": b.name, "sector": b.sector, "tier": b.tier, "badge": b.badge,
                       "funding_sought": float(b.funding_sought), "city": b.city,
+                      "average_rating": b.average_rating, "rating_count": b.rating_count,
                       "feedback": feedback.get(r["business_id"])})
     return {"items": items, "total": len(rows), "page": page, "size": size,
             "weights": {"sector_similarity": 0.5, "stage_match": 0.3, "amount_compatibility": 0.2}}

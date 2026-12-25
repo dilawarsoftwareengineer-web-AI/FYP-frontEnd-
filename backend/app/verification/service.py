@@ -1,6 +1,8 @@
 """Verification service: runs Algorithm 2 for a business and persists results."""
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from datetime import datetime, timezone
 
@@ -30,6 +32,31 @@ def profile_dict(b) -> dict:
     return {k: getattr(b, k, None) for k in ("name", "owner_name", "owner_cnic", "registration_number")}
 
 
+def document_set_key(docs: dict, profile: dict) -> str:
+    """Identifies what an administrator reviewed: the latest document files and the identity details."""
+    payload = [sorted((t, d.sha256) for t, d in docs.items()), profile]
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def reviewed_decision(db: Session, business_id: int, key: str) -> str | None:
+    """Badge an administrator chose for exactly this document set, if that decision still stands."""
+    m = _m()
+    last = db.scalar(select(m.TrustScoreRecord).where(
+        m.TrustScoreRecord.business_id == business_id, m.TrustScoreRecord.source.in_(("override", "reupload")))
+        .order_by(m.TrustScoreRecord.id.desc()).limit(1))
+    if last is None or last.source != "override" or (last.details or {}).get("document_set") != key:
+        return None
+    return last.badge
+
+
+def latest_computed_details(db: Session, business_id: int) -> dict:
+    m = _m()
+    last = db.scalar(select(m.TrustScoreRecord).where(
+        m.TrustScoreRecord.business_id == business_id, m.TrustScoreRecord.source == "computed")
+        .order_by(m.TrustScoreRecord.id.desc()).limit(1))
+    return (last.details or {}) if last else {}
+
+
 def latest_documents(db: Session, business_id: int) -> dict:
     m = _m()
     docs = db.scalars(select(m.VerificationDocument).where(m.VerificationDocument.business_id == business_id)
@@ -38,6 +65,25 @@ def latest_documents(db: Session, business_id: int) -> dict:
     for d in docs:
         latest.setdefault(d.doc_type, d)
     return latest
+
+
+def latest_results(db: Session, document_ids: list[int]) -> dict:
+    """Newest VerificationResult per document id."""
+    m = _m()
+    rows = db.scalars(select(m.VerificationResult).where(m.VerificationResult.document_id.in_(document_ids))
+                      .order_by(m.VerificationResult.id.desc())).all()
+    latest: dict = {}
+    for r in rows:
+        latest.setdefault(r.document_id, r)
+    return latest
+
+
+def result_fields(r) -> dict:
+    """OCR similarity and rule outcomes shown to the owner (FR-4.3, FR-4.4). No extracted text or CNIC."""
+    if r is None:
+        return {"similarity": None, "rules_passed": None, "rules_total": None, "checks": []}
+    return {"similarity": r.similarity, "rules_passed": r.rules_passed, "rules_total": r.rules_total,
+            "checks": [{"name": k.replace("_", " "), "passed": v} for k, v in (r.rule_details or {}).items()]}
 
 
 def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
@@ -96,12 +142,27 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
     indicators = engine.fraud_indicators(outcomes, profile, duplicate_hash=dup)
     result["fraud_indicators"] = indicators
 
+    # A flagged document set is never verified automatically: it stays Pending until an administrator decides.
+    reviewed = reviewed_decision(db, business_id, document_set_key(docs, profile))
+    held = reviewed is None and bool(indicators)
+    if reviewed is not None:
+        result["badge"] = reviewed
+    elif held:
+        result["badge"] = "pending"
+    result["held_for_review"] = held
+    newly_held = held and not latest_computed_details(db, business_id).get("held_for_review")
+
     old_badge = business.badge
     business.trust_score, business.badge = result["trust_score"], result["badge"]
     db.add(m.TrustScoreRecord(business_id=business_id, score=result["trust_score"], badge=result["badge"], source="computed",
                               details={"components": result["components"], "readable": result["readable"],
-                                       "documents": {t: d.status for t, d in docs.items()}, "fraud_indicators": indicators}))
-    for ind in indicators:
+                                       "documents": {t: d.status for t, d in docs.items()}, "fraud_indicators": indicators,
+                                       "held_for_review": held}))
+    if newly_held:
+        from app.notifications.service import notify
+        notify(db, business.user_id, "verification", "Your documents are being reviewed",
+               "An administrator will check them before the Verified badge is decided.", "/dashboard/verification")
+    for ind in indicators if reviewed is None else []:
         db.add(m.FraudAlert(business_id=business_id, metric=f"verification:{ind['indicator']}", severity=ind["severity"],
                             details=ind))
     try:
@@ -126,14 +187,17 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
 
 def status(db: Session, business) -> dict:
     docs = latest_documents(db, business.id)
+    results = latest_results(db, [d.id for d in docs.values()])
     return {
         "trust_score": business.trust_score,
         "badge": business.badge,
         "tier": business.tier,
+        "under_review": business.badge == "pending" and bool(latest_computed_details(db, business.id).get("held_for_review")),
         "ocr_engines": engine.ocr_engines(),
         "documents": [
             {"document_id": d.id, "doc_type": t, "status": d.status, "message": d.status_message,
-             "original_filename": d.original_filename, "uploaded_at": d.uploaded_at, "processed_at": d.processed_at}
+             "original_filename": d.original_filename, "uploaded_at": d.uploaded_at, "processed_at": d.processed_at,
+             **result_fields(results.get(d.id))}
             for t, d in sorted(docs.items())
         ],
         "missing": [t for t in engine.DOC_TYPES if t not in docs],

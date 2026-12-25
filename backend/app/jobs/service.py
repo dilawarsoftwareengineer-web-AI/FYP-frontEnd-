@@ -137,7 +137,7 @@ def _handle_report(db: Session, job: BackgroundJob) -> dict:
     missing = report.missing_fields(b, recs)
     if missing:
         raise PermanentJobError(f"profile incomplete: {', '.join(missing)}")
-    pdf = report.build_pdf(b, recs, analytics.business_analytics(db, b.id))
+    pdf = report.build_pdf(b, recs, analytics.business_analytics(db, b.id), report.peer_benchmark(db, b, recs))
     key = storage.store_bytes(pdf)
     db.commit()  # guarded: aborts if the job timed out meanwhile
     return {"storage_key": key, "size_bytes": len(pdf), "sha256": hashlib.sha256(pdf).hexdigest(),

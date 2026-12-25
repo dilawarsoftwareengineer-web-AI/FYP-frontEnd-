@@ -122,7 +122,8 @@ def _saved_out(db: Session, sv: SavedBusiness) -> dict:
     bp = db.get(BusinessProfile, sv.business_id)
     return {"business_id": sv.business_id, "name": bp.name if bp else None, "sector": bp.sector if bp else None,
             "tier": bp.tier if bp else None, "badge": bp.badge if bp else None, "trust_score": bp.trust_score if bp else None,
-            "city": bp.city if bp else None, "funding_sought": float(bp.funding_sought) if bp else None, "saved_at": _iso(sv.created_at)}
+            "city": bp.city if bp else None, "funding_sought": float(bp.funding_sought) if bp else None, "saved_at": _iso(sv.created_at),
+            "average_rating": bp.average_rating if bp else None, "rating_count": bp.rating_count if bp else 0}
 
 
 def _save(db: Session, ip: InvestorProfile, business_id: int) -> SavedBusiness:

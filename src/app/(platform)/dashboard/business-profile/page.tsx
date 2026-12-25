@@ -27,6 +27,8 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
     owner_cnic: initial?.owner_cnic ?? "",
     description: initial?.description ?? "",
     city: initial?.location ?? "",
+    owner_name: initial?.owner_name ?? "",
+    registration_number: initial?.registration_number ?? "",
   }));
   const [form, setForm] = useState<BusinessProfileInput>(baseline);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -46,7 +48,7 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
   const set = <K extends keyof BusinessProfileInput>(k: K, v: BusinessProfileInput[K]) => setForm((f) => ({ ...f, [k]: v }));
   const num = (s: string) => (s === "" ? null : Number(s));
 
-  const fields: (keyof BusinessProfileInput)[] = ["name", "sector", "year_established", "funding_sought", "owner_cnic", "city", "description"];
+  const fields: (keyof BusinessProfileInput)[] = ["name", "sector", "year_established", "funding_sought", "owner_cnic", "owner_name", "registration_number", "city", "description"];
   const filled = fields.filter((k) => form[k] !== null && form[k] !== undefined && String(form[k]).trim() !== "").length;
   const pct = Math.round((filled / fields.length) * 100);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
@@ -104,8 +106,10 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
             </CardContent>
           </Card>
           <Card aria-labelledby="sec-owner">
-            <CardHeader titleId="sec-owner" title="Owner identity" description="The owner CNIC is masked wherever other users can see the profile." />
+            <CardHeader titleId="sec-owner" title="Owner identity" description="These details are compared with your uploaded documents. The owner CNIC is masked wherever other users can see the profile." />
             <CardContent className="grid gap-4 sm:grid-cols-2">
+              <Input name="owner_name" label="Owner name" optional hint="As written on the CNIC" value={form.owner_name ?? ""} onChange={(e) => set("owner_name", e.target.value)} error={errors.owner_name} autoComplete="name" />
+              <Input name="registration_number" label="Registration number" optional hint="As written on the registration certificate" value={form.registration_number ?? ""} onChange={(e) => set("registration_number", e.target.value)} error={errors.registration_number} autoComplete="off" />
               <Input
                 name="owner_cnic"
                 label="Owner CNIC"

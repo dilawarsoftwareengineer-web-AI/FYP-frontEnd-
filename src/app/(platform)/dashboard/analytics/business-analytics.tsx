@@ -5,7 +5,7 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { KpiGrid, KpiTile } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, KpiSkeleton, LoadingBlock } from "@/components/shared/states";
-import { ChartPanel } from "@/components/charts/chart";
+import { ChartPanel, yearOnYear } from "@/components/charts/chart";
 import { formatCurrency, formatDateTime, formatPercentage, formatRatio, humanize } from "@/lib/utils";
 
 const notFound = (e: unknown) => e instanceof ApiError && e.status === 404;
@@ -16,11 +16,14 @@ function BusinessChart({
   type,
   title,
   kind,
+  only,
   takeaway,
   className,
 }: {
   businessId: number;
-  type: "revenue" | "profit" | "burn";
+  type: "revenue" | "profit" | "burn" | "growth";
+  /** Keep only datasets whose label matches, so different units never share an axis. */
+  only?: (label: string) => boolean;
   title: string;
   kind: "line" | "bar";
   takeaway?: string;
@@ -47,9 +50,9 @@ function BusinessChart({
     <ChartPanel
       className={className}
       title={title}
-      series={q.data ?? null}
+      series={q.data ? (only ? { ...q.data, datasets: q.data.datasets.filter((s) => only(s.label)) } : q.data) : null}
       type={kind}
-      takeaway={takeaway}
+      takeaway={takeaway ?? (type === "revenue" ? yearOnYear(q.data) : undefined)}
       insufficientMessage="Add at least three years of financial records to draw this chart."
     />
   );
@@ -59,6 +62,8 @@ function BusinessChart({
 export function BusinessAnalytics({ businessId }: { businessId: number }) {
   const a = useQuery({ queryKey: ["analytics", businessId], queryFn: () => businessApi.analytics(businessId), retry: noRetry404 });
   const d = a.data;
+  // FR-2.3: startups see burn rate and runway; established businesses see margin and growth instead.
+  const established = d?.business_type === "established";
   return (
     <div className="space-y-4">
       {a.isPending ? (
@@ -79,25 +84,43 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
               {d!.reasons?.length ? d!.reasons.join(" ") : "Add more financial years to improve accuracy."}
             </InlineAlert>
           )}
-          <KpiGrid cols={4} className="xl:grid-cols-5">
+          {!established && d!.runway_warning && (
+            <InlineAlert tone="warning" title="Low runway" role="alert">
+              {d!.runway?.toFixed(1)} months left, below the {d!.runway_warning_months}-month warning level.
+            </InlineAlert>
+          )}
+          <KpiGrid cols={4} className={established ? undefined : "xl:grid-cols-5"}>
             <KpiTile label="Success probability" value={d!.success_prob == null ? null : formatRatio(d!.success_prob)} info="Model estimate of the probability of raising funding, from your financial records." />
             <KpiTile label="Risk category" value={d!.risk ? humanize(d!.risk) : null} />
             <KpiTile label="Expected ROI" value={d!.expected_roi == null ? null : formatPercentage(d!.expected_roi)} hint={d!.expected_roi_basis ?? undefined} />
             <KpiTile label="Health score" value={d!.health_score ?? null} suffix={d!.health_score != null ? "/ 100" : undefined} />
-            <KpiTile
-              label="Runway"
-              value={typeof d!.runway === "number" ? d!.runway.toFixed(1) : null}
-              suffix={typeof d!.runway === "number" ? "months" : undefined}
-              hint={typeof d!.burn_rate === "number" ? `Burn ${formatCurrency(d!.burn_rate)} / month` : d!.runway_note ?? "Add monthly expenses and cash balance"}
-            />
+            {!established && (
+              <KpiTile
+                label="Runway"
+                value={
+                  typeof d!.runway === "number" ? (
+                    <span className={d!.runway_warning ? "text-warning" : undefined}>{d!.runway.toFixed(1)}</span>
+                  ) : null
+                }
+                suffix={typeof d!.runway === "number" ? "months" : undefined}
+                hint={typeof d!.burn_rate === "number" ? `Burn ${formatCurrency(d!.burn_rate)} / month` : d!.runway_note ?? "Add monthly expenses and cash balance"}
+              />
+            )}
           </KpiGrid>
         </>
       )}
       <div className="grid gap-4 xl:grid-cols-2">
         <BusinessChart businessId={businessId} type="revenue" title="Revenue by year (PKR)" kind="line" />
-        <BusinessChart businessId={businessId} type="profit" title="Profit by year (PKR)" kind="bar" />
+        <BusinessChart businessId={businessId} type="profit" title="Estimated profit by year (PKR)" kind="bar" only={(l) => l.includes("PKR")} />
+        <BusinessChart businessId={businessId} type="profit" title="Profit margin by year (%)" kind="line" only={(l) => l.includes("%")} />
+        <BusinessChart businessId={businessId} type="growth" title="Revenue growth by year (%)" kind="line" />
+        {d && !established && (
+          <>
+            <BusinessChart businessId={businessId} type="burn" title="Monthly expenses and cash (PKR)" kind="bar" only={(l) => l.includes("PKR")} />
+            <BusinessChart businessId={businessId} type="burn" title="Runway timeline (months)" kind="line" only={(l) => l.includes("months")} />
+          </>
+        )}
       </div>
-      <BusinessChart businessId={businessId} type="burn" title="Burn rate and runway" kind="bar" />
       {d && (
         <div className="space-y-1 border-t border-border pt-3 text-xs text-muted">
           {d.runway_note && typeof d.burn_rate === "number" && <p>Runway: {d.runway_note}</p>}

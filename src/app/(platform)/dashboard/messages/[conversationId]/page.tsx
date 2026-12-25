@@ -111,7 +111,11 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
   useEffect(() => {
     const s = new ChatSocket({
       convId: conversationId,
-      onState: setState,
+      onState: (next) => {
+        setState(next);
+        // Catch up on anything sent before the socket joined or while it was reconnecting.
+        if (next === "open") qc.invalidateQueries({ queryKey: ["messages", conversationId] });
+      },
       onError: (msg) => toast.error(msg),
       onMessage: (m) => {
         qc.setQueryData<Message[]>(["messages", conversationId], (cur) => mergeMessages(cur ?? [], [m]));
@@ -120,7 +124,13 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     });
     socketRef.current = s;
     s.connect();
-    messagingApi.markRead(conversationId).catch(() => undefined);
+    messagingApi
+      .markRead(conversationId)
+      .then(() => {
+        qc.invalidateQueries({ queryKey: ["conversations"] });
+        qc.invalidateQueries({ queryKey: ["notifications"] });
+      })
+      .catch(() => undefined);
     return () => s.close();
   }, [conversationId, qc]);
 

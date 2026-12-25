@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ function DiscoverInvestors() {
       mobile: "title",
       cell: (i) => (
         <div className="min-w-0">
-          <p className="font-medium text-ink">{i.display_name}</p>
+          <Link href={`/dashboard/investors/${i.investor_id}`} className="font-medium text-ink hover:underline">{i.display_name}</Link>
           {i.organization && <p className="truncate text-xs text-muted">{i.organization}</p>}
         </div>
       ),

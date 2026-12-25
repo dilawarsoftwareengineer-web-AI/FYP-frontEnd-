@@ -54,6 +54,8 @@ async def upload_document(background: BackgroundTasks, doc_type: str = Form(...)
         storage_key=save_bytes(data, "doc"), content_type=mime, size_bytes=len(data),
         sha256=hashlib.sha256(data).hexdigest(), status="uploaded")
     db.add(doc)
+    if business.badge != "verified":
+        business.badge = "pending"  # FR-4.6: awaiting results
     from app.core.audit import audit
     audit(db, user.id, "verification.document_uploaded", "verification_document", None, {"doc_type": doc_type, "size": len(data)})
     db.commit()

@@ -116,7 +116,7 @@ export function InvestorOverview() {
                         <Link href={`/dashboard/businesses/${r.business_id}`} className="font-medium text-ink hover:underline">
                           {r.name ?? `Business #${r.business_id}`}
                         </Link>
-                        <p className="text-sm text-muted">{[r.sector, r.tier ? `Tier ${r.tier}` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}</p>
+                        <p className="text-sm text-muted">{[r.sector, r.tier ? humanize(r.tier) : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}</p>
                       </div>
                       <MatchBar score={r.score} />
                     </div>

@@ -94,6 +94,7 @@ export default function NotificationsPage() {
           <Tabs
             label="Filter notifications"
             idBase="notif"
+            panels
             value={view}
             onChange={changeView}
             items={[

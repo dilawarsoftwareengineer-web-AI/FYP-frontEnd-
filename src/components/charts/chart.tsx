@@ -35,6 +35,17 @@ function toCsv(series: ChartSeries): string {
   return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
 }
 
+/** FR-10.1: change between the latest two periods of the first dataset, in words. */
+export function yearOnYear(series: ChartSeries | null | undefined): string | undefined {
+  const points = (series?.labels ?? [])
+    .map((label, i) => ({ label, value: series!.datasets[0]?.data[i] }))
+    .filter((p): p is { label: string | number; value: number } => typeof p.value === "number");
+  const [prev, last] = points.slice(-2);
+  if (!last || !prev.value) return undefined;
+  const change = ((last.value - prev.value) / Math.abs(prev.value)) * 100;
+  return `Year on year: ${change >= 0 ? "up" : "down"} ${Math.abs(change).toFixed(1)}% (${fyLabel(prev.label)} to ${fyLabel(last.label)}).`;
+}
+
 /** Accessible HTML table alternative for a series (spec 5). */
 export function SeriesTable({ series, title }: { series: ChartSeries; title: string }) {
   return (

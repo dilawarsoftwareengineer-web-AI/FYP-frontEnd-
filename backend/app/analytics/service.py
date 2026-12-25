@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics import metrics, predictor
 from app.analytics.features import normalise_sector
+from app.core.config import settings
 from app.recommendation.scoring import stage_of
 
 
@@ -41,7 +42,7 @@ def business_analytics(db: Session, business_id: int) -> dict:
         raise ValueError("business not found")
     recs = _records(db, business_id)
     if not recs:
-        return {"business_id": business_id, "status": "insufficient_data",
+        return {"business_id": business_id, "business_type": b.business_type, "status": "insufficient_data",
                 "message": "Add at least one year of financial data to see analytics.", "success_prob": None,
                 "risk": None, "expected_roi": "Not available", "health_score": None, "runway": None}
     last, prev = recs[-1], (recs[-2] if len(recs) > 1 else None)
@@ -66,7 +67,7 @@ def business_analytics(db: Session, business_id: int) -> dict:
     rois = db.scalars(select(m.PortfolioEntry.roi).where(func.lower(m.PortfolioEntry.sector) == (b.sector or "").lower(),
                                                         m.PortfolioEntry.roi.is_not(None))).all()
     out = {
-        "business_id": business_id, "status": "ok",
+        "business_id": business_id, "business_type": b.business_type, "status": "ok",
         "success_prob": round(p, 4) if p is not None else None,
         "success_percent": metrics.round_half_up(100 * p) if p is not None else None,
         "risk": metrics.risk_category(p) if p is not None else None,
@@ -76,6 +77,8 @@ def business_analytics(db: Session, business_id: int) -> dict:
         "expected_roi_basis": f"median ROI of {len(rois)} portfolio entries in sector '{b.sector}'" if rois else "no sector benchmark data",
         "health_score": health["health_score"], "health_components": health["components"], "health_missing_inputs": health["missing_inputs"],
         "burn_rate": burn, "runway": round(runway, 1) if runway is not None else None,
+        "runway_warning_months": settings.runway_warning_months,
+        "runway_warning": runway is not None and runway < settings.runway_warning_months,
         "runway_note": None if runway is not None else "Not applicable (monthly expenses or cash balance not provided)",
         "features": feats, "latest_year": last.year,
         "disclaimer": "Predictions are model estimates for decision support only, not investment advice.",

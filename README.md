@@ -41,7 +41,7 @@ This repository contains the full platform: a Next.js 16 frontend (`src/`) and a
 ### Prerequisites
 
 - Node.js 20+ and npm 10+
-- Python 3.12 (backend)
+- Python 3.12 (backend; newer versions such as 3.14 may try to build some libraries from source)
 - Docker with Compose v2 (full stack)
 - Tesseract OCR on the host only if you want document OCR outside Docker
 
@@ -80,7 +80,7 @@ docker compose ps
 
 Open https://localhost (self-signed certificate warning expected). The backend runs `alembic upgrade head` on start.
 
-> Known issue: `.env.example` uses `JWT_SECRET` but the backend reads `SECRET_KEY`. Add `SECRET_KEY=<64 hex chars>` to `.env` until this is fixed. See `docs/DEPLOYMENT_GUIDE.html`.
+If you created `.env` before 2026-12-25, rename `JWT_SECRET` to `SECRET_KEY` (see `.env.example` for the other corrected names).
 
 ### Demo data
 
@@ -103,6 +103,19 @@ Create an admin: `ADMIN_PASSWORD=... python -m scripts.create_admin admin@exampl
 | `npx playwright test` | E2E (chromium, firefox, webkit; needs running backend + frontend) |
 | `npm run lint` | ESLint |
 
+Unit tests need Node 24 (the version CI and the Docker image use).
+
+### CI/CD
+
+[.github/workflows/ci.yml](./.github/workflows/ci.yml) runs on every pull request and push to `main`:
+
+1. **frontend**: typecheck, lint, unit tests, build, dependency audit
+2. **backend**: migrations and tests on PostgreSQL 15 and MongoDB 7 with Tesseract, dependency audit
+3. **e2e**: builds the Docker stack, seeds demo data, runs the Playwright specs in Chromium
+4. **publish** (not on pull requests): pushes `ghcr.io/<owner>/venturebridge-backend` and `-frontend`, tagged with the commit, `latest` and any `v*` tag
+
+The pipeline delivers images; it does not deploy to a server. Before publishing images for a real domain, set the repository variable `NEXT_PUBLIC_API_URL` (it is compiled into the frontend).
+
 ### Backup and restore
 
 ```bash
@@ -124,6 +137,8 @@ docs/                Reports, diagrams, RTM, screenshots
 ```
 
 ## Documentation
+
+Current status: [docs/AUDIT_REPORT.md](./docs/AUDIT_REPORT.md), [docs/TRACEABILITY.md](./docs/TRACEABILITY.md), [docs/MODULES.md](./docs/MODULES.md). The HTML reports below are older and overstate completion.
 
 Start at [docs/FINAL_PROJECT_COMPLETION_REPORT.html](./docs/FINAL_PROJECT_COMPLETION_REPORT.html). Other reports: architecture, database, API, AI/ML, security, UI/UX, testing, deployment guide and user guide (`docs/*.html`), plus `docs/REQUIREMENTS_TRACEABILITY_MATRIX.csv` and `docs/diagrams/*.mmd`.
 

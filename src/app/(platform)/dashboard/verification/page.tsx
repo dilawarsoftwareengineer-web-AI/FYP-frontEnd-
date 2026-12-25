@@ -121,7 +121,7 @@ function DocRow({ spec, doc }: { spec: (typeof DOCS)[number]; doc?: Verification
 }
 
 function TrustSummary({ s }: { s: VerificationStatus }) {
-  const verified = DOCS.filter((d) => latest(s, d.type)?.status === "verified" || latest(s, d.type)?.status === "passed").length;
+  const processed = DOCS.filter((d) => latest(s, d.type)?.status === "processed").length;
   const score = s.trust_score;
   return (
     <div className="rounded-lg border border-border bg-surface p-4 sm:p-5">
@@ -132,7 +132,7 @@ function TrustSummary({ s }: { s: VerificationStatus }) {
           {score != null && <span className="text-muted"> / 100</span>}
         </p>
         <span className="text-sm text-muted" aria-hidden>·</span>
-        <p className="tabular text-sm text-muted">{verified} of {DOCS.length} required documents verified</p>
+        <p className="tabular text-sm text-muted">{processed} of {DOCS.length} required documents read successfully</p>
         <VerificationBadge badge={s.badge} />
       </div>
       {score != null && (
@@ -174,6 +174,11 @@ export default function VerificationPage() {
       ) : (
         <div className="space-y-4">
           <TrustSummary s={q.data} />
+          {q.data.under_review && (
+            <p role="status" className="rounded-lg border border-border bg-sunken px-4 py-3 text-sm text-ink">
+              Your documents are waiting for an administrator to review them. The badge stays Pending until then.
+            </p>
+          )}
           <div className="grid gap-4 xl:grid-cols-12">
             <Card className="xl:col-span-8" aria-labelledby="docs-title">
               <CardHeader titleId="docs-title" title="Required documents" description="PDF, JPG or PNG, up to 10 MB each. Files are encrypted at rest." />
@@ -197,7 +202,7 @@ export default function VerificationPage() {
                   <li><span className="font-medium text-ink">OCR similarity</span>: how closely the extracted text matches your business profile (name, owner CNIC).</li>
                   <li><span className="font-medium text-ink">Validation rules</span>: format and consistency checks on each document.</li>
                 </ul>
-                <p>Missing or rejected documents lower the score. Your verification badge follows from the score.</p>
+                <p>Missing or rejected documents lower the score. Your verification badge follows from the score. If something in the documents does not match, an administrator reviews them before the badge is given.</p>
                 <p className="text-xs text-muted">Processing usually finishes within a minute; this page refreshes automatically while a document is being processed.</p>
               </CardContent>
             </Card>

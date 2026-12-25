@@ -137,7 +137,7 @@ def store_message(db: Session, conv: Conversation, sender: User, body: str, clie
     conv.last_message_at = utcnow()
     for p in conv.participants:
         if p.user_id != sender.id:
-            notify(db, p.user_id, "message", "New message", None, f"/messages/{conv.id}")
+            notify(db, p.user_id, "message", "New message", None, f"/dashboard/messages/{conv.id}")
     db.commit()
     return m
 

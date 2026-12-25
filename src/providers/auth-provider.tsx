@@ -96,5 +96,5 @@ export function useAuth() {
 }
 
 export function homeForRole(role: Role): string {
-  return role === "admin" ? "/dashboard/admin" : "/dashboard";
+  return role === "admin" ? "/dashboard/admin" : role === "investor" ? "/dashboard/recommendations" : "/dashboard";
 }

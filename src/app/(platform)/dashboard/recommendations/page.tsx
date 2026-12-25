@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { engagementApi, investorApi, recommendationApi, toPage } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { Recommendation } from "@/lib/api/types";
-import { PageHeader, Pagination } from "@/components/shared/misc";
+import { PageHeader, Pagination, RatingLabel } from "@/components/shared/misc";
 import { EmptyState, ErrorState, QueryState, Skeleton } from "@/components/shared/states";
 import { Tabs } from "@/components/ui/tabs";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import { formatCurrency, formatRatio, formatRelativeTime, humanize, NOT_AVAILABL
 import { MatchBar, MatchReasons, reasonsOf } from "./match";
 
 const SIZE = 10;
-const MAX_COMPARE = 4;
+const MAX_COMPARE = 5; // FR-10.4
 
 function RecSkeleton() {
   return (
@@ -55,7 +55,7 @@ function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; 
                 {r.badge === "verified" && <span className="text-xs font-medium text-success">Verified</span>}
               </div>
               <p className="text-sm text-muted">
-                {[r.sector, r.tier ? `Tier ${r.tier}` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}
+                {[r.sector, r.tier ? humanize(r.tier) : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:flex-nowrap">
@@ -76,7 +76,8 @@ function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; 
             </div>
           </div>
           <MatchReasons reasons={reasonsOf(r)} />
-          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
+            <div><dt className="text-xs text-muted">Rating</dt><dd className="text-ink"><RatingLabel value={r.average_rating} /></dd></div>
             <div><dt className="text-xs text-muted">Sector similarity</dt><dd className="text-ink">{formatRatio(r.sector_sim)}</dd></div>
             <div><dt className="text-xs text-muted">Stage match</dt><dd className="text-ink">{formatRatio(r.stage_match)}</dd></div>
             <div><dt className="text-xs text-muted">Ticket fit</dt><dd className="text-ink">{formatRatio(r.amount_compat)}</dd></div>
@@ -114,7 +115,7 @@ function SavedList() {
               <li key={b.business_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <div className="min-w-0">
                   <Link href={`/dashboard/businesses/${b.business_id}`} className="font-medium text-ink hover:underline">{b.name ?? `Business #${b.business_id}`}</Link>
-                  <p className="text-sm text-muted">{[b.sector, b.tier ? `Tier ${b.tier}` : null, b.trust_score != null ? `Trust ${b.trust_score} / 100` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}</p>
+                  <p className="text-sm text-muted">{[b.sector, b.tier ? humanize(b.tier) : null, b.trust_score != null ? `Trust ${b.trust_score} / 100` : null, b.average_rating ? `Rated ${b.average_rating.toFixed(1)} / 5` : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}</p>
                 </div>
                 <Button size="sm" variant="secondary" loading={unsave.isPending && unsave.variables === b.business_id} onClick={() => unsave.mutate(b.business_id)}>Remove</Button>
               </li>
@@ -188,6 +189,7 @@ export default function RecommendationsPage() {
             <>
               Based on: {basedOn}{" "}
               <Link href="/dashboard/investor-profile" className="ml-1 font-medium text-primary hover:underline">Edit preferences</Link>
+              <span className="mt-1 block">Match weighs sector (50%), stage (30%) and ticket fit (20%). Trust score (0 to 100) reflects document checks; Tier 1 is strongest.</span>
             </>
           ) : (
             "Businesses ranked by sector similarity, stage match and ticket-size compatibility with your preferences."

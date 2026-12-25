@@ -33,6 +33,8 @@ export function adaptBusiness(r: Raw): T.BusinessProfile {
     business_type: (str(r.business_type) as T.BusinessType) ?? "startup",
     description: str(r.description),
     location: str(r.city ?? r.location),
+    owner_name: str(r.owner_name),
+    registration_number: str(r.registration_number),
     trust_score: num(r.trust_score),
     badge: (str(r.badge) as T.Badge) ?? null,
     tier: str(r.tier),
@@ -96,6 +98,7 @@ export function adaptInvestor(r: Raw): T.InvestorProfile {
     visibility: str(r.visibility) ?? "verified_businesses",
     bio: str(r.bio),
     interest_text: str(r.interest_text),
+    portfolio: Array.isArray(r.portfolio) ? (r.portfolio as Raw[]).map(adaptPortfolio) : [],
   };
 }
 
@@ -120,6 +123,7 @@ export function adaptVerificationDoc(r: Raw): T.VerificationDocument {
 
 export function adaptVerificationStatus(r: Raw): T.VerificationStatus {
   return {
+    under_review: r.under_review === true,
     trust_score: num(r.trust_score),
     badge: (str(r.badge) as T.Badge) ?? null,
     documents: Array.isArray(r.documents) ? (r.documents as Raw[]).map(adaptVerificationDoc) : [],
@@ -139,15 +143,20 @@ export function adaptRecommendation(r: Raw): T.Recommendation {
     sector_sim: num(r.sector_sim),
     stage_match: num(r.stage_match),
     amount_compat: num(r.amount_compat),
+    average_rating: num(r.average_rating),
     explanation: Array.isArray(r.explanation) ? (r.explanation as string[]) : str(r.explanation),
     feedback: r.feedback === "saved" || r.feedback === "dismissed" ? r.feedback : null,
   };
 }
 
 export function adaptConversation(r: Raw): T.Conversation {
+  // Backend sends counterpart as {user_id, name, role, profile_id}.
+  const other = (r.counterpart && typeof r.counterpart === "object" ? r.counterpart : {}) as Raw;
   return {
     conv_id: id(r, "conv_id", "id"),
-    counterpart_name: str(r.counterpart_name ?? r.counterpart),
+    counterpart_id: num(other.user_id) ?? undefined,
+    counterpart_name: str(r.counterpart_name ?? other.name),
+    counterpart_role: (str(other.role) as T.Role | null) ?? null,
     last_message: str(r.last_message),
     last_message_at: str(r.last_message_at),
     unread_count: num(r.unread_count ?? r.unread) ?? 0,
@@ -202,6 +211,9 @@ export function adaptAnalytics(r: Raw): T.BusinessAnalytics {
     runway: num(r.runway),
     runway_note: str(r.runway_note),
     burn_rate: num(r.burn_rate),
+    business_type: (str(r.business_type) as T.BusinessType | null) ?? null,
+    runway_warning: r.runway_warning === true,
+    runway_warning_months: num(r.runway_warning_months),
     model_version: str(model.version ?? r.model_version),
     model_synthetic: model.synthetic === true,
     insufficient_data: r.status === "insufficient_data" || r.insufficient_data === true,

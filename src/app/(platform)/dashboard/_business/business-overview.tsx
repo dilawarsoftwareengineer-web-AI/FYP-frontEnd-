@@ -68,7 +68,6 @@ export function BusinessOverview() {
   const latestByType = new Map<string, (typeof docs)[number]>();
   for (const d of [...docs].sort((x, y) => x.uploaded_at.localeCompare(y.uploaded_at))) latestByType.set(d.doc_type, d);
   const badDocs = [...latestByType.values()].filter((d) => BAD_DOC.has(d.status)).length;
-  const verifiedDocs = [...latestByType.values()].filter((d) => d.status === "verified").length;
   const years = financials.data?.length ?? 0;
 
   const steps: { done: boolean; label: string; href: string }[] = [
@@ -76,7 +75,7 @@ export function BusinessOverview() {
     { done: years >= 1, label: "Add at least one financial year", href: "/dashboard/financials" },
     { done: years >= 3, label: "Add three years of financials for trend charts", href: "/dashboard/financials" },
     { done: latestByType.size >= 3, label: "Upload all three verification documents", href: "/dashboard/verification" },
-    { done: verifiedDocs >= 3, label: "Get all documents verified", href: "/dashboard/verification" },
+    { done: b.badge === "verified", label: "Earn the Verified badge", href: "/dashboard/verification" },
   ];
 
   return (

@@ -77,7 +77,7 @@ def request_introduction(body: IntroductionIn, user: User = Depends(require_role
     i = Introduction(investor_id=ip.id, business_id=bp.id, note=body.note)
     db.add(i)
     db.flush()
-    notify(db, bp.user_id, "introduction", f"{ip.display_name} requested an introduction", body.note, "/business/introductions")
+    notify(db, bp.user_id, "introduction", f"{ip.display_name} requested an introduction", body.note, "/dashboard/interested-investors")
     audit(db, user.id, "introduction.requested", "introduction", i.id, {"business_id": bp.id})
     db.commit()
     return intro_out(db, i)
@@ -105,7 +105,7 @@ def respond_introduction(intro_id: int, body: IntroductionDecision, user: User =
     i.status = "accepted" if body.decision == "accept" else "declined"
     i.responded_at = utcnow()
     ip = db.get(InvestorProfile, i.investor_id)
-    notify(db, ip.user_id, "introduction", f"{bp.name} {i.status} your introduction request", None, "/investor/messages")
+    notify(db, ip.user_id, "introduction", f"{bp.name} {i.status} your introduction request", None, "/dashboard/messages")
     audit(db, user.id, f"introduction.{i.status}", "introduction", i.id)
     db.commit()
     return intro_out(db, i)
@@ -154,7 +154,7 @@ def _mark_read(db: Session, conv: Conversation, user: User) -> None:
     db.execute(update(Message).where(Message.conversation_id == conv.id, Message.sender_id != user.id, Message.read_flag.is_(False))
                .values(read_flag=True))
     db.execute(update(Notification).where(Notification.user_id == user.id, Notification.type == "message",
-                                          Notification.link == f"/messages/{conv.id}", Notification.is_read.is_(False)).values(is_read=True))
+                                          Notification.link == f"/dashboard/messages/{conv.id}", Notification.is_read.is_(False)).values(is_read=True))
     for p in conv.participants:
         if p.user_id == user.id:
             p.last_read_at = utcnow()

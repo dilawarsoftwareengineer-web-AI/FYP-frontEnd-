@@ -37,7 +37,7 @@ class InvestorUser(HttpUser):
 
     @task(4)
     def search(self):
-        self.client.get("/api/search/businesses?page=1&size=20", name="api:search")
+        self.client.get("/api/search?page=1&size=20", name="api:search")
 
     @task(2)
     def recommendations(self):

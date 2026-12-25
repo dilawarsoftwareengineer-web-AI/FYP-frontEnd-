@@ -1,6 +1,8 @@
 # VentureBridge backend (FastAPI) - build context: ./backend
 FROM python:3.12-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DEFAULT_TIMEOUT=180 PIP_RETRIES=10
+# Tesseract multithreading stalls badly when several documents are processed at once (NFR-P3)
+ENV OMP_THREAD_LIMIT=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
       tesseract-ocr tesseract-ocr-eng poppler-utils libgl1 libglib2.0-0 \
       libpq5 curl postgresql-client \

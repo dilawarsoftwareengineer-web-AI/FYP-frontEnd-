@@ -74,6 +74,12 @@ export function VerificationBadge({ badge, dot }: { badge: string | null | undef
   return <Badge dot={dot} tone={BADGE_TONE[badge] ?? "neutral"}>{humanize(badge)}</Badge>;
 }
 
+/** FR-11.3: average investor rating, shown on every business card. */
+export function RatingLabel({ value }: { value: number | null | undefined }) {
+  if (!value) return <span className="text-xs text-muted">No ratings</span>;
+  return <span className="tabular whitespace-nowrap">{value.toFixed(1)} / 5</span>;
+}
+
 export function TierBadge({ tier }: { tier: string | null | undefined }) {
   if (!tier) return <span className="text-xs text-muted">No tier</span>;
   return <Badge tone="neutral">{humanize(tier)}</Badge>;
@@ -147,15 +153,30 @@ export interface KpiTileProps {
   className?: string;
 }
 
+/** NFR-U2: every score, tier and probability gets a plain-language explanation. */
+export const SCORE_INFO: Record<string, string> = {
+  "Trust score": "0 to 100: how well uploaded documents match the profile and pass validity checks. It does not predict success.",
+  Tier: "Verified businesses only. Tier 1 is strongest, from revenue, growth, age, trust score and reviews.",
+  "Success probability": "Model estimate of the probability of raising funding, from your financial records.",
+  "Risk category": "Low, Moderate or High, based on the success probability.",
+  "Expected ROI": "Typical (median) return reported for this sector. It is not a promise.",
+  "Health score": "0 to 100: revenue and customer growth, financial stability and previous funding.",
+  Runway: "Months the current cash balance covers monthly expenses.",
+};
+
 export function KpiTile({ label, value, suffix, delta, trend, invertTrend, period, hint, info, href, className }: KpiTileProps) {
   const unknown = value === null || value === undefined || value === "" || value === NOT_AVAILABLE;
   const good = trend === "neutral" || !trend ? null : (trend === "up") !== !!invertTrend;
   const Arrow = trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : null;
+  const explanation = info ?? SCORE_INFO[label];
+  // A linked tile cannot contain the (i) button (a control inside a link), so it shows the text instead.
+  const tooltip = href ? undefined : explanation;
+  const context = hint ?? (href ? explanation : undefined);
   const body = (
     <>
       <div className="flex items-start justify-between gap-2">
         <p className="text-sm text-muted">{label}</p>
-        {info && (
+        {tooltip && (
           <span className="group/info relative">
             <button type="button" aria-label={`About ${label}`} className="-m-1 rounded-sm p-1 text-faint hover:text-muted">
               <Info className="size-3.5" strokeWidth={1.75} aria-hidden />
@@ -164,7 +185,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
               role="tooltip"
               className="pointer-events-none absolute right-0 top-6 z-20 hidden w-60 rounded-md bg-ink px-2.5 py-2 text-xs text-white shadow-md group-focus-within/info:block group-hover/info:block"
             >
-              {info}
+              {tooltip}
             </span>
           </span>
         )}
@@ -188,7 +209,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
           {period && <span className="text-xs text-muted">{period}</span>}
         </p>
       )}
-      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+      {context && <p className="mt-1 text-xs text-muted">{context}</p>}
     </>
   );
   const cls = cn("block min-h-26 min-w-0 rounded-lg border border-border bg-surface p-4", className);

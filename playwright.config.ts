@@ -13,6 +13,7 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never", outputFolder: "e2e/report" }]],
   outputDir: "e2e/test-results",
   use: {
+    ignoreHTTPSErrors: !!process.env.E2E_IGNORE_HTTPS_ERRORS, // self-signed certificate in CI and local Docker
     baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

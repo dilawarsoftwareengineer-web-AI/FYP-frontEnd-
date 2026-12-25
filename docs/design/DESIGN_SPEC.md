@@ -77,7 +77,7 @@ Measured WCAG ratios (on white / on page `#F5F7FA`):
   --color-skeleton: #edf1f5;
 
   /* Semantic: text / bg / border */
-  --color-success: #16805d;
+  --color-success: #147653;
   --color-success-bg: #ecf7f2;
   --color-success-border: #b7e0cd;
   --color-warning: #946200;          /* text */

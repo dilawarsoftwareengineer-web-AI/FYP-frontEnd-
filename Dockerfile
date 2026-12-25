@@ -1,11 +1,11 @@
 # VentureBridge frontend (Next.js). Uses standalone output when next.config sets output:'standalone';
 # otherwise falls back to `next start` with node_modules.
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL NEXT_TELEMETRY_DISABLED=1
@@ -19,7 +19,7 @@ RUN npm run build \
       cp -r .next package.json package-lock.json public next.config.ts node_modules /out/ && echo start > /out/.mode; \
     fi
 
-FROM node:20-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN addgroup -S nodejs -g 1001 && adduser -S nextjs -u 1001 -G nodejs

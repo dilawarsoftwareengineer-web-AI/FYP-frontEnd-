@@ -1,0 +1,35 @@
+# Free, self-hosted stand-ins for the external services, for development and testing only.
+#   docker compose -f docker-compose.yml -f docker-compose.free-services.yml up -d
+# - llm:     llama.cpp, OpenAI-compatible API. Put a chat GGUF file at ./models/assistant.gguf
+#            (tested: Qwen2.5-0.5B-Instruct Q4_K_M). A model this small often gives weak answers.
+# - mailpit: catches all outgoing email; read it at http://localhost:8025. Nothing is delivered.
+services:
+  llm:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command: ["-m", "/models/assistant.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "2048", "-t", "4", "--parallel", "1"]
+    volumes:
+      - ./models:/models:ro
+    expose: ["8080"]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+    expose: ["1025"]
+
+  backend:
+    environment:
+      ASSISTANT_PROVIDER: openai
+      OPENAI_API_KEY: local-no-key-needed
+      OPENAI_BASE_URL: http://llm:8080/v1
+      OPENAI_MODEL: local
+      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-120}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "false"
+      SMTP_FROM: no-reply@venturebridge.local
+    depends_on:
+      llm: { condition: service_started }
+      mailpit: { condition: service_started }

@@ -7,7 +7,10 @@ cd "$(dirname "$0")/.."
 if [ ! -f .env ]; then
   echo "[start] creating .env from .env.example with random secrets"
   rnd() { openssl rand -hex "$1"; }
-  sed -e "s/^JWT_SECRET=.*/JWT_SECRET=$(rnd 32)/" \
+  key() { openssl rand -base64 32; }
+  sed -e "s/^SECRET_KEY=.*/SECRET_KEY=$(rnd 32)/" \
+      -e "s|^MESSAGE_ENCRYPTION_KEY=.*|MESSAGE_ENCRYPTION_KEY=$(key)|" \
+      -e "s|^STORAGE_ENCRYPTION_KEY=.*|STORAGE_ENCRYPTION_KEY=$(key)|" \
       -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(rnd 16)/" \
       -e "s/^MONGO_PASSWORD=.*/MONGO_PASSWORD=$(rnd 16)/" .env.example > .env
 fi

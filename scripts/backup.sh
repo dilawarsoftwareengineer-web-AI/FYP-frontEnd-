@@ -2,6 +2,7 @@
 # Daily backup of PostgreSQL, MongoDB and uploaded document storage (RPO <= 24h when run from cron).
 # Usage: scripts/backup.sh   (run from repo root, compose stack running)
 set -eu
+export MSYS_NO_PATHCONV=1  # Git Bash on Windows would rewrite /app inside the container
 cd "$(dirname "$0")/.."
 [ -f .env ] && set -a && . ./.env && set +a
 BACKUP_DIR="${BACKUP_DIR:-./backups}"

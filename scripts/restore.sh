@@ -2,6 +2,7 @@
 # Restore a backup produced by scripts/backup.sh. DESTRUCTIVE: replaces current DB/storage contents.
 # Usage: scripts/restore.sh backups/<timestamp> [--yes]
 set -eu
+export MSYS_NO_PATHCONV=1  # Git Bash on Windows would rewrite /app inside the container
 cd "$(dirname "$0")/.."
 [ -f .env ] && set -a && . ./.env && set +a
 SRC="${1:?usage: restore.sh <backup-dir> [--yes]}"

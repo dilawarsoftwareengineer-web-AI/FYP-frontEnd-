@@ -1,4 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes } from "react";
+import { forwardRef, useId, type ChangeEvent, type InputHTMLAttributes } from "react";
 import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +52,17 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 const addon = "flex items-center border border-border-strong bg-subtle px-3 text-sm text-muted";
 
+/**
+ * Text typed into a server-rendered field before React hydrates stays on screen but never reaches state,
+ * so the form would submit it as empty. The first time the element is attached, hand that text to onChange.
+ */
+const adopted = new WeakSet<HTMLInputElement>();
+function adoptTypedValue(el: HTMLInputElement, { value, onChange }: InputHTMLAttributes<HTMLInputElement>) {
+  if (adopted.has(el)) return;
+  adopted.add(el);
+  if (el.value && el.value !== String(value)) onChange?.({ target: el, currentTarget: el } as ChangeEvent<HTMLInputElement>);
+}
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, wrapperClassName, label, error, hint, optional, prefix, suffix, leadingIcon, numeric, id, ...props }, ref) => {
     const auto = useId();
@@ -59,9 +70,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     const describedBy = [props["aria-describedby"], error ? `${inputId}-err` : hint ? `${inputId}-hint` : undefined]
       .filter(Boolean)
       .join(" ") || undefined;
+    // Only controlled fields need this, and those are always inside client components (a function ref requires one).
+    const controlled = props.value !== undefined && props.onChange !== undefined;
+    const attach = (el: HTMLInputElement | null) => {
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+      if (el) adoptTypedValue(el, props);
+    };
     const field = (
       <input
-        ref={ref}
+        ref={controlled ? attach : ref}
         id={inputId}
         inputMode={numeric ? "decimal" : undefined}
         {...props}

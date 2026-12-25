@@ -33,7 +33,7 @@ function useRoving(n: number) {
 
 /**
  * DESIGN_SPEC 3.6 underline tabs. role=tablist, roving tabindex, arrow keys, horizontal scroll on mobile.
- * Pair panels with `id={tabPanelId(idBase, value)}` and `aria-labelledby={tabId(idBase, value)}`.
+ * Set `panels` only when the page renders panels, and pair them with `id={tabPanelId(idBase, value)}` and `aria-labelledby={tabId(idBase, value)}`.
  */
 export function Tabs<V extends string>({
   items,
@@ -42,6 +42,7 @@ export function Tabs<V extends string>({
   label,
   idBase = "tabs",
   className,
+  panels = false,
 }: {
   items: TabItem<V>[];
   value: V;
@@ -49,6 +50,7 @@ export function Tabs<V extends string>({
   label: string;
   idBase?: string;
   className?: string;
+  panels?: boolean;
 }) {
   const { refs, onKeyDown } = useRoving(items.length);
   return (
@@ -72,7 +74,8 @@ export function Tabs<V extends string>({
           role: "tab" as const,
           id: tabId(idBase, t.value),
           "aria-selected": active,
-          "aria-controls": tabPanelId(idBase, t.value),
+          // Only the selected tab has a panel in the DOM; pointing at a missing id is an ARIA error.
+          "aria-controls": panels && active ? tabPanelId(idBase, t.value) : undefined,
           tabIndex: active ? 0 : -1,
           onKeyDown: (e: React.KeyboardEvent) => onKeyDown(e, i),
           className: cls,

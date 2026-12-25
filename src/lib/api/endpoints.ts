@@ -53,7 +53,7 @@ export const businessApi = {
   versions: async () => A.mapPage(await api.get<unknown>("/api/businesses/me/versions"), A.adaptVersion, 1, 100),
   version: async (versionId: number) => A.adaptVersion(await api.get<Raw>(`/api/businesses/me/versions/${versionId}`)),
   analytics: async (id: number | string) => A.adaptAnalytics(await api.get<Raw>(`/api/businesses/${id}/analytics`)),
-  chart: async (id: number | string, type: "revenue" | "profit" | "burn") =>
+  chart: async (id: number | string, type: "revenue" | "profit" | "burn" | "growth") =>
     A.adaptChart(await api.get<Raw>(`/api/businesses/${id}/charts/${type}`)),
   fundabilityReport: () => api.blob("/api/businesses/me/fundability-report"),
   reviews: async (id: number | string) => A.adaptBusinessReviews(await api.get<Raw>(`/api/businesses/${id}/reviews`, { size: 50 })),
@@ -161,6 +161,7 @@ export interface AdminEvidenceDetail {
   documents: T.VerificationDocument[];
   results: AdminOcrResult[];
   trust_history: AdminTrustRecord[];
+  fraud_indicators: { indicator: string; severity: string }[];
 }
 export interface AdminTimeSeries {
   period_days: number;
@@ -191,6 +192,7 @@ export const adminExtraApi = {
       documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [],
       results: Array.isArray(d.results) ? (d.results as AdminOcrResult[]) : [],
       trust_history: Array.isArray(d.trust_history) ? (d.trust_history as AdminTrustRecord[]) : [],
+      fraud_indicators: Array.isArray(d.fraud_indicators) ? (d.fraud_indicators as AdminEvidenceDetail["fraud_indicators"]) : [],
     };
   },
   /** GET /api/admin/documents/{id}/file (audited, SEC-6). */
@@ -231,6 +233,7 @@ export interface SavedBusiness {
   tier: T.Tier | null;
   badge: T.Badge | null;
   trust_score: number | null;
+  average_rating?: number | null;
   city: string | null;
   funding_sought: number | null;
   saved_at: string | null;

@@ -13,6 +13,7 @@ import {
   DataTable,
   FiltersBar,
   Pagination,
+  RatingLabel,
   TierBadge,
   VerificationBadge,
   type AppliedFilter,
@@ -59,6 +60,7 @@ function useUrlParams() {
     max_revenue: num("max_revenue"),
     min_growth: num("min_growth"),
     sort: sp.get("sort") ?? "relevance",
+    order: sp.get("order") === "asc" ? "asc" : undefined,
     page: num("page") ?? 1,
     size: SIZES.includes(num("size") ?? 0) ? num("size") : 20,
   };
@@ -134,10 +136,11 @@ function BusinessCard({ b, selectable, checked, onToggle }: { b: SearchResult; s
         </div>
         <VerificationBadge badge={b.badge} />
       </div>
-      <dl className="tabular mt-4 grid grid-cols-3 gap-3 text-sm">
+      <dl className="tabular mt-4 grid grid-cols-2 gap-3 text-sm">
         <div><dt className="text-xs text-muted">Revenue</dt><dd className="text-ink">{formatCompactCurrency(b.revenue)}</dd></div>
         <div><dt className="text-xs text-muted">Growth</dt><dd className="text-ink">{formatPercentage(b.growth_rate)}</dd></div>
         <div><dt className="text-xs text-muted">Trust</dt><dd className="text-ink">{b.trust_score ?? NOT_AVAILABLE}</dd></div>
+        <div><dt className="text-xs text-muted">Rating</dt><dd className="text-ink"><RatingLabel value={b.average_rating} /></dd></div>
       </dl>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
         {selectable ? (
@@ -148,6 +151,7 @@ function BusinessCard({ b, selectable, checked, onToggle }: { b: SearchResult; s
         ) : (
           <TierBadge tier={b.tier} />
         )}
+        {selectable && <TierBadge tier={b.tier} />}
         <Link href={`/dashboard/businesses/${b.business_id}`} className={buttonClasses("ghost", "sm")} aria-label={`View ${b.name}`}>
           View
         </Link>
@@ -227,6 +231,7 @@ export function BusinessTable({
     { key: "revenue", header: "Revenue (PKR)", numeric: true, cell: (b) => formatCompactCurrency(b.revenue), mobileLabel: "Revenue" },
     { key: "growth", header: "Growth", numeric: true, cell: (b) => formatPercentage(b.growth_rate) },
     { key: "trust", header: "Trust", numeric: true, mobile: "hidden", cell: (b) => (b.trust_score ?? NOT_AVAILABLE) },
+    { key: "rating", header: "Rating", numeric: true, cell: (b) => <RatingLabel value={b.average_rating} /> },
     { key: "status", header: "Status", mobile: "status", cell: (b) => <VerificationBadge badge={b.badge} dot /> },
   ];
   // Compare keeps the filters visible while picking, so selection is a plain column rather than the batch bar.
@@ -279,6 +284,10 @@ export function BusinessTable({
       end={
         <>
           <CompactSelect label="Sort" value={params.sort ?? "relevance"} onChange={(v) => update({ sort: v })} options={SORTS} />
+          {(params.sort ?? "relevance") !== "relevance" && (
+            <CompactSelect label="Order" value={params.order ?? "desc"} onChange={(v) => update({ order: v === "asc" ? "asc" : undefined })}
+              options={[{ value: "desc", label: "Descending" }, { value: "asc", label: "Ascending" }]} />
+          )}
           <SegmentedControl
             label="View"
             size="sm"
@@ -325,8 +334,7 @@ export function BusinessTable({
           empty={empty}
           toolbar={toolbar}
           footer={pagination || undefined}
-          rowHref={(b) => `/dashboard/businesses/${b.business_id}`}
-          isRowActive={(b) => !!selected?.includes(b.business_id)}
+            isRowActive={(b) => !!selected?.includes(b.business_id)}
           minWidth={760}
         />
       ) : (

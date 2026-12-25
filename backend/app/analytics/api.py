@@ -33,7 +33,7 @@ def fundability_report(user: User = Depends(require_role("business")), db: Sessi
     missing = report.missing_fields(b, recs)
     if missing:
         raise AppError(409, "incomplete_profile", "Profile is incomplete", {"missing": missing})
-    pdf = report.build_pdf(b, recs, service.business_analytics(db, b.id))
+    pdf = report.build_pdf(b, recs, service.business_analytics(db, b.id), report.peer_benchmark(db, b, recs))
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="fundability-report-{b.id}.pdf"', "Cache-Control": "no-store"})
 

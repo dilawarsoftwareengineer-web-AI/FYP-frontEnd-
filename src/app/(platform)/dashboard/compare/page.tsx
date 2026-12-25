@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Columns3, X } from "lucide-react";
 import { toast } from "sonner";
-import { businessApi, engagementApi } from "@/lib/api/endpoints";
+import { businessApi, engagementApi, recommendationApi, toPage } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/providers/auth-provider";
 import type { BusinessAnalytics, BusinessProfile, ChartSeries, FinancialRecord, SearchResult } from "@/lib/api/types";
-import { PageHeader, TierBadge, VerificationBadge } from "@/components/shared/misc";
+import { PageHeader, RatingLabel, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/tabs";
@@ -18,7 +18,7 @@ import { ChartPanel } from "@/components/charts/chart";
 import { formatCurrency, formatPercentage, formatRatio, humanize, NOT_AVAILABLE } from "@/lib/utils";
 import { BusinessTable } from "../discover/business-table";
 
-const MAX = 4;
+const MAX = 5; // FR-10.4
 
 function csvCell(v: string): string {
   return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
@@ -53,6 +53,8 @@ interface Detail {
   a: BusinessAnalytics | null;
   f: FinancialRecord | null;
   all: FinancialRecord[];
+  /** Recommendation match score (0..1) for the signed-in investor, when the business is in their list. */
+  match?: number | null;
 }
 
 interface Row {
@@ -73,6 +75,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       { label: "Sector", get: (d) => d.b.sector || NOT_AVAILABLE, text: (d) => d.b.sector ?? "" },
       { label: "Type", get: (d) => humanize(d.b.business_type), text: (d) => d.b.business_type ?? "" },
       { label: "Verification", get: (d) => <VerificationBadge badge={d.b.badge} />, text: (d) => d.b.badge ?? "" },
+      { label: "Average rating", num: (d) => d.b.average_rating || null, get: (d) => <RatingLabel value={d.b.average_rating} />, text: (d) => (d.b.average_rating ? `${d.b.average_rating.toFixed(1)} / 5` : ""), best: "high" },
       { label: "Tier", get: (d) => <TierBadge tier={d.b.tier} />, text: (d) => d.b.tier ?? "" },
       { label: "Funding sought", num: (d) => d.b.funding_sought, get: (d) => formatCurrency(d.b.funding_sought) },
     ],
@@ -89,6 +92,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
   {
     title: "Trust and analytics",
     rows: [
+      { label: "Match score", num: (d) => d.match, get: (d) => formatRatio(d.match), best: "high" },
       { label: "Trust score", num: (d) => d.b.trust_score, get: (d) => (d.b.trust_score == null ? NOT_AVAILABLE : `${d.b.trust_score} / 100`), best: "high" },
       { label: "Success probability", num: (d) => d.a?.success_prob, get: (d) => formatRatio(d.a?.success_prob), best: "high" },
       { label: "Risk", get: (d) => (d.a?.risk ? humanize(d.a.risk) : NOT_AVAILABLE), text: (d) => d.a?.risk ?? "" },
@@ -187,7 +191,15 @@ function CompareView() {
     });
   const remove = (id: number) => setIds((cur) => cur.filter((x) => x !== id));
 
-  const loaded = details.map((d) => d.data);
+  const matches = useQuery({
+    queryKey: ["recommendations", "compare"],
+    queryFn: async () => toPage(await recommendationApi.list(1, 100, true), 1, 100),
+    enabled: user?.role === "investor",
+    retry: false,
+  });
+  const loaded: (Detail | undefined)[] = details.map((d, i) =>
+    d.data ? { ...d.data, match: matches.data?.items.find((r) => r.business_id === ids[i])?.score ?? null } : d.data,
+  );
   const pending = details.some((d) => d.isPending);
   const failed = details.filter((d) => d.isError);
 
@@ -220,7 +232,7 @@ function CompareView() {
     <>
       <PageHeader
         title={`Compare businesses${ids.length ? ` (${ids.length} of ${MAX})` : ""}`}
-        description={`Select up to ${MAX} businesses to compare reported figures and analytics side by side.`}
+        description={`Select up to ${MAX} businesses to compare side by side. Match score is fit with your preferences; trust score (0 to 100) reflects document checks; Tier 1 is strongest; health score (0 to 100) reflects growth and stability.`}
         actions={
           ids.length > 0 ? (
             <>

@@ -140,7 +140,7 @@ class _Session:
     def __init__(self, app, email: str, password: str):
         from fastapi.testclient import TestClient
 
-        self.c = TestClient(app, base_url="http://localhost")
+        self.c = TestClient(app, base_url="https://localhost")  # https: the session cookie is Secure when COOKIE_SECURE=true
         r = self.c.post("/api/auth/login", json={"email": email, "password": password})
         if r.status_code != 200:
             raise SystemExit(f"login failed for {email}: {r.status_code} {r.text}")

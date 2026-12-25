@@ -137,7 +137,7 @@ export default function AdminAnalyticsPage() {
       </QueryState>
       <div className="mt-6 space-y-3">
         <Trends period={Number(period)} periodLabel={periodLabel} />
-        <p className="text-sm text-muted">Background report jobs, including failures, are listed on the <Link href="/dashboard/admin/jobs" className="text-primary hover:underline">jobs page</Link>.</p>
+        <p className="text-sm text-muted">Background report jobs, including failures, are listed on the <Link href="/dashboard/admin/jobs" className="text-primary underline">jobs page</Link>.</p>
       </div>
     </>
   );

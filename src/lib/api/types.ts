@@ -34,6 +34,8 @@ export interface BusinessProfile {
   business_type: BusinessType;
   description?: string | null;
   location?: string | null;
+  owner_name?: string | null;
+  registration_number?: string | null;
   stage?: string | null;
   trust_score: number | null;
   badge: Badge | null;
@@ -72,6 +74,7 @@ export interface ProfileVersion {
 export type Visibility = "verified_businesses" | "hidden" | string;
 
 export interface InvestorProfile {
+  portfolio?: PortfolioEntry[];
   investor_id: number;
   user_id?: number;
   display_name: string;
@@ -85,7 +88,7 @@ export interface InvestorProfile {
   bio?: string | null;
 }
 
-export type InvestorProfileInput = Omit<InvestorProfile, "investor_id" | "user_id">;
+export type InvestorProfileInput = Omit<InvestorProfile, "investor_id" | "user_id" | "portfolio">;
 
 export interface PortfolioEntry {
   entry_id: number;
@@ -122,6 +125,7 @@ export interface VerificationDocument {
 }
 
 export interface VerificationStatus {
+  under_review?: boolean;
   trust_score: number | null;
   badge: Badge | null;
   documents: VerificationDocument[];
@@ -139,6 +143,7 @@ export interface Recommendation {
   sector_sim?: number | null;
   stage_match?: number | null;
   amount_compat?: number | null;
+  average_rating?: number | null;
   explanation?: string[] | string | null;
   /** Investor feedback for this recommendation (saved or dismissed). */
   feedback?: "saved" | "dismissed" | null;
@@ -166,6 +171,7 @@ export interface SearchParams {
   max_revenue?: number;
   min_growth?: number;
   sort?: string;
+  order?: "asc" | "desc";
   page?: number;
   size?: number;
 }
@@ -212,6 +218,9 @@ export interface BusinessAnalytics {
   disclaimer?: string | null;
   health_score: number | null;
   runway: number | null;
+  business_type?: BusinessType | null;
+  runway_warning?: boolean;
+  runway_warning_months?: number | null;
   burn_rate?: number | null;
   model_version?: string | null;
   insufficient_data?: boolean;
