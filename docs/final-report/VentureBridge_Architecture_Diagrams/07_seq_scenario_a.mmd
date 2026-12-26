@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant O as Business owner
+  participant F as Frontend
+  participant A as FastAPI
+  participant D as PostgreSQL
+  participant J as Job runner
+  participant V as Verification engine
+  O->>F: register, profile, financials
+  F->>A: POST /auth/register, PUT /businesses/me, POST financials
+  A->>D: insert user, profile, records
+  O->>F: upload 3 documents
+  F->>A: POST /api/documents (x3)
+  A->>A: check type, size, signature
+  A->>D: encrypted file + document row, job queued
+  A-->>F: 202 Accepted
+  J->>D: claim job
+  J->>V: process_verification
+  V->>V: OpenCV, Tesseract, fields, similarity, rules, Trust Score, flags
+  V->>D: results, score, badge, tier
+  F->>A: GET /verification/status (polls)
+  A-->>F: score, badge, per-document checks

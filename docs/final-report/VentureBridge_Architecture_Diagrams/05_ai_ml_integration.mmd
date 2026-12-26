@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Offline["Offline (developer machine)"]
+    G["ml/synthetic.py<br/>3,000 synthetic rows"] --> T["ml/train.py<br/>GridSearchCV"] --> A["funding_model_v1.joblib<br/>+ metrics.json"]
+  end
+  subgraph Online["Backend at request time"]
+    A --> PR["predictor.py<br/>predict_proba"]
+    TF["TF-IDF fitted per request"] --> RS["recommendation/scoring.py"]
+    TS["Tesseract (pretrained)"] --> VE["verification/engine.py<br/>rules + Trust Score"]
+    LL["Qwen2.5 (pretrained, not fine-tuned)"] --> AS["assistant/provider.py"]
+    RU["Rule formulas"] --> TI["tiering.py, metrics.py, anomaly.py"]
+  end
+  PR --> UI["Dashboards"]
+  RS --> UI
+  VE --> UI
+  AS --> UI
+  TI --> UI

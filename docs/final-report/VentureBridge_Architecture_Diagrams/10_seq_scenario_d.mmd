@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant B as Business owner
+  participant V as Verification
+  participant D as PostgreSQL
+  participant AD as Administrator
+  participant A as Admin API
+  B->>V: upload documents that disagree
+  V->>V: fraud indicator found
+  V->>D: badge = pending, alert, held_for_review
+  AD->>A: GET /admin/verifications/{id}
+  A->>D: evidence, indicators, history
+  AD->>A: GET /admin/documents/{id}/file (audited)
+  AD->>A: POST override (decision + reason)
+  A->>D: badge, trust record, audit log, notification
+  A->>D: recompute tier

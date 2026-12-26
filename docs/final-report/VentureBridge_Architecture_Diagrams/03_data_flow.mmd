@@ -1,0 +1,19 @@
+flowchart TB
+  BO(["Business owner"]) -->|profile, financials| P1["Profile service"]
+  BO -->|documents| P2["Verification: OCR + rules"]
+  P1 --> D1[("business_profiles<br/>financial_records")]
+  P2 --> D2[("verification_results<br/>trust_score_records")]
+  D1 --> P2
+  D2 --> P3["Tier engine"]
+  D1 --> P3
+  D3[("ratings, reviews")] --> P3
+  P3 --> D4[("tier_records")]
+  D1 --> P4["Analytics: model, health, runway"]
+  D2 --> P4
+  IN(["Investor"]) -->|preferences| D5[("investor_profiles")]
+  D5 --> P5["Recommendation: TF-IDF + rules"]
+  D1 --> P5
+  D2 --> P5
+  P5 --> D6[("recommendations")] --> IN
+  P4 --> BO
+  P2 -->|flags| AD(["Administrator"])

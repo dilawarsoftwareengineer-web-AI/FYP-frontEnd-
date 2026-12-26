@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant O as Business owner
+  participant A as FastAPI
+  participant D as PostgreSQL
+  participant X as Anomaly scan
+  participant T as Tier engine
+  participant M as Model
+  O->>A: PUT /businesses/me/financials/{year}
+  A->>D: update record
+  A->>X: scan_business
+  X->>D: insert fraud_alerts if unusual
+  A->>T: recompute_tier
+  T->>D: tier_records and profile tier
+  O->>A: GET /businesses/{id}/analytics
+  A->>M: predict_proba
+  A->>D: store prediction
+  A-->>O: probability, risk, health, runway

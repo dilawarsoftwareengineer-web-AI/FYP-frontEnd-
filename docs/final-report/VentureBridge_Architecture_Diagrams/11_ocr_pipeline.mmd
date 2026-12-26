@@ -1,0 +1,12 @@
+flowchart TB
+  U["Upload PDF / PNG / JPEG"] --> V{"size, type and<br/>magic bytes valid?"}
+  V -- no --> X["400 / 413 / 415"]
+  V -- yes --> E["SHA-256, encrypt, store, queue job"]
+  E --> O["Decode, grayscale, denoise, threshold<br/>Tesseract OCR"]
+  O --> EX["Regex field extraction, Levenshtein<br/>similarity, pattern rules"]
+  EX --> TS["Trust = 100(0.45S + 0.35V + 0.20C)"]
+  TS --> FI{"fraud indicator?"}
+  FI -- yes --> P["Pending: admin review"]
+  FI -- no --> TH{"score >= 70 and<br/>3 readable documents?"}
+  TH -- yes --> VF["Verified"]
+  TH -- no --> P2["Pending"]

@@ -1,0 +1,15 @@
+erDiagram
+  direction LR
+  users ||--o| business_profiles : has
+  users ||--o| investor_profiles : has
+  users ||--o{ notifications : receives
+  business_profiles ||--o{ financial_records : records
+  business_profiles ||--o{ business_profile_versions : versions
+  business_profiles ||--o{ verification_documents : uploads
+  verification_documents ||--o{ verification_results : yields
+  business_profiles ||--o{ trust_score_records : history
+  business_profiles ||--o{ tier_records : history
+  business_profiles ||--o{ predictions : has
+  business_profiles ||--o{ fraud_alerts : raises
+  investor_profiles ||--o{ investor_sectors : prefers
+  investor_profiles ||--o{ portfolio_entries : lists

@@ -1,0 +1,12 @@
+erDiagram
+  direction LR
+  investor_profiles ||--o{ recommendations : gets
+  business_profiles ||--o{ recommendations : appears_in
+  investor_profiles ||--o{ conversations : joins
+  business_profiles ||--o{ conversations : joins
+  conversations ||--o{ messages : contains
+  conversations ||--o{ conversation_participants : has
+  investor_profiles ||--o{ introductions : requests
+  investor_profiles ||--o{ ratings : gives
+  ratings ||--o| reviews : text
+  business_profiles ||--o{ ratings : receives

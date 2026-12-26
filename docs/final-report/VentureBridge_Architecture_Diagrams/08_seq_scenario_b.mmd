@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant I as Investor
+  participant F as Frontend
+  participant A as FastAPI
+  participant R as Recommender
+  participant D as PostgreSQL
+  I->>F: register and set preferences
+  F->>A: PUT /api/investors/me
+  A->>D: investor profile and sectors
+  F->>A: GET /api/recommendations
+  A->>D: lock investor row, read verified businesses
+  A->>R: TF-IDF cosine, stage, ticket
+  R-->>A: scores and reasons
+  A->>D: replace cached recommendations
+  A-->>F: ranked list
+  I->>F: open business, save, message
+  F->>A: POST /api/conversations
+  A->>D: check match (BR-8), create

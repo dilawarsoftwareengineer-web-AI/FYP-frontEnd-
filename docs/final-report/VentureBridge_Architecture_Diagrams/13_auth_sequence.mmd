@@ -1,0 +1,15 @@
+sequenceDiagram
+  participant U as User
+  participant A as FastAPI
+  participant D as PostgreSQL
+  U->>A: POST /api/auth/login
+  A->>A: per-IP limit, per-account failure count
+  A->>D: find user
+  A->>A: bcrypt check (dummy hash if unknown)
+  A-->>U: vb_session (HttpOnly JWT), vb_csrf cookie
+  U->>A: PUT ... with cookie and X-CSRF-Token
+  A->>A: CSRF match, JWT signature and expiry
+  A->>D: user active, token_version and role match
+  A-->>U: 200
+  U->>A: POST /api/auth/logout
+  A->>D: token_version + 1 (old JWTs invalid)

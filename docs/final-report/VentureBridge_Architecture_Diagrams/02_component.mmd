@@ -1,0 +1,17 @@
+flowchart TB
+  subgraph FE["Frontend (src)"]
+    P["app/ pages:<br/>marketing, auth, platform"] --> C["components/"]
+    P --> Q["TanStack Query"] --> API["lib/api client + adapters"]
+    P --> WS["lib/ws chat socket"]
+    P --> E2E["lib/e2e WebCrypto"]
+  end
+  subgraph BE["Backend (backend/app)"]
+    MW["middleware: request id, headers, CORS, CSRF"] --> R["routers"]
+    R --> S1["auth, businesses, investors, search"]
+    R --> S2["verification, ranking, recommendation"]
+    R --> S3["analytics, visualization, assistant"]
+    R --> S4["messaging, reviews, engagement, notifications, admin, jobs"]
+    S1 & S2 & S3 & S4 --> DB["database/models (SQLAlchemy)"]
+  end
+  API --> MW
+  WS --> S4

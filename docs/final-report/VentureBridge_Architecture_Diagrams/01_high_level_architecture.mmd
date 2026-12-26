@@ -1,0 +1,11 @@
+flowchart LR
+  U["Browser: Business / Investor / Admin"] -->|HTTPS + WSS| N["nginx 1.27<br/>TLS, rate limit, security headers"]
+  N -->|"/"| F["Next.js 16 frontend<br/>React 19, TypeScript, Tailwind 4"]
+  N -->|"/api and /ws"| B["FastAPI backend<br/>REST + WebSocket"]
+  B --> PG[("PostgreSQL 15<br/>all business data, job queue")]
+  B --> MG[("MongoDB 7<br/>events, logs, audit mirror")]
+  B --> FS["Encrypted file store<br/>AES-256-GCM"]
+  B --> OCR["Tesseract 5.5 + OpenCV<br/>(in backend process)"]
+  B --> ML["scikit-learn<br/>funding model, TF-IDF"]
+  B -->|OpenAI-compatible HTTP| LLM["llama.cpp server<br/>Qwen2.5-0.5B-Instruct"]
+  B -->|SMTP| MP["Mailpit (development mail)"]

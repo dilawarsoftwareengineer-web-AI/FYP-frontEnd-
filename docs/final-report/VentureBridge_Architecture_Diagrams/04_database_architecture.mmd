@@ -1,0 +1,16 @@
+flowchart TB
+  APP["FastAPI + SQLAlchemy 2"] -->|transactions, constraints| PG
+  subgraph PG["PostgreSQL 15 (system of record)"]
+    A["Accounts: users, password_reset_tokens, chat_keys, account_deletion_requests"]
+    B["Profiles: business_profiles, business_profile_versions, financial_records, investor_profiles, investor_sectors, portfolio_entries"]
+    C["Intelligence: verification_documents, verification_results, trust_score_records, tier_records, recommendations, predictions, fraud_alerts"]
+    D["Interaction: conversations, conversation_participants, messages, message_client_ids, introductions, ratings, reviews, saved_businesses, recommendation_feedback, notifications, notification_preferences"]
+    E["Governance: audit_logs, moderation_records, profile_reports, review_reports, background_jobs"]
+  end
+  APP -.->|best effort, optional| MG
+  subgraph MG["MongoDB 7 (append only, TTL indexes)"]
+    X["analytics_events 365 d"]
+    Y["app_logs 90 d"]
+    Z["audit_logs mirror 365 d"]
+  end
+  APP -->|AES-256-GCM| FS["storage volume: documents, OCR text, reports"]

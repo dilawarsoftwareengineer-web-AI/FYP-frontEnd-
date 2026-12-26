@@ -1,0 +1,10 @@
+flowchart TB
+  S{"badge = verified?"} -- no --> UN["Unranked"]
+  S -- yes --> C["TS = 0.35R + 0.30G + 0.15Ag + 0.10Tr + 0.10Q"]
+  C --> Y{"years of revenue < 2?"}
+  Y -- yes --> T3["Tier 3"]
+  Y -- no --> H{"TS >= 0.70 and years >= 3?"}
+  H -- yes --> T1["Tier 1"]
+  H -- no --> M{"TS >= 0.40?"}
+  M -- yes --> T2["Tier 2"]
+  M -- no --> T3b["Tier 3"]
