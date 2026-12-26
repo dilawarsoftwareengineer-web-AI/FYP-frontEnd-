@@ -15,6 +15,11 @@ from tests.core.conftest import business_client, make_admin
 @pytest.fixture
 def biz():
     c, bp = business_client()
+    # setting up a business queues follow-up refresh jobs; start each test with an empty queue
+    s = SessionLocal()
+    s.query(BackgroundJob).delete()
+    s.commit()
+    s.close()
     return c, bp
 
 

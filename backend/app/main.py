@@ -15,6 +15,7 @@ from app.core.startup import validate_runtime
 from app.core.middleware import RequestIDMiddleware, SecurityHeadersMiddleware
 from app.database import mongo
 from app.database.session import get_db
+from app.ranking.tiering import TierConfig
 from app.security.csrf import CSRFMiddleware
 
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -26,6 +27,7 @@ MODULES = ["auth", "businesses", "investors", "search", "messaging", "notificati
 
 def create_app() -> FastAPI:
     validate_runtime(settings)  # raises StartupConfigError on fatal misconfiguration
+    TierConfig.from_env()  # raises ValueError on invalid ranking weights or thresholds
     if settings.mongo_url:
         handler = mongo.MongoLogHandler(level=logging.WARNING)
         logging.getLogger("venturebridge").addHandler(handler)
@@ -56,11 +58,11 @@ def create_app() -> FastAPI:
     app.include_router(privacy_router)
 
     # Durable jobs: in development run the worker loop in-process; production runs `python -m app.jobs.worker`.
-    if settings.environment == "development" and "jobs" in app.state.loaded_modules:
+    if settings.environment == "development" and settings.job_runner == "inprocess" and "jobs" in app.state.loaded_modules:
         @app.on_event("startup")
         def _start_job_runner() -> None:
             from app.jobs.runner import InProcessRunner
-            app.state.job_runner = InProcessRunner()
+            app.state.job_runner = InProcessRunner(schedule=True)
             app.state.job_runner.start()
 
         @app.on_event("shutdown")

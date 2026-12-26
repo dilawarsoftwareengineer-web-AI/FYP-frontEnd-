@@ -7,8 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle, BarChart3, Bell, Bot, Briefcase, Building2, ChevronsLeft, Columns3, Cpu, FileText, Flag, History, Home,
   LogOut, Menu, MessageSquare, Search, Settings, Shield, SlidersHorizontal, Star, Table2, Target, User, Users, X,
-  type LucideIcon,
-} from "lucide-react";
+  type LucideIcon, Trophy } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
 import { NAV, canAccess, isActive, type NavItem } from "@/lib/navigation";
 import { notificationApi, toPage } from "@/lib/api/endpoints";
@@ -23,7 +22,7 @@ const ICONS: Record<string, LucideIcon> = {
   home: Home, building: Building2, table: Table2, history: History, shield: Shield, search: Search,
   chart: BarChart3, file: FileText, message: MessageSquare, star: Star, assistant: Bot, settings: Settings,
   target: Target, columns: Columns3, sliders: SlidersHorizontal, briefcase: Briefcase, users: Users, alert: AlertTriangle,
-  flag: Flag, cpu: Cpu,
+  flag: Flag, cpu: Cpu, trophy: Trophy,
 };
 
 const COLLAPSE_KEY = "vb.sidebar.collapsed";

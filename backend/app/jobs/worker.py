@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     from app.database import models as _core  # noqa: F401
     kinds = tuple(k for k in a.kinds.split(",") if k) or None
-    w = Worker(poll_interval=a.poll, kinds=kinds)
+    w = Worker(poll_interval=a.poll, kinds=kinds, schedule=not a.once)
     signal.signal(signal.SIGINT, w.request_stop)
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, w.request_stop)

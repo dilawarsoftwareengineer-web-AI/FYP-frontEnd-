@@ -35,7 +35,8 @@ from app.jobs.models import ACTIVE_STATUSES, BackgroundJob
 logger = logging.getLogger("venturebridge.jobs")
 
 DEFAULT_MAX_ATTEMPTS = 3
-DEFAULT_TIMEOUTS = {"verification": 300, "report": 120}
+DEFAULT_TIMEOUTS = {"verification": 300, "report": 120, "tier_recalc": 60, "analytics_refresh": 60,
+                    "rank_all": 300, "maintenance": 300, "analytics_rollup": 60}
 BACKOFF_BASE_SECONDS = 10
 STALE_GRACE_SECONDS = 30
 MAX_ERROR_LEN = 2000
@@ -144,9 +145,56 @@ def _handle_report(db: Session, job: BackgroundJob) -> dict:
             "content_type": "application/pdf"}
 
 
+def _handle_tier_recalc(db: Session, job: BackgroundJob) -> dict:
+    from app.ranking import service as ranking
+
+    try:
+        res = ranking.recompute_tier(db, job.business_id, reason="retry")
+    except ValueError as exc:
+        raise PermanentJobError(str(exc)) from exc
+    db.commit()
+    return {"tier": res["tier"], "score": res["score"]}
+
+
+def _handle_analytics_refresh(db: Session, job: BackgroundJob) -> dict:
+    from app.analytics import service as analytics
+
+    try:
+        out = analytics.business_analytics(db, job.business_id)
+    except ValueError as exc:
+        raise PermanentJobError(str(exc)) from exc
+    db.commit()
+    return {"status": out.get("status"), "success_prob": out.get("success_prob")}
+
+
+def _handle_rank_all(db: Session, job: BackgroundJob) -> dict:
+    from app.ranking import service as ranking
+
+    res = ranking.recompute_all(db)
+    db.commit()
+    return res
+
+
+def _handle_maintenance(db: Session, job: BackgroundJob) -> dict:
+    from app.jobs import maintenance
+
+    return maintenance.run(db)
+
+
+def _handle_rollup(db: Session, job: BackgroundJob) -> dict:
+    from app.jobs import maintenance
+
+    return maintenance.rollup(db)
+
+
 HANDLERS: dict[str, Callable[[Session, BackgroundJob], dict]] = {
     "verification": _handle_verification,
     "report": _handle_report,
+    "tier_recalc": _handle_tier_recalc,
+    "analytics_refresh": _handle_analytics_refresh,
+    "rank_all": _handle_rank_all,
+    "maintenance": _handle_maintenance,
+    "analytics_rollup": _handle_rollup,
 }
 
 
@@ -301,6 +349,7 @@ def run_once(session_factory, kinds: tuple[str, ...] | None = None) -> Backgroun
 def job_out(j: BackgroundJob, admin: bool = False) -> dict:
     out = {"id": j.id, "kind": j.kind, "business_id": j.business_id, "status": j.status, "attempts": j.attempts,
            "max_attempts": j.max_attempts, "created_at": _aware(j.created_at).isoformat(),
+           "started_at": _aware(j.locked_at).isoformat() if j.locked_at else None,
            "updated_at": _aware(j.updated_at).isoformat(),
            "finished_at": _aware(j.finished_at).isoformat() if j.finished_at else None,
            "next_run_at": _aware(j.run_after).isoformat() if j.status == "queued" else None,

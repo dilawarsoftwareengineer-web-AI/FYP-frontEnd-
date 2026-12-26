@@ -20,7 +20,7 @@ from sklearn.model_selection import GridSearchCV, StratifiedKFold, train_test_sp
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from app.analytics.features import CATEGORICAL, FEATURES, NUMERIC
+from app.analytics.features import CATEGORICAL, FEATURE_LABELS, FEATURES, NUMERIC
 from ml.synthetic import SYNTHETIC_NOTICE, generate
 
 ART = Path(__file__).resolve().parent / "artifacts"
@@ -64,6 +64,10 @@ def train(version: str = "v1", rows: int = 3000, seed: int = 42) -> dict:
         "acceptance": {"criterion": f"F1 >= {F1_ACCEPTANCE} (BO-4)", "passed_on_synthetic": f1 >= F1_ACCEPTANCE,
                        "note": "Measured on SYNTHETIC data only; real-world performance is unknown."},
         "features": FEATURES, "class_weight": None,
+        # typical training values, used to explain a single prediction (predictor.explain)
+        "reference": {**{k: round(float(X_tr[k].median()), 4) for k in NUMERIC},
+                      **{k: str(X_tr[k].mode()[0]) for k in CATEGORICAL}},
+        "feature_labels": FEATURE_LABELS,
         "trained_at": datetime.now(timezone.utc).isoformat(), "sklearn": sklearn.__version__, "python": platform.python_version(),
     }
     ART.mkdir(parents=True, exist_ok=True)

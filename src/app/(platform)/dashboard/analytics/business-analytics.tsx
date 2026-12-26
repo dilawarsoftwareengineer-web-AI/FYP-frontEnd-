@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
-import { KpiGrid, KpiTile } from "@/components/shared/misc";
+import { KpiGrid, KpiTile, Table, Td } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, KpiSkeleton, LoadingBlock } from "@/components/shared/states";
 import { ChartPanel, yearOnYear } from "@/components/charts/chart";
 import { formatCurrency, formatDateTime, formatPercentage, formatRatio, humanize } from "@/lib/utils";
@@ -58,6 +58,29 @@ function BusinessChart({
   );
 }
 
+/** Past estimates; a new row appears only when the inputs or the model change. */
+function PredictionHistory({ businessId, latest }: { businessId: number; latest: string | null }) {
+  const q = useQuery({ queryKey: ["predictions", businessId, latest], queryFn: () => businessApi.predictions(businessId), retry: noRetry404 });
+  const rows = q.data?.items.filter((r) => r.success_prob != null) ?? [];
+  if (!rows.length) return null;
+  return (
+    <section className="rounded-lg border border-border bg-surface p-5">
+      <h2 className="mb-3 text-md font-semibold text-ink">Prediction history</h2>
+      <Table caption="Prediction history" bordered={false} head={["Date", "Probability", "Risk", "Health score", "Model"]}>
+        {rows.slice(0, 10).map((r) => (
+          <tr key={r.id}>
+            <Td>{formatDateTime(r.computed_at)}</Td>
+            <Td numeric>{formatRatio(r.success_prob as number)}</Td>
+            <Td>{r.risk ? humanize(r.risk) : "—"}</Td>
+            <Td numeric>{r.health_score ?? "—"}</Td>
+            <Td>{r.model_version ?? "—"}</Td>
+          </tr>
+        ))}
+      </Table>
+    </section>
+  );
+}
+
 /** Business predictive analytics (spec 4.9). Values the backend cannot compute show "Not available". */
 export function BusinessAnalytics({ businessId }: { businessId: number }) {
   const a = useQuery({ queryKey: ["analytics", businessId], queryFn: () => businessApi.analytics(businessId), retry: noRetry404 });
@@ -109,6 +132,23 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
           </KpiGrid>
         </>
       )}
+      {!!d?.contributions?.length && (
+        <section className="rounded-lg border border-border bg-surface p-5">
+          <h2 className="text-md font-semibold text-ink">What moved this estimate</h2>
+          <p className="mt-1 text-sm text-muted">Change in the probability compared with a typical company in the training data, one input at a time.</p>
+          <ul className="mt-3 divide-y divide-border">
+            {d.contributions.map((c) => (
+              <li key={c.feature} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="text-ink">{c.label}</span>
+                <span className={`tabular ${c.effect > 0 ? "text-success" : "text-danger"}`}>
+                  {c.effect > 0 ? "Raises" : "Lowers"} by {Math.abs(c.effect * 100).toFixed(1)} points
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <PredictionHistory businessId={businessId} latest={d?.computed_at ?? null} />
       <div className="grid gap-4 xl:grid-cols-2">
         <BusinessChart businessId={businessId} type="revenue" title="Revenue by year (PKR)" kind="line" />
         <BusinessChart businessId={businessId} type="profit" title="Estimated profit by year (PKR)" kind="bar" only={(l) => l.includes("PKR")} />

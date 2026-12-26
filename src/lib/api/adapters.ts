@@ -57,6 +57,8 @@ export function adaptSearchResult(r: Raw): T.SearchResult {
     growth_rate: num(r.latest_growth_rate ?? r.growth_rate),
     funding_sought: b.funding_sought,
     average_rating: b.average_rating,
+    tier_score: num(r.tier_score),
+    rank_position: num(r.rank_position),
   };
 }
 
@@ -217,6 +219,9 @@ export function adaptAnalytics(r: Raw): T.BusinessAnalytics {
     runway_warning_months: num(r.runway_warning_months),
     model_version: str(model.version ?? r.model_version),
     model_synthetic: model.synthetic === true,
+    model_trained_on: str(model.trained_on),
+    contributions: Array.isArray(r.contributions) ? (r.contributions as T.PredictionContribution[]) : [],
+    computed_at: str(r.computed_at),
     insufficient_data: r.status === "insufficient_data" || r.insufficient_data === true,
     reasons: [str(r.message), str(model.reason)].filter((x): x is string => !!x),
     disclaimer: str(r.disclaimer),

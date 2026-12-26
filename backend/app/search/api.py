@@ -14,6 +14,8 @@ from app.core.pagination import PageParams
 from app.database.models import BusinessProfile, FinancialRecord, InvestorProfile, InvestorSector, User
 from app.database.session import get_db
 from app.investors.api import investor_out
+from app.ranking import service as ranking
+from app.ranking.tiering import TIER_ORDER
 from app.security.deps import get_current_user
 
 router = APIRouter(prefix="/api", tags=["search"])
@@ -37,7 +39,7 @@ def search(
     max_revenue: Decimal | None = Query(None, ge=0),
     min_growth: Decimal | None = None,
     max_growth: Decimal | None = None,
-    sort: Literal["relevance", "revenue", "trust_score", "date", "growth", "name"] = "relevance",
+    sort: Literal["relevance", "revenue", "trust_score", "date", "growth", "name", "rank"] = "relevance",
     order: Literal["asc", "desc"] = "desc",
     params: PageParams = Depends(),
     user: User = Depends(get_current_user),
@@ -87,12 +89,19 @@ def _search_businesses(db, q, sector, tier, verified, business_type, min_revenue
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     col = {"revenue": fr.revenue, "trust_score": BusinessProfile.trust_score, "date": BusinessProfile.created_at,
            "growth": fr.growth_rate, "name": func.lower(BusinessProfile.name)}.get(sort)
-    if sort == "relevance":
+    if sort == "rank":
+        # best rank first when descending; unranked businesses always last
+        score = BusinessProfile.tier_score
+        tier_no = case(TIER_ORDER, value=BusinessProfile.tier, else_=9)
+        keys = ([tier_no.asc(), score.desc().nulls_last()] if order == "desc" else [score.is_(None), tier_no.desc(), score.asc()])
+    elif sort == "relevance":
         keys = ([relevance.desc()] if relevance is not None else []) + [BusinessProfile.trust_score.desc().nulls_last()]
     else:
         keys = [col.asc().nulls_last() if order == "asc" else col.desc().nulls_last()]
     rows = db.execute(stmt.order_by(*keys, BusinessProfile.id.asc()).offset(params.offset).limit(params.size)).all()
-    items = [business_out(bp, full=False, include_financials=False) for bp, _, _ in rows]
+    ranks = ranking.positions(db, [bp.id for bp, _, _ in rows])
+    items = [{**business_out(bp, full=False, include_financials=False), "tier_score": bp.tier_score,
+              "rank_position": ranks.get(bp.id, {}).get("position")} for bp, _, _ in rows]
     return {"items": items, "total": total, "count": total, "page": params.page, "size": params.size}
 
 

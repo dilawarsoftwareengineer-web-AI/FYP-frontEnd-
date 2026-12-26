@@ -9,8 +9,8 @@ from app.core.audit import audit
 from app.core.errors import AppError, not_found
 from app.database.models import BusinessProfile, User
 from app.database.session import get_db
-from app.jobs import service
-from app.jobs.models import JOB_KINDS, JOB_STATUSES, BackgroundJob
+from app.jobs import scheduler, service
+from app.jobs.models import JOB_KINDS, JOB_STATUSES, BackgroundJob, PlatformSnapshot
 from app.security.deps import require_role
 
 router = APIRouter(prefix="/api", tags=["jobs"])
@@ -70,7 +70,36 @@ def admin_jobs(status: str | None = Query(None), kind: str | None = Query(None),
     rows = db.scalars(stmt.order_by(BackgroundJob.id.desc()).offset(offset).limit(limit)).all()
     counts = dict(db.execute(select(BackgroundJob.status, func.count()).group_by(BackgroundJob.status)).all())
     return {"items": [service.job_out(j, admin=True) for j in rows], "total": total,
-            "counts": {s: counts.get(s, 0) for s in JOB_STATUSES}}
+            "counts": {s: counts.get(s, 0) for s in JOB_STATUSES}, "workers": scheduler.workers(db),
+            "schedule": [{"kind": k, "every_seconds": v} for k, v in scheduler.SCHEDULE.items()]}
+
+
+@router.post("/admin/jobs/run/{kind}", status_code=202, summary="Run a platform job now")
+def admin_run(kind: str, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    if kind not in scheduler.SCHEDULE:
+        raise AppError(422, "validation_error", f"kind must be one of {', '.join(scheduler.SCHEDULE)}")
+    job = service.enqueue(db, kind, None, actor_id=user.id)
+    audit(db, user.id, "job.requested", "background_job", job.id, {"kind": kind})
+    db.commit()
+    return service.job_out(job, admin=True)
+
+
+@router.get("/admin/platform-snapshots", summary="Daily platform totals (analytics aggregation job)")
+def snapshots(days: int = Query(30, ge=1, le=365), user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    rows = db.scalars(select(PlatformSnapshot).order_by(PlatformSnapshot.day.desc()).limit(days)).all()
+    return {"items": [{"day": r.day, "metrics": r.metrics, "computed_at": r.computed_at} for r in reversed(rows)]}
+
+
+@router.get("/businesses/me/jobs", summary="Recent background jobs for my business")
+def my_jobs(limit: int = Query(10, ge=1, le=50), user: User = Depends(require_role("business")), db: Session = Depends(get_db)):
+    bp = db.scalar(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
+    if bp is None:
+        return {"items": []}
+    rows = db.scalars(select(BackgroundJob).where(BackgroundJob.business_id == bp.id).order_by(BackgroundJob.id.desc()).limit(limit)).all()
+    out = [service.job_out(j) for j in rows]
+    for item in out:
+        item.pop("last_error", None)  # internal detail; admins see it
+    return {"items": out}
 
 
 @router.post("/admin/jobs/{job_id}/retry", status_code=202, summary="Re-queue a failed or cancelled job")

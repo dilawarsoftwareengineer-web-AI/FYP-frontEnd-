@@ -269,7 +269,7 @@ def test_api_blocks_injection_and_redacts_answer(monkeypatch, tmp_path):
     assert r.status_code == 200, r.text
     body = r.json()
     assert "12345-6789012-3" not in body["answer"] and body["redacted_question"] is True
-    assert "12345-6789012-3" not in calls[0][0] and set(calls[0][1]) == {"role"}
+    assert "12345-6789012-3" not in calls[0][0] and set(calls[0][1]) <= {"role", "platform_help"}  # no records: this investor has no profile
 
 
 # ---------------------------------------------------------------- real OCR on SYNTHETIC fixtures (needs Tesseract)

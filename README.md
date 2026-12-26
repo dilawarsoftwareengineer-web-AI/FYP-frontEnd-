@@ -82,6 +82,17 @@ Open https://localhost (self-signed certificate warning expected). The backend r
 
 If you created `.env` before 2026-12-25, rename `JWT_SECRET` to `SECRET_KEY` (see `.env.example` for the other corrected names).
 
+### Background worker, ranking and assistant settings
+
+| Variable | Meaning | Default |
+| --- | --- | --- |
+| `JOB_RUNNER` | `inprocess` (development) or `external` (run `python -m app.jobs.worker`; Docker Compose does this) | `inprocess` |
+| `TIER_*` | Ranking weights, caps and thresholds, e.g. `TIER_W_REVENUE`, `TIER_TIER1_SCORE` | SRS values |
+| `ASSISTANT_PROVIDER`, `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Hosted language model for the assistant | none |
+| `LLM_MODEL_FILE`, `LLM_TIMEOUT_SECONDS` | Local model (`docker-compose.free-services.yml`); put the GGUF file in `./models/` | Qwen2.5-1.5B Q4_K_M, 90 |
+
+The funding model is trained on **synthetic** data (`python -m ml.train`). `python -m ml.sec_download` fetches SEC filings for a planned real dataset; it needs `SEC_CONTACT_EMAIL`. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
+
 ### Demo data
 
 Synthetic, `[DEMO]`-prefixed data. Passwords come from the environment; none are hard-coded.
@@ -139,6 +150,8 @@ docs/                Reports, diagrams, RTM, screenshots
 ```
 
 ## Documentation
+
+Latest module work (prediction, assistant, background jobs, ranking): [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
 
 How the AI, scoring, data and Docker setup work: [docs/AI_DATA_AND_ENGINEERING.pdf](./docs/AI_DATA_AND_ENGINEERING.pdf). Test results: [docs/AUDIT_REPORT.md](./docs/AUDIT_REPORT.md#test-results-actually-run).
 

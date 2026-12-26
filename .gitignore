@@ -75,3 +75,6 @@ e2e/report/
 
 # local LLM weights
 /models/
+
+# downloaded training data (re-create with: python -m ml.sec_download)
+/backend/ml/data/raw/

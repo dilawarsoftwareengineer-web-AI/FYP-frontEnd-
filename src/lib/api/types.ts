@@ -160,6 +160,8 @@ export interface SearchResult {
   growth_rate?: number | null;
   funding_sought?: number | null;
   average_rating?: number | null;
+  tier_score?: number | null;
+  rank_position?: number | null;
 }
 
 export interface SearchParams {
@@ -227,9 +229,37 @@ export interface BusinessAnalytics {
   runway_warning_months?: number | null;
   burn_rate?: number | null;
   model_version?: string | null;
+  model_trained_on?: string | null;
+  contributions?: PredictionContribution[];
   insufficient_data?: boolean;
   reasons?: string[];
   computed_at?: string | null;
+}
+
+export interface BackgroundJobSummary {
+  id: number;
+  kind: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  attempts: number;
+  max_attempts: number;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface PredictionContribution {
+  feature: string;
+  label: string;
+  effect: number;
+}
+
+export interface PredictionRecord {
+  id: number;
+  computed_at: string;
+  success_prob: number | null;
+  risk: string | null;
+  health_score: number | null;
+  model_version: string | null;
 }
 
 export interface ChartSeries {
@@ -259,6 +289,72 @@ export interface BusinessReviews {
 export interface AssistantAnswer {
   answer: string;
   disclaimer: string;
+}
+
+export interface AssistantConversation {
+  id: number;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AssistantMessage {
+  id: number;
+  role: "user" | "assistant";
+  status: "pending" | "complete" | "failed";
+  content: string;
+  /** "model" = written by the language model; "platform" = composed from platform records. */
+  source: "model" | "platform" | null;
+  notice: string | null;
+  data_used: string[];
+  created_at: string;
+  completed_at: string | null;
+}
+
+export interface RankingFactor {
+  key: string;
+  label: string;
+  weight: number;
+  effective_weight: number;
+  value: number | null;
+  points: number;
+  headroom: number;
+  available: boolean;
+}
+
+export interface TierDetail {
+  business_id: number;
+  tier: string | null;
+  badge: Badge;
+  score: number | null;
+  position: number | null;
+  sector_position: number | null;
+  total_ranked: number;
+  eligibility: string;
+  description: string | null;
+  breakdown: RankingFactor[];
+  missing: string[];
+  reasons: string[];
+  years_of_data: number;
+  thresholds: { tier_1: number; tier_1_years: number; tier_2: number; min_years: number };
+  history: { tier: string | null; score: number | null; previous_tier: string | null; trigger: string | null; computed_at: string }[];
+  next_tier?: { tier: string; required_score: number; score_gap: number; required_years: number; years_gap: number } | null;
+  suggestions?: { factor: string; possible_gain: number; advice: string }[];
+}
+
+export interface RankingRow {
+  business_id: number;
+  name: string;
+  sector: string;
+  city: string | null;
+  business_type: string;
+  tier: string;
+  score: number;
+  trust_score: number | null;
+  average_rating: number | null;
+  rating_count: number;
+  position: number;
+  sector_position: number;
 }
 
 export interface AdminUser {

@@ -67,7 +67,27 @@
     "stage"
   ],
   "class_weight": null,
-  "trained_at": "2026-12-25T20:55:30.971351+00:00",
+  "reference": {
+    "revenue_growth": 0.2415,
+    "profit_margin": 0.0837,
+    "age_years": 3.5652,
+    "trust_score": 70.466,
+    "average_rating": 3.6268,
+    "ticket_fit": 0.5047,
+    "sector": "manufacturing",
+    "stage": "early"
+  },
+  "feature_labels": {
+    "revenue_growth": "Revenue growth",
+    "profit_margin": "Profit margin",
+    "age_years": "Company age",
+    "trust_score": "Trust Score",
+    "average_rating": "Average rating",
+    "ticket_fit": "Investors whose range fits",
+    "sector": "Sector",
+    "stage": "Stage"
+  },
+  "trained_at": "2026-12-26T20:34:03.867233+00:00",
   "sklearn": "1.9.0",
-  "python": "3.12.16"
+  "python": "3.14.3"
 }

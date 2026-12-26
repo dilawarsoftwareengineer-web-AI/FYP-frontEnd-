@@ -46,6 +46,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-venturebridge}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-venturebridge}
       MONGO_URL: mongodb://${MONGO_USER:-venturebridge}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
       STORAGE_DIR: /app/storage
+      JOB_RUNNER: external
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --timeout-graceful-shutdown 20"]
     volumes:
       - storage:/app/storage
@@ -54,6 +55,32 @@ services:
       mongo: { condition: service_healthy }
     stop_grace_period: 30s
     expose: ["8000"]
+    logging: *logging
+
+  # Runs the job queue and the periodic jobs. Same image as the API.
+  worker:
+    build: { context: ./backend }
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-venturebridge}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-venturebridge}
+      MONGO_URL: mongodb://${MONGO_USER:-venturebridge}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      STORAGE_DIR: /app/storage
+      JOB_RUNNER: external
+    command: ["python", "-m", "app.jobs.worker"]
+    volumes:
+      - storage:/app/storage
+    depends_on:
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.jobs.healthcheck"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 60s
     logging: *logging
 
   frontend:

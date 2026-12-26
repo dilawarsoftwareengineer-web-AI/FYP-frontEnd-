@@ -93,6 +93,7 @@ class BusinessProfile(TimestampMixin, Base):
     trust_score: Mapped[int | None] = mapped_column(Integer)
     badge: Mapped[str] = mapped_column(String(16), default="not_verified", nullable=False, index=True)
     tier: Mapped[str | None] = mapped_column(String(8), index=True)
+    tier_score: Mapped[float | None] = mapped_column(Float, index=True)  # ranking score 0-1; NULL = not rankable
     average_rating: Mapped[float | None] = mapped_column(Float)
     rating_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
@@ -405,6 +406,9 @@ class Prediction(Base):
     expected_roi: Mapped[float | None] = mapped_column(Float)
     health_score: Mapped[int | None] = mapped_column(Integer)
     model_version: Mapped[str | None] = mapped_column(String(64))
+    input_hash: Mapped[str | None] = mapped_column(String(64))  # same inputs -> no new history row
+    features: Mapped[dict | None] = mapped_column(JSON)
+    contributions: Mapped[list | None] = mapped_column(JSON)
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
@@ -438,3 +442,4 @@ from app.jobs import models as _jobs_models  # noqa: E402,F401
 from app.messaging import models as _messaging_models  # noqa: E402,F401
 from app.reviews import models as _reviews_models  # noqa: E402,F401
 from app.engagement import models as _engagement_models  # noqa: E402,F401
+from app.assistant import models as _assistant_models  # noqa: E402,F401

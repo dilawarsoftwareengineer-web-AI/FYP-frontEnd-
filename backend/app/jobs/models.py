@@ -8,7 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.session import Base
 
-JOB_KINDS = ("verification", "report")
+JOB_KINDS = ("verification", "report", "tier_recalc", "analytics_refresh", "rank_all", "maintenance", "analytics_rollup")
 JOB_STATUSES = ("queued", "running", "succeeded", "failed", "cancelled")  # failed = permanent (retries exhausted)
 ACTIVE_STATUSES = ("queued", "running")
 
@@ -44,3 +44,21 @@ class BackgroundJob(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WorkerHeartbeat(Base):
+    """One row per live worker, refreshed every few seconds (monitoring)."""
+    __tablename__ = "worker_heartbeats"
+    worker_id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    mode: Mapped[str] = mapped_column(String(16), nullable=False)  # external | inprocess
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    processed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class PlatformSnapshot(Base):
+    """Daily platform totals written by the analytics_rollup job."""
+    __tablename__ = "platform_snapshots"
+    day: Mapped[str] = mapped_column(String(10), primary_key=True)  # YYYY-MM-DD (UTC)
+    metrics: Mapped[dict] = mapped_column(JSON, nullable=False)
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

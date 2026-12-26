@@ -33,3 +33,29 @@ def predict_proba(features: dict, version: str = MODEL_VERSION) -> tuple[float |
 
     p = float(model.predict_proba(pd.DataFrame([{k: features.get(k) for k in FEATURES}]))[0][1])
     return p, meta
+
+
+def explain(features: dict, version: str = MODEL_VERSION, limit: int = 6) -> list[dict]:
+    """What moved this estimate: change in probability when one input is replaced by the typical
+    (training-median) value. Model-agnostic; effects are not additive."""
+    model, meta = load(version)
+    reference = (meta or {}).get("reference")
+    if model is None or not reference:
+        return []
+    import pandas as pd
+
+    names = meta.get("features") or list(reference)
+    rows = [{k: features.get(k) for k in names}]
+    for k in names:
+        rows.append({**rows[0], k: reference.get(k)})
+    probs = model.predict_proba(pd.DataFrame(rows, columns=names))[:, 1]
+    labels = meta.get("feature_labels") or {}
+    out = []
+    for i, k in enumerate(names, start=1):
+        value = features.get(k)
+        effect = float(probs[0] - probs[i])
+        if value is not None and value == value and abs(effect) >= 0.001:
+            out.append({"feature": k, "label": labels.get(k, k.replace("_", " ")), "value": value,
+                        "typical": reference.get(k), "effect": round(effect, 4)})
+    out.sort(key=lambda c: -abs(c["effect"]))
+    return out[:limit]

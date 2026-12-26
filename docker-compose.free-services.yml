@@ -1,13 +1,15 @@
 # Free, self-hosted stand-ins for the external services, for development and testing only.
 #   docker compose -f docker-compose.yml -f docker-compose.free-services.yml up -d
 # - llm:     llama.cpp, OpenAI-compatible API. Put a chat GGUF file at ./models/assistant.gguf
-#            (tested: Qwen2.5-0.5B-Instruct Q4_K_M). A model this small often gives weak answers.
+#            (default: Qwen2.5-1.5B-Instruct Q4_K_M, about 1.1 GB, Apache-2.0, from
+#            https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF). Set LLM_MODEL_FILE to use another file.
+#            A small local model is a development fallback; configure a hosted provider for better answers.
 # - mailpit: catches all outgoing email; read it at http://localhost:8025. Nothing is delivered.
 services:
   llm:
     image: ghcr.io/ggml-org/llama.cpp:server
     restart: unless-stopped
-    command: ["-m", "/models/assistant.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "2048", "-t", "4", "--parallel", "1"]
+    command: ["-m", "/models/${LLM_MODEL_FILE:-qwen2.5-1.5b-instruct-q4_k_m.gguf}", "--host", "0.0.0.0", "--port", "8080", "-c", "2048", "-t", "4", "--parallel", "1"]
     volumes:
       - ./models:/models:ro
     expose: ["8080"]
@@ -25,7 +27,8 @@ services:
       OPENAI_API_KEY: local-no-key-needed
       OPENAI_BASE_URL: http://llm:8080/v1
       OPENAI_MODEL: local
-      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-120}
+      ASSISTANT_MAX_TOKENS: ${ASSISTANT_MAX_TOKENS:-160}
+      ASSISTANT_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-90}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       SMTP_STARTTLS: "false"

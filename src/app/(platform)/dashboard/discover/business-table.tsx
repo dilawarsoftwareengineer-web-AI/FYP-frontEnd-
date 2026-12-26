@@ -28,6 +28,7 @@ import { cn, formatCompactCurrency, formatPercentage, NOT_AVAILABLE } from "@/li
 
 const SORTS = [
   { value: "relevance", label: "Relevance" },
+  { value: "rank", label: "Ranking" },
   { value: "trust_score", label: "Trust Score" },
   { value: "revenue", label: "Revenue" },
   { value: "growth", label: "Growth" },
@@ -141,6 +142,7 @@ function BusinessCard({ b, selectable, checked, onToggle }: { b: SearchResult; s
         <div><dt className="text-xs text-muted">Growth</dt><dd className="text-ink">{formatPercentage(b.growth_rate)}</dd></div>
         <div><dt className="text-xs text-muted">Trust</dt><dd className="text-ink">{b.trust_score ?? NOT_AVAILABLE}</dd></div>
         <div><dt className="text-xs text-muted">Rating</dt><dd className="text-ink"><RatingLabel value={b.average_rating} /></dd></div>
+        <div><dt className="text-xs text-muted">Rank</dt><dd className="text-ink">{b.rank_position ? `#${b.rank_position}` : "Unranked"}</dd></div>
       </dl>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
         {selectable ? (
@@ -228,6 +230,12 @@ export function BusinessTable({
     },
     { key: "sector", header: "Sector", cell: (b) => b.sector || NOT_AVAILABLE },
     { key: "tier", header: "Tier", mobile: "hidden", cell: (b) => <TierBadge tier={b.tier} /> },
+    {
+      key: "rank",
+      header: "Rank",
+      numeric: true,
+      cell: (b) => (b.rank_position ? `#${b.rank_position}` : <span className="text-muted">Unranked</span>),
+    },
     { key: "revenue", header: "Revenue (PKR)", numeric: true, cell: (b) => formatCompactCurrency(b.revenue), mobileLabel: "Revenue" },
     { key: "growth", header: "Growth", numeric: true, cell: (b) => formatPercentage(b.growth_rate) },
     { key: "trust", header: "Trust", numeric: true, mobile: "hidden", cell: (b) => (b.trust_score ?? NOT_AVAILABLE) },

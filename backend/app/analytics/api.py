@@ -44,6 +44,12 @@ def analytics(business_id: int, user: User = Depends(get_current_user), db: Sess
     return service.business_analytics(db, b.id)
 
 
+@router.get("/businesses/{business_id}/predictions", summary="Prediction history (owner or investor/admin)")
+def predictions(business_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    b = visible_business(db, business_id, user)
+    return {"business_id": b.id, "items": service.prediction_history(db, b.id)}
+
+
 @router.get("/analytics/model", summary="Model card / metrics for the funding-success model")
 def model_info(user: User = Depends(get_current_user)):
     from app.analytics import predictor

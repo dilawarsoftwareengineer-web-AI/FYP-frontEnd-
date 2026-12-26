@@ -56,6 +56,7 @@ export const businessApi = {
   analytics: async (id: number | string) => A.adaptAnalytics(await api.get<Raw>(`/api/businesses/${id}/analytics`)),
   chart: async (id: number | string, type: "revenue" | "profit" | "burn" | "growth") =>
     A.adaptChart(await api.get<Raw>(`/api/businesses/${id}/charts/${type}`)),
+  predictions: (id: number | string) => api.get<{ items: T.PredictionRecord[] }>(`/api/businesses/${id}/predictions`),
   fundabilityReport: () => api.blob("/api/businesses/me/fundability-report"),
   reviews: async (id: number | string) => A.adaptBusinessReviews(await api.get<Raw>(`/api/businesses/${id}/reviews`, { size: 50 })),
   myReviews: (page = 1, size = 20) => api.get<MyReviewsPage>("/api/investors/me/reviews", { page, size }),
@@ -126,6 +127,25 @@ export const notificationApi = {
 
 export const assistantApi = {
   ask: (question: string) => api.post<T.AssistantAnswer>("/api/assistant/ask", { question }),
+  status: () => api.get<{ available: boolean; provider: string | null; disclaimer: string }>("/api/assistant/status"),
+  conversations: () => api.get<{ items: T.AssistantConversation[] }>("/api/assistant/conversations"),
+  create: () => api.post<T.AssistantConversation>("/api/assistant/conversations"),
+  remove: (id: number) => api.delete<void>(`/api/assistant/conversations/${id}`),
+  messages: (id: number) =>
+    api.get<{ conversation: T.AssistantConversation; items: T.AssistantMessage[]; disclaimer: string }>(`/api/assistant/conversations/${id}/messages`),
+  send: (id: number, question: string) =>
+    api.post<{ user_message: T.AssistantMessage; reply: T.AssistantMessage; redacted_question: boolean }>(`/api/assistant/conversations/${id}/messages`, { question }),
+  retry: (messageId: number) => api.post<{ reply: T.AssistantMessage }>(`/api/assistant/messages/${messageId}/retry`),
+};
+
+export const rankingApi = {
+  detail: (businessId: number | string) => api.get<T.TierDetail>(`/api/businesses/${businessId}/tier`),
+  list: (q: { sector?: string; tier?: string; page?: number; size?: number }) =>
+    api.get<{ items: T.RankingRow[]; total: number; total_ranked: number; page: number; size: number }>("/api/rankings", q as Q),
+};
+
+export const jobsApi = {
+  mine: () => api.get<{ items: T.BackgroundJobSummary[] }>("/api/businesses/me/jobs"),
 };
 
 export const adminApi = {
@@ -188,7 +208,9 @@ export interface AdminJob {
   finished_at: string | null;
   last_error: string | null;
 }
-export interface AdminJobPage { items: AdminJob[]; total: number; counts: Record<string, number> }
+export interface AdminJobPage {
+  workers?: { worker_id: string; mode: string; started_at: string; last_seen_at: string; processed: number; alive: boolean }[];
+  schedule?: { kind: string; every_seconds: number }[]; items: AdminJob[]; total: number; counts: Record<string, number> }
 
 export const adminExtraApi = {
   /** GET /api/admin/verifications/{id}: documents plus OCR results and trust history. */
@@ -208,6 +230,7 @@ export const adminExtraApi = {
   jobs: (q: { status?: string; kind?: string; limit?: number; offset?: number }) =>
     api.get<AdminJobPage>("/api/admin/jobs", q as Q),
   retryJob: (jobId: number) => api.post<AdminJob>(`/api/admin/jobs/${jobId}/retry`),
+  runJob: (kind: string) => api.post<AdminJob>(`/api/admin/jobs/run/${kind}`),
 };
 
 export interface MyReview {

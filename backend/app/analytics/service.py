@@ -1,7 +1,10 @@
 """Analytics service: prediction (Alg. 4), risk (BR-13), expected ROI, Health Score / runway (Alg. 5)."""
 from __future__ import annotations
 
-from datetime import date
+import hashlib
+import json
+import logging
+from datetime import date, timezone
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -10,6 +13,9 @@ from app.analytics import metrics, predictor
 from app.analytics.features import normalise_sector
 from app.core.config import settings
 from app.recommendation.scoring import stage_of
+
+
+logger = logging.getLogger("venturebridge.analytics")
 
 
 def _f(v):
@@ -34,7 +40,7 @@ def ticket_fit(db: Session, funding: float) -> float:
     return fit / total
 
 
-def business_analytics(db: Session, business_id: int) -> dict:
+def business_analytics(db: Session, business_id: int, store: bool = True) -> dict:
     import app.database.models as m
 
     b = db.get(m.BusinessProfile, business_id)
@@ -83,14 +89,44 @@ def business_analytics(db: Session, business_id: int) -> dict:
         "features": feats, "latest_year": last.year,
         "disclaimer": "Predictions are model estimates for decision support only, not investment advice.",
     }
-    try:
-        import app.database.models as mm
-        if hasattr(mm, "Prediction"):
-            mm_pred = mm.Prediction(business_id=business_id, success_prob=out["success_prob"], risk_category=out["risk"],
-                                    expected_roi=out["expected_roi"] if isinstance(out["expected_roi"], float) else None,
-                                    health_score=out["health_score"])
-            db.add(mm_pred)
-            db.commit()
-    except Exception:  # noqa: BLE001
-        db.rollback()
+    out["contributions"] = predictor.explain(feats) if p is not None else []
+    if store:
+        _store(db, out, meta)
     return out
+
+
+def _store(db: Session, out: dict, meta: dict) -> None:
+    """Keep one history row per distinct set of inputs and model version (not one per page view)."""
+    import app.database.models as m
+
+    fingerprint = hashlib.sha256(json.dumps([out["features"], meta.get("model_version"), out["health_score"],
+                                             out["expected_roi"]], sort_keys=True, default=str).encode()).hexdigest()
+    try:
+        last = db.scalar(select(m.Prediction).where(m.Prediction.business_id == out["business_id"])
+                         .order_by(m.Prediction.id.desc()).limit(1))
+        if last is not None and last.input_hash == fingerprint:
+            out["computed_at"] = _iso(last.computed_at)
+            return
+        row = m.Prediction(business_id=out["business_id"], success_prob=out["success_prob"], risk_category=out["risk"],
+                           expected_roi=out["expected_roi"] if isinstance(out["expected_roi"], float) else None,
+                           health_score=out["health_score"], model_version=meta.get("model_version"),
+                           input_hash=fingerprint, features=out["features"], contributions=out["contributions"])
+        db.add(row)
+        db.commit()
+        out["computed_at"] = _iso(row.computed_at)
+    except Exception:  # noqa: BLE001 - history must never break the live figures
+        logger.exception("could not store prediction history")
+        db.rollback()
+
+
+def _iso(dt):
+    return None if dt is None else (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
+
+
+def prediction_history(db: Session, business_id: int, limit: int = 30) -> list[dict]:
+    import app.database.models as m
+
+    rows = db.scalars(select(m.Prediction).where(m.Prediction.business_id == business_id)
+                      .order_by(m.Prediction.id.desc()).limit(limit)).all()
+    return [{"id": r.id, "computed_at": _iso(r.computed_at), "success_prob": r.success_prob, "risk": r.risk_category,
+             "health_score": r.health_score, "model_version": r.model_version} for r in rows]

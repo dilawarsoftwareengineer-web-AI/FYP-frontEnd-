@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     max_upload_mb: int = 10
 
     trust_score_verified_threshold: int = 70
+    # "external": a separate `python -m app.jobs.worker` process runs the queue (Docker, production).
+    job_runner: Literal["inprocess", "external"] = "inprocess"
     runway_warning_months: float = 6.0  # FR-10.3: warn when runway falls below this
 
     # MongoDB 7 (SDS SI-2: analytics events, application logs, audit trail mirror).

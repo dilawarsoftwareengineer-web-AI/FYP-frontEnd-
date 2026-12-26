@@ -28,12 +28,19 @@ def _call(module: str, func: str, *args, **kwargs):
         return None
 
 
+def _queue_follow_up(db: Session, business_id: int, tier_result) -> None:
+    """Queue the slower work (prediction refresh); if re-tiering failed, queue it for retry."""
+    _call("app.jobs.service", "enqueue", db, "analytics_refresh" if tier_result is not None else "tier_recalc", business_id)
+
+
 def recompute_tier(db: Session, business_id: int):
     result = _call("app.ranking.service", "recompute_tier", db, business_id)
     try:
         db.commit()
     except Exception:  # noqa: BLE001
         db.rollback()
+        result = None
+    _queue_follow_up(db, business_id, result)
     return result
 
 
@@ -44,6 +51,8 @@ def on_event(db: Session, business_id: int, event: str):
         db.commit()
     except Exception:  # noqa: BLE001
         db.rollback()
+        result = None
+    _queue_follow_up(db, business_id, result)
     return result
 
 
