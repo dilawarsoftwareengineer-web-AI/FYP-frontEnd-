@@ -159,13 +159,20 @@ function DetailField({ field, label, value, placeholder, hint }: { field: "ntn_n
   );
 }
 
+/** The three uploads the automatic Verified badge is scored on; the API's own wording does not say so. */
+const BADGE_NOTE: Record<string, string> = {
+  registration: "Required for the Verified badge",
+  ntn: "Required for the Verified badge",
+  cnic: "Front image required for the Verified badge",
+};
+
 function SectionCard({ section, status }: { section: VerificationSection; status: VerificationStatus }) {
   const id = `section-${section.key}`;
   return (
     <Card aria-labelledby={id}>
       <CardHeader titleId={id} title={section.title} description={section.description} />
       <CardContent className="space-y-4">
-        <p className="text-xs font-medium text-muted">{section.requirement} · PDF, JPG or PNG, up to 10 MB</p>
+        <p className="text-xs font-medium text-muted">{BADGE_NOTE[section.key] ?? section.requirement} · PDF, JPG or PNG, up to 10 MB</p>
         {section.key === "ntn" && <DetailField field="ntn_number" label="Your NTN number" value={status.ntn_number ?? ""} placeholder="1234567-8" />}
         {section.key === "address" && <DetailField field="business_address" label="Your business address" value={status.business_address ?? ""} placeholder="Street and area" />}
         {section.items.map((item) => <UploadSlot key={item.doc_type} item={item} showLabel={section.items.length > 1} />)}

@@ -13,6 +13,7 @@ import type { Message } from "@/lib/api/types";
 import { ChatSocket, type SocketState } from "@/lib/ws/chat-socket";
 import { mergeMessages, messageText } from "@/lib/messages";
 import { decryptMessage, encryptMessage, securityCode } from "@/lib/e2e";
+import { onceCache } from "@/lib/once-cache";
 import { ChatLock, useChatIdentity } from "@/components/messaging/chat-lock";
 import { ConversationItems } from "@/components/messaging/conversation-list";
 import { useAuth } from "@/providers/auth-provider";
@@ -91,6 +92,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
   const [state, setState] = useState<SocketState>("connecting");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [decrypted] = useState(() => onceCache<string>()); // plaintext stays in memory, for this page only
   const socketRef = useRef<ChatSocket | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -131,14 +133,17 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     Promise.all(
       q.data
         .filter((m) => m.e2e)
-        .map(async (m) => [m.msg_id, await decryptMessage(me, m.e2e!, conversationId, m.sender_id, m.sender_id === user?.user_id)] as const),
+        .map(async (m) => [
+          m.msg_id,
+          await decrypted(`${me.publicKey}:${m.msg_id}`, () => decryptMessage(me, m.e2e!, conversationId, m.sender_id, m.sender_id === user?.user_id)),
+        ] as const),
     ).then((entries) => {
       if (live) setPlain(Object.fromEntries(entries));
     });
     return () => {
       live = false;
     };
-  }, [chat.identity, q.data, conversationId, user?.user_id]);
+  }, [chat.identity, q.data, conversationId, user?.user_id, decrypted]);
 
   useEffect(() => {
     if (chat.identity && peerKey) securityCode(chat.identity.publicKey, peerKey).then(setCode);

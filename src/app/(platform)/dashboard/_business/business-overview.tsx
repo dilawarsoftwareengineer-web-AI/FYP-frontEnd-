@@ -74,7 +74,8 @@ export function BusinessOverview() {
     { done: !!(b.name && b.sector && b.year_established && b.funding_sought && b.description && b.location), label: "Complete every profile field", href: "/dashboard/business-profile" },
     { done: years >= 1, label: "Add at least one financial year", href: "/dashboard/financials" },
     { done: years >= 3, label: "Add three years of financials for trend charts", href: "/dashboard/financials" },
-    { done: latestByType.size >= 3, label: "Upload at least three verification documents", href: "/dashboard/verification" },
+    // The automatic Verified badge reads exactly these three; other uploads do not count towards it.
+    { done: ["registration", "tax", "cnic"].every((t) => latestByType.has(t)), label: "Upload your registration certificate, NTN certificate and CNIC", href: "/dashboard/verification" },
     { done: b.badge === "verified", label: "Earn the Verified badge", href: "/dashboard/verification" },
   ];
 

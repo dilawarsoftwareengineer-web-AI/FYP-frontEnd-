@@ -1,6 +1,7 @@
 import { wsUrl } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
 import type { Envelope } from "@/lib/e2e";
+import { parseApiJson } from "@/lib/api/time";
 
 export type SocketState = "connecting" | "open" | "reconnecting" | "closed" | "forbidden";
 
@@ -43,7 +44,7 @@ export class ChatSocket {
     };
     ws.onmessage = (ev: MessageEvent) => {
       try {
-        const data = JSON.parse(String(ev.data)) as Message & { type?: string; message?: string };
+        const data = parseApiJson(String(ev.data)) as Message & { type?: string; message?: string };
         if (data?.type === "error") this.opts.onError?.(data.message ?? "Message could not be sent.");
         else if (data && typeof data.msg_id !== "undefined") this.opts.onMessage(data);
       } catch {
