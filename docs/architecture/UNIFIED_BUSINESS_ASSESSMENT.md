@@ -32,3 +32,8 @@ Owner or administrator only; investors and anonymous users are refused. Changing
 Errors: 400 empty file or bad year, 413 too large, 415 not a PDF, 422 unreadable PDF, 429 too many uploads. A scan returns 200 with status `no_text_layer`. A missing model file returns 200 with `model_unavailable` in that dimension. A history row is added only when the outcome or the statement changes.
 
 The business screen is **Analytics → Business assessment (V3, experimental)**.
+
+## Command line
+
+From `backend/`: `python -m scripts.assess_business <business id> [--statement report.pdf --year 2024]`.
+Prints the same assessment as the API and stores nothing. Tested in `test_v3_assessment.py`.

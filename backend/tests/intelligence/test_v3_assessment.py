@@ -217,3 +217,14 @@ def test_concurrent_extraction_is_safe():
     with ThreadPoolExecutor(8) as pool:
         values = list(pool.map(lambda _: extraction.extract(data)["figures"]["revenue"]["value"], range(24)))
     assert values == [1e10] * 24
+
+
+def test_command_line_assessment_stores_nothing(db):
+    from scripts import assess_business as tool
+
+    _, bp = business_client()
+    before = db.query(models.V3Assessment).count() if hasattr(models, "V3Assessment") else None
+    result = tool.run(db, bp["id"])
+    assert result["overall"]["category"] and not db.new and not db.dirty
+    from app.database.models import V3Assessment
+    assert db.query(V3Assessment).count() == (before or 0)
