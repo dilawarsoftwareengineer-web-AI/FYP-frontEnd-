@@ -1,0 +1,5 @@
+utc_time	file	http	bytes	sha256	url
+2026-12-27T00:00:31Z	data/raw/pakistan_startup_census/pakistan-startup-census.csv	200	217322	28146332822bbd206ede6c710d1cb8d86dc069dda95fe5898e5b10596541a93c	https://opendata.com.pk/dataset/09bed753-385e-4316-a463-31a0d4109ca2/resource/cd87b45b-e638-4200-b461-2c184ceebfd0/download/pakistan-startup-census.csv
+2026-12-27T00:00:37Z	data/raw/dropmarkaz_funding/deals.csv	200	13830	6197e2e2d8da2bcd7161664630f9189211c24e9e6a8592cf1a8d601bb353261d	https://dropmarkaz.com/deals/deals.csv
+2026-12-27T00:00:52Z	data/raw/psx_financial_statements/wasayijaz_psx-financials.zip	200	383355	2b5a315d27e0ec2e431d4ebb3fd457772719879f03549c43201ade063a3c3470	https://codeload.github.com/wasayijaz/psx-financials/zip/refs/heads/main
+2026-12-27T00:01:21Z	data/raw/psx_financial_statements/PSXpert.zip	200	43243185	c15286975fb48ccbb72ac30568a5d8c6dadd8e17cbed5cdde00fd792b5252fdd	https://codeload.github.com/MuHamzaSheikh/PSXpert/zip/refs/heads/main

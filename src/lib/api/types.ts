@@ -258,6 +258,7 @@ export interface BusinessAnalytics {
   expected_roi_basis?: string | null;
   runway_note?: string | null;
   model_synthetic?: boolean;
+  model_test_roc_auc?: number | null;
   disclaimer?: string | null;
   health_score: number | null;
   runway: number | null;
@@ -297,6 +298,120 @@ export interface PredictionRecord {
   risk: string | null;
   health_score: number | null;
   model_version: string | null;
+}
+
+export interface ModelResult {
+  version: string;
+  name: string;
+  model_status: "production" | "experimental";
+  outcome: string;
+  population: string;
+  limitations: string[];
+  status: "ok" | "unavailable" | "failed";
+  probability: number | null;
+  threshold: number | null;
+  result: string | null;
+  reason: string | null;
+  inputs: Record<string, string | number | null>;
+  missing: string[];
+  defaulted: string[];
+  warnings: string[];
+  factors: { feature: string; label: string; effect: number }[];
+  evaluation: { roc_auc?: number | null; f1?: number | null; synthetic?: boolean | null };
+  predicted_at: string | null;
+  error_type?: string;
+}
+
+export interface Assessment {
+  id?: number;
+  computed_at?: string;
+  business_id: number;
+  status: "ok" | "insufficient_data";
+  message?: string;
+  v1: ModelResult;
+  v2: ModelResult;
+  compatibility: { level: "full" | "partial" | "incompatible"; reasons: string[] };
+  agreement: "agree" | "disagree" | "not_comparable" | "insufficient_input";
+  probability_comparison: { shown: boolean; v1: number | null; v2: number | null; difference: number | null; reason: string | null };
+  final: { status: string; explanation: string; primary_model: string; primary_result: string | null };
+  data: { shared_inputs: string[]; v1_only: string[]; v2_only: string[] };
+  disclaimer: string;
+}
+
+export interface V3Figure {
+  value: number;
+  previous: number;
+  page: number;
+  line: string;
+  confidence: "medium" | "low";
+}
+
+export interface V3Assessment {
+  id: number;
+  computed_at: string;
+  business_credibility: {
+    anomaly: { status: "typical" | "unusual" | "not_assessed" | "model_unavailable"; reason?: string; missing: string[] };
+    regulatory: string;
+    fraud: string;
+    declared_vs_statement: { to_check: { code: string; message: string }[] };
+  };
+  funding_potential: { status: string; explanation: string };
+  document_reliability: {
+    status: "not_assessed" | "partial" | "read";
+    summary: string;
+    statement: null | { status: string; filename: string; fiscal_year: number; figures: Record<string, V3Figure> };
+  };
+  overall: {
+    category: "strong_evidence" | "promising_needs_verification" | "insufficient_evidence" | "elevated_risk" | "unable_to_assess";
+    label: string;
+    explanation: string;
+    confidence: "medium" | "low";
+    strengths: string[];
+    risks: string[];
+    missing: string[];
+  };
+  disclaimer: string;
+}
+
+export interface V3Record {
+  id: number;
+  computed_at: string;
+  label: string;
+  confidence: string;
+  statement: string | null;
+}
+
+export interface AssessmentRecord {
+  id: number;
+  business_id: number;
+  computed_at: string;
+  v1_probability: number | null;
+  v2_probability: number | null;
+  v2_status: string;
+  compatibility: string;
+  agreement: string;
+  final_status: string;
+  result: Assessment;
+}
+
+export interface ModelRegistry {
+  primary: string;
+  serving_analytics: string;
+  compatibility: Assessment["compatibility"];
+  models: {
+    version: string;
+    name: string;
+    status: string;
+    outcome_text: string;
+    population_text: string;
+    limitations: string[];
+    file_present: boolean;
+    file_unchanged: boolean;
+    dataset: string | null;
+    features: string[] | null;
+    trained_at: string | null;
+    test: { roc_auc?: number; f1?: number } | null;
+  }[];
 }
 
 export interface ChartSeries {

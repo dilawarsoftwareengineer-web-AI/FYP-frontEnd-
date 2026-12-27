@@ -89,7 +89,7 @@ export function AnalyticsPanel({ businessId }: { businessId: number }) {
             {a.data.model_version && (
               <p>
                 Model version {a.data.model_version}
-                {a.data.model_synthetic ? " (trained on synthetic data)" : ""}.
+                {a.data.model_synthetic ? " (trained on synthetic data)" : " (trained on US SEC filings)"}.
               </p>
             )}
             <p>{a.data.disclaimer ?? "Outputs are estimates for decision support and are not financial advice."}</p>

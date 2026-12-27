@@ -1,0 +1,16 @@
+{
+  "version": "v3.0",
+  "status": "not_trainable",
+  "target": "another publicly announced funding event within 365 days of an announced event",
+  "events": 79,
+  "observable": 68,
+  "positives": 6,
+  "censored_excluded": 11,
+  "startups": 62,
+  "required": {
+    "observable": 200,
+    "positives": 50
+  },
+  "descriptive_share_with_event": 0.088,
+  "note": "No model is saved and no probability is given. The share is a description of announced deals, not the chance for any business; unannounced rounds are invisible."
+}

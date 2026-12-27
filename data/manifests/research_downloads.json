@@ -1,0 +1,71 @@
+[
+  {
+    "source": "mendeley_99m6jt7r89",
+    "title": "non financial ",
+    "publisher": "Mendeley Data",
+    "url": "https://data.mendeley.com/datasets/99m6jt7r89",
+    "doi": "10.17632/99m6jt7r89.1",
+    "license": "CC BY 4.0",
+    "file": "data  16.10.2025.xlsx",
+    "download_url": "https://data.mendeley.com/public-files/datasets/99m6jt7r89/files/ade8ad2f-e786-47ff-a374-1b4f336060cc/file_downloaded",
+    "status": "refused: HTTP 403"
+  },
+  {
+    "source": "mendeley_zhbj68k3pp",
+    "title": "Annual Dataset (2022-2024) and Tamplate of Modarbas and Non Banking Financial Institutions (NBFIs) in Pakistan",
+    "publisher": "Mendeley Data",
+    "url": "https://data.mendeley.com/datasets/zhbj68k3pp",
+    "doi": "10.17632/zhbj68k3pp.1",
+    "license": "CC BY 4.0",
+    "file": "Dataset of Modarbas and NBFIs from latest oldest.xlsx",
+    "download_url": "https://data.mendeley.com/public-files/datasets/zhbj68k3pp/files/687c8bdc-c3e3-4e68-9e5f-ac5c8a42e3ab/file_downloaded",
+    "status": "refused: HTTP 403"
+  },
+  {
+    "source": "mendeley_4htdxdzvzw",
+    "title": "Data for: The Role of Capital Structure on Firm\u2019s Profitability of Listed Cement Sector in Pakistan Stock Exchange",
+    "publisher": "Mendeley Data",
+    "url": "https://data.mendeley.com/datasets/4htdxdzvzw",
+    "doi": "10.17632/4htdxdzvzw.1",
+    "license": "CC BY 4.0",
+    "file": "eveiw.xlsx",
+    "download_url": "https://data.mendeley.com/public-files/datasets/4htdxdzvzw/files/cdd7b4f9-b212-4844-b904-7c2b2f4a85a9/file_downloaded",
+    "status": "refused: HTTP 403"
+  },
+  {
+    "source": "mendeley_mhh659bcy6",
+    "title": "The Inventory Leanness and Credit Ratings Dataset: Insights from Pakistan's Manufacturing Sector",
+    "publisher": "Mendeley Data",
+    "url": "https://data.mendeley.com/datasets/mhh659bcy6",
+    "doi": "10.17632/mhh659bcy6.1",
+    "license": "CC BY 4.0",
+    "file": "The Inventory Leanness  and Credit Ratings Dataset - Inventory Leanness (1).csv",
+    "download_url": "https://data.mendeley.com/public-files/datasets/mhh659bcy6/files/a4d0b81b-9c55-4357-88b0-d4d0430166ba/file_downloaded",
+    "status": "refused: HTTP 403"
+  },
+  {
+    "source": "mendeley_mhh659bcy6",
+    "title": "The Inventory Leanness and Credit Ratings Dataset: Insights from Pakistan's Manufacturing Sector",
+    "publisher": "Mendeley Data",
+    "url": "https://data.mendeley.com/datasets/mhh659bcy6",
+    "doi": "10.17632/mhh659bcy6.1",
+    "license": "CC BY 4.0",
+    "file": "The Inventory Leanness  and Credit Ratings Dataset - Inventory Leanness (1)-uX5KGH.csv",
+    "download_url": "https://data.mendeley.com/public-files/datasets/mhh659bcy6/files/f24e25db-2720-4d43-a4fd-09d211d68ce0/file_downloaded",
+    "status": "refused: HTTP 403"
+  },
+  {
+    "source": "zenodo_17429507",
+    "title": "Impact of Direct and Indirect Taxes on Sustainability of Pakistan Stock Exchange Listed Firms",
+    "publisher": "Zenodo",
+    "url": "https://zenodo.org/records/17429507",
+    "doi": "10.5281/zenodo.17429507",
+    "license": "cc-by-4.0",
+    "status": "downloaded",
+    "file": "zenodo_17429507__PSX Data for Thesis.xlsx",
+    "download_url": "https://zenodo.org/api/records/17429507/files/PSX%20Data%20for%20Thesis.xlsx/content",
+    "bytes": 2690721,
+    "sha256": "7ddc80b4b58eae80efea9655ff5b73ea93d484900153540722ec497e1fcd5687",
+    "retrieved_utc": "2026-12-27T01:11:00+00:00"
+  }
+]

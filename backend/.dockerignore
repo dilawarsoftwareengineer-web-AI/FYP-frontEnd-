@@ -6,4 +6,4 @@ venv/
 *.db
 storage/
 .env
-ml/data/raw
+ml/data
