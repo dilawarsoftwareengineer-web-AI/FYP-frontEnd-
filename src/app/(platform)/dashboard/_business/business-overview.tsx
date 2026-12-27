@@ -74,7 +74,7 @@ export function BusinessOverview() {
     { done: !!(b.name && b.sector && b.year_established && b.funding_sought && b.description && b.location), label: "Complete every profile field", href: "/dashboard/business-profile" },
     { done: years >= 1, label: "Add at least one financial year", href: "/dashboard/financials" },
     { done: years >= 3, label: "Add three years of financials for trend charts", href: "/dashboard/financials" },
-    { done: latestByType.size >= 3, label: "Upload all three verification documents", href: "/dashboard/verification" },
+    { done: latestByType.size >= 3, label: "Upload at least three verification documents", href: "/dashboard/verification" },
     { done: b.badge === "verified", label: "Earn the Verified badge", href: "/dashboard/verification" },
   ];
 

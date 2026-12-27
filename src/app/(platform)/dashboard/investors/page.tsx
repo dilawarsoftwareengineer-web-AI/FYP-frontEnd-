@@ -13,7 +13,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { SECTORS } from "@/lib/validation";
 import { CompactSelect, DataTable, FiltersBar, PageHeader, Pagination, type AppliedFilter, type DataColumn } from "@/components/shared/misc";
 import { EmptyState, LoadingBlock } from "@/components/shared/states";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { formatCompactCurrency, humanize } from "@/lib/utils";
 
 const SIZE = 20;
@@ -92,6 +92,21 @@ function DiscoverInvestors() {
   if (q) applied.push({ key: "q", label: "Search", value: q, onRemove: () => { setSearch(""); setParams({ q: null, page: 1 }); } });
 
   const d = query.data;
+  // BR-7: the backend refuses the directory to businesses that are not verified. Say so, not "could not load".
+  const restricted = user?.role === "business" && query.error instanceof ApiError && query.error.status === 403;
+  if (restricted) {
+    return (
+      <>
+        <PageHeader title="Discover investors" />
+        <EmptyState
+          icon={Users}
+          title="Investors are visible to verified businesses"
+          description="Your business needs the Verified badge before you can see investor profiles."
+          action={<Link href="/dashboard/verification" className={buttonClasses("primary")}>Go to verification</Link>}
+        />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader

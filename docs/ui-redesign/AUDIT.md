@@ -13,9 +13,9 @@ Baseline: 76 frontend tests, 823 backend tests (2 skipped) and the production bu
 | Business overview | Tier shown before the funding prediction | Reordered | Low | Done |
 | Business verification | No summary of completion | "N of 7 documents uploaded" | Medium | Done |
 | Mobile menu, 390px | Menu button and navigation rows were 32px tall; the brief asks for 44px | 44px minimum below 768px for the menu, navigation rows, header buttons and buttons | High | Done |
-| Business overview, 390px | Revenue chart draws no line in full-page capture (also in baseline) | Check chart resizing | Medium | Open |
+| Business overview, 390px | Revenue chart looked blank in captures | Not an app fault: the capture script photographed the chart mid-redraw. Script now waits | Medium | Closed |
 | Admin verification, 1440px | Document table scrolls sideways inside the detail panel | Table-inbox layout | High | Open (admin group) |
-| Business investor pages | A 403 appears in the console on two screens (also in baseline; cause not checked) | Find the cause, then show it on screen | Medium | Open |
+| Business investor pages | 403 for businesses that are not verified (rule BR-7); the list showed a generic error | Say why and link to verification. The browser still logs the 403 | Medium | Done |
 | Admin, investor and remaining business screens | Old component styling on the new tokens | Screen-group passes | Medium | Open |
 | Sign-in and public pages | Gradient brand backgrounds; light only | Sign-in group | Medium | Open |
 
