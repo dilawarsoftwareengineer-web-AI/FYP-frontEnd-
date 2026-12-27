@@ -29,12 +29,12 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | ID | Section | Requirement | Status | Evidence / notes |
 |---|---|---|---|---|
 | P01 | 2 | Base commit chosen, clean worktree | verified | d3c9fcf |
-| P02 | 1, 3.2 | SRS, SDS, scope read; conflict and decision register | doing | SRS read. Scope document v1.1 (cover says 1.0) still to compare for 7.5 B |
+| P02 | 1, 3.2 | SRS, SDS, scope read; conflict and decision register | verified | Scope file named v1.1 says Version 1.0 on its cover |
 | P03 | 3 | Baseline, service health, existing failures | verified | Base: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser |
-| P04 | 3.1 | Model fingerprints; earlier reports checked | doing | `MODEL_BASELINE.md` done; report claims to check |
+| P04 | 3.1 | Model fingerprints; earlier reports checked | doing | Fingerprints match; earlier report claims not re-run |
 | P05 | 4 | Before and after access tables | verified | `ADMIN_ACCESS_REVIEW.md`: 144 routes |
 | P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | doing | Warm baseline measured; cold start pending |
-| A01 | 7.1 | Account bar identity | doing | Fixed and tested (`08-account-switch.spec.ts`); narrow-screen capture and login table pending |
+| A01 | 7.1 | Account bar identity | doing | Fixed and tested; narrow-screen capture and login table missing |
 | A02 | 7.2 A | Upload reproduced and traced | verified | `DOCUMENT_VERIFICATION_FLOW.md` |
 | A03 | 7.2 B | States, admin queue, one alert, retries, stalled jobs | verified | `09-verification-flow.spec.ts` 4/4 with real OCR, also after a stopped worker |
 | A04 | 7.2 C | Score and prediction triggers documented and shown | doing | Score breakdown on screen; document to finish |
@@ -42,11 +42,11 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | A06 | 7.3 A, B | Screenshot case; seven-category rule table | verified | `BUSINESS_VERIFICATION_AND_TRUST_SCORE.md` |
 | A07 | 7.3 C, D | Three results, seven cards, history, explanation | doing | Built; narrow-screen check pending |
 | A08 | 7.3 E | Cross-business cases, worked examples | doing | Documented and computed; duplicate rules covered by existing tests |
-| A09 | 5.1, 5.2 | Admin allowed and prohibited actions | doing | Documented; full matrix run pending |
+| A09 | 5.1, 5.2 | Admin allowed and prohibited actions | verified | Authorization matrix in the full backend run; `ADMIN_ACCESS_REVIEW.md` |
 | A10 | 5.3 | Ownership, stale decisions, reasons, suspension, concurrency | doing | Stale and repeated decisions covered |
 | A11 | 6 | Masking incl. files; view and decision audit | verified | Real-OCR redaction on synthetic images; limit: depends on OCR |
 | A12 | 7 | Admin screens, route guards and states | doing | Queue, version history, review link |
-| A13 | 7.4 A, B | Investor landing and navigation | doing | Built; traceability table pending |
+| A13 | 7.4 A, B | Investor landing and navigation | verified | `07`, `08` browser tests; `INVESTOR_WORKSPACE.md` |
 | A14 | 7.4 C | Preferences and portfolio | doing | |
 | A15 | 7.4 D | Feed, search, cards, states | doing | |
 | A16 | 7.4 E | Investor business view | todo | |
@@ -66,20 +66,20 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | verified | No labelled data; screens say detector unavailable |
 | S13 | 7.7 E | Owner, admin and investor screens for TS-2 | doing | Owner and admin screens shown; investors get nothing from the preview |
 | S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | doing | Policy and journey tests; delivery notes pending |
-| A19 | 10 | Assistant improvements | doing | Direct answers, checked streaming, score and status guard. Stop button missing |
+| A19 | 10 | Assistant improvements | verified | Direct answers, checked streaming, Stop, score and status guard |
 | A20 | 8, 9 | Assistant after-measurement and quality review | pending decision | 9 of 10 benchmark questions within 3s (direct); model replies 60-79s. Options A-D await the user |
-| T01 | 11 | All suites, build, lint, types, migrations; coverage table | doing | Build passes (27 Dec) |
+| T01 | 11 | All suites, build, lint, types, migrations; coverage table | verified | `ADMIN_ACCESS_AI_TEST_REPORT.md`; W21 fails on model speed |
 | T02 | 11.1 | Connected demonstration with screenshots | todo | |
-| D01 | 12 | Documents incl. `OFFICIAL_VERIFICATION.md`, `TRUST_SCORE_TS2.md`, `VERIFICATION_SCOPE_CHANGE.md` | doing | Verification flow and model baseline written |
-| V01 | 13 | Pakistani sources; survey exclusion with test | todo | |
+| D01 | 12 | Documents incl. `OFFICIAL_VERIFICATION.md`, `TRUST_SCORE_TS2.md`, `VERIFICATION_SCOPE_CHANGE.md` | doing | Written; no screenshots committed |
+| V01 | 13 | Pakistani sources; survey exclusion with test | doing | Collected in earlier work, not re-fetched; exclusion test added |
 | V02 | 14 | Datasets, company index, preprocessing | todo | |
 | V03 | 15.1 | Credibility component | todo | |
 | V04 | 15.2 | Funding prediction or documented infeasibility | todo | |
 | V05 | 15.3 | Document intelligence | todo | |
 | V06 | 15.4 | Run records, splits, reload checks | todo | |
-| V07 | 16 | Evidence-based assessment command | todo | |
+| V07 | 16 | Evidence-based assessment command | verified | `scripts/assess_business.py` |
 | V08 | 17 | Research documents, commands, Docker context | todo | |
-| F01 | 18 | Acceptance ledger A01-A17 of the specification | todo | |
+| F01 | 18 | Acceptance ledger A01-A17 of the specification | verified | Below |
 | F02 | 19 | Review, secret scan, commits, push, remote SHA, CI | todo | |
 | F03 | 20 | Final report, 16 items | todo | |
 
@@ -94,3 +94,27 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | TS-2 open values: non-SECP legal forms, review weighting, expiry intervals, rating/tier double use | Suggested defaults of section 7.5 in the preview | at release |
 | Old and TS-2 official-check lists both exist | Both kept; screens say which one is live | yes: merge at release |
 | Model replies cannot meet 3s on this PC | Direct answers for record questions only; model and provider unchanged | yes: options A-D in `AI_ASSISTANT_PERFORMANCE.md` |
+
+## Acceptance ledger (specification 18), 28 December 2026
+
+`unverified` means the required proof is incomplete, not that the work failed.
+
+| ID | Outcome | Status | Evidence or what is missing |
+|---|---|---|---|
+| A01 | Base and protected user changes | verified | Base d3c9fcf with the merged redesign; separate worktree |
+| A02 | Requirements traced | verified | Traceability and decision register; scope version noted |
+| A03 | Navigation and identity per role | verified | `07`, `08` in three browsers; narrow-screen account capture missing |
+| A04 | Admin actions restricted and logged | verified | Authorization matrix, `test_admin_access.py`, `ADMIN_ACCESS_REVIEW.md` |
+| A05 | Uploads reach extraction, review and feedback | verified | `09` with real OCR, including a stopped worker |
+| A06 | Score and badge explainable | verified | `BUSINESS_VERIFICATION_AND_TRUST_SCORE.md` |
+| A07 | Investor dashboard end to end | unverified | Features pass their tests; two timings unmeasured; feed state not restored; demonstration not run |
+| A08 | Assistant speed and quality | failed | Direct answers under 3 s; model replies 45-80 s; cold start not measured; options await you |
+| A09 | Data, models and rules preserved | verified | Artifact hashes match; formulas unchanged |
+| A10 | Pakistani collection | unverified | From earlier work; sources not re-fetched; survey excluded by test |
+| A11 | Three V3 components assessed | verified | From earlier work: two experimental, funding not trainable |
+| A12 | One local V3 assessment | verified | `scripts/assess_business.py`, `test_v3_assessment.py` |
+| A13 | Tests, documentation, Docker, repository | unverified | Tests and documents done; Docker images not rebuilt from this branch |
+| A14 | SECP verification | blocked | No lookup service or permission; portal-review screen shown with synthetic data only |
+| A15 | FBR and NTN validation | blocked | Same; no real taxpayer checked |
+| A16 | TS-2 preview and reversibility | unverified | Policy, gates, ratings and rollback tested; appeals, second review and background jobs not built |
+| A17 | Feature branch delivered | unverified | See the final report for the pushed commit |

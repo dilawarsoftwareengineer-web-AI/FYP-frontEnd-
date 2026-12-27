@@ -21,3 +21,8 @@ identifier is sent to any outside service by the application.
 
 No automatic government lookup exists (see `OFFICIAL_VERIFICATION.md`). Production keeps the current
 score, badge and tier rules.
+
+## Document versions
+
+The scope file is named `Venture_Bridge_Scope_Document_v1.1.docx`, but its cover reads "Version 1.0".
+Its out-of-scope statement ("integration with SECP or FBR APIs") is the one this change extends.

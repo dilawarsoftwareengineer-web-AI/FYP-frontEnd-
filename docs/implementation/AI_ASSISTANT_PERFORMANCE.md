@@ -92,3 +92,9 @@ records took 6.5 to 7 s before the first word, and writing ran at about 2 to 4 t
 | B. A smaller local model | Perhaps about twice as fast; still unlikely to meet 3 s | Free; weaker answers; must be benchmarked |
 | C. A hosted model API | First word usually within a few seconds | Per-use charge; questions and the user's figures leave this PC, which needs your approval |
 | D. Run the current model on a stronger PC or GPU | Large speed-up, same answers and privacy | Hardware or hosting cost |
+
+## Stop
+
+A reply being written has a Stop button (`POST /api/assistant/messages/{id}/stop`). Sentences already
+shown stay, marked "Stopped.", and Retry is offered. The model is told to stop when its next token
+arrives, so reading the prompt cannot be interrupted. Added after the timing runs.
