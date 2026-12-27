@@ -1,18 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { verificationApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { DocType, VerificationSection, VerificationStatus } from "@/lib/api/types";
-import { PageHeader, StatusBadge, Table, Td, VerificationBadge } from "@/components/shared/misc";
-import { ErrorState, InlineAlert, KpiSkeleton, TableSkeleton } from "@/components/shared/states";
+import { PageHeader, StatusBadge, Table, Td } from "@/components/shared/misc";
+import { ErrorState, KpiSkeleton, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { formatDateTime, humanize } from "@/lib/utils";
 import { checkFile } from "@/lib/validation";
 import { MyVerificationReview } from "@/components/verification/my-review";
+import { ComparisonTable, stateLine } from "@/components/verification/comparison";
+import { AssessmentSummary, ScoreBreakdown } from "@/components/verification/assessment";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Pending",
@@ -39,7 +41,7 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
   const upload = useMutation({
     mutationFn: (f: File) => verificationApi.upload(item.doc_type as DocType, f),
     onSuccess: () => {
-      toast.success(`${item.label} uploaded. Processing has started.`);
+      toast.success(`${item.label} received. It will be read now and sent to an administrator.`);
       refresh();
     },
     onError: (e) => {
@@ -56,6 +58,11 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const retry = useMutation({
+    mutationFn: () => verificationApi.recompute(),
+    onSuccess: refresh,
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const extracted = Object.entries(doc?.extracted ?? {});
   return (
     <div className="space-y-2">
@@ -68,6 +75,12 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
             </p>
           ) : (
             <p className="text-xs text-muted">No file uploaded.</p>
+          )}
+          {doc && (
+            <p className="mt-1 text-xs font-medium text-ink">
+              {stateLine(doc)}
+              {doc.counts_toward_score ? " · Counts toward the Trust Score" : " · Supporting evidence, does not change the score"}
+            </p>
           )}
         </div>
         {doc ? <StatusBadge status={doc.verification_status} label={STATUS_LABEL[doc.verification_status]} /> : <StatusBadge status="draft" label="Not submitted" />}
@@ -111,6 +124,10 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
         <ul className="list-disc space-y-0.5 pl-5 text-sm text-ink-2">
           {doc.findings.map((f) => <li key={f.code}>{f.message}</li>)}
         </ul>
+      )}
+      {doc?.comparison && <ComparisonTable rows={doc.comparison} label={item.label} />}
+      {doc && (doc.delayed || doc.stage === "failed") && (
+        <Button size="sm" variant="secondary" loading={retry.isPending} onClick={() => retry.mutate()}>Read it again</Button>
       )}
       {extracted.length > 0 && (
         <details>
@@ -214,6 +231,11 @@ export default function VerificationPage() {
       query.state.data?.sections?.some((s) => s.items.some((i) => i.document && ["pending", "processing"].includes(i.document.verification_status))) ? 5000 : false,
   });
   const s = q.data;
+  const qc = useQueryClient();
+  const stamp = s?.documents.map((d) => `${d.document_id}:${d.status}`).join();
+  useEffect(() => {
+    void qc.invalidateQueries({ queryKey: ["verification", "history"] });
+  }, [stamp, qc]);
   return (
     <>
       <PageHeader
@@ -229,22 +251,7 @@ export default function VerificationPage() {
         <ErrorState title="Could not load verification status" error={q.error} onRetry={() => q.refetch()} />
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-border bg-surface p-4 sm:p-5">
-            <p className="text-sm text-ink">
-              Trust score <span className="tabular text-md font-semibold">{s.trust_score ?? NOT_AVAILABLE}</span>
-              {s.trust_score != null && <span className="text-muted"> / 100</span>}
-            </p>
-            <VerificationBadge badge={s.badge} />
-            {!!s.sections?.length && (
-              <p className="text-sm text-muted">
-                <span className="tabular">{s.sections.filter((x) => x.items.some((i) => i.document)).length} of {s.sections.length}</span> documents uploaded
-              </p>
-            )}
-            <p className="w-full text-xs text-muted">The score uses the registration certificate, NTN certificate and CNIC front. The other documents are supporting evidence: a mismatch sends your submission to an administrator.</p>
-          </div>
-          {s.under_review && (
-            <InlineAlert tone="info" title="Your documents are waiting for an administrator to review them. The badge stays Pending until then." />
-          )}
+          <AssessmentSummary status={s} />
           {s.sections?.length ? (
             <div className="grid gap-4 lg:grid-cols-2">
               {s.sections.map((section) => <SectionCard key={section.key} section={section} status={s} />)}
@@ -252,6 +259,7 @@ export default function VerificationPage() {
           ) : (
             <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-ink">Create your business profile first, then upload your documents here.</p>
           )}
+          <ScoreBreakdown status={s} />
           <MyVerificationReview />
           <History />
         </div>

@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.errors import AppError
 from app.database.models import BusinessProfile, DocumentEvent, User, VerificationDocument, WarningEntry
 from app.database.session import SessionLocal, get_db
+from app.notifications.service import notify
 from app.security.deps import get_current_user, require_role
 from app.storage import service as storage
 from app.verification import checks, documents, engine, review, service
@@ -64,6 +65,11 @@ async def upload_document(background: BackgroundTasks, doc_type: str = Form(...)
     if business.badge != "verified":
         business.badge = "pending"  # FR-4.6: awaiting results
     audit(db, user.id, "verification.document_uploaded", "verification_document", None, {"doc_type": doc_type, "size": len(data)})
+    # Saved with the document, so an accepted upload always has its alert and a retried job cannot repeat it.
+    for admin_id in db.scalars(select(User.id).where(User.role == "admin", User.is_active.is_(True))):
+        notify(db, admin_id, "verification", "A document is waiting for review",
+               f"{business.name} submitted: {documents.LABELS[doc_type]}.",
+               f"/dashboard/admin/verification?business={business.id}")
     db.commit()
     from app.verification.dispatch import dispatch
     queued = dispatch("verification", db, business.id, user.id,

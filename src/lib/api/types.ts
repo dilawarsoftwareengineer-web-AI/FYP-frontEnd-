@@ -126,7 +126,37 @@ export interface VerificationDocument {
 
 export type DocumentVerificationStatus = "pending" | "processing" | "under_review" | "verified" | "rejected" | "resubmission_required";
 
-export interface SectionDocument {
+export interface FieldComparison {
+  field: string;
+  profile_value: string | null;
+  document_value: string | null;
+  similarity: number | null;
+  result: "match" | "mismatch" | "missing" | "unreadable" | "needs review";
+}
+
+export interface DocumentState {
+  stage: "queued" | "reading" | "completed" | "partial" | "unreadable" | "failed";
+  delayed: boolean;
+  review_state: "not_started" | "matched_automatically" | "awaiting_admin" | "action_required" | "approved" | "rejected" | "resubmission_required";
+  waiting_on: "system" | "owner" | "admin" | null;
+  counts_toward_score: boolean;
+  comparison: FieldComparison[];
+}
+
+export interface ScoreExplanation {
+  score: number;
+  calculated_at: string;
+  readable: number | null;
+  factors: { key: string; label: string; value: number | null; weight: number; points: number | null }[];
+  documents: { doc_type: DocType; label: string; uploaded: boolean; readable: boolean; similarities: Record<string, number>; rules: Record<string, boolean> }[];
+  threshold: number;
+  required_readable: number;
+  held_for_review: boolean;
+  formula: string;
+  badge: Badge;
+}
+
+export interface SectionDocument extends Partial<DocumentState> {
   document_id: number;
   original_filename: string;
   content_type: string;
@@ -158,6 +188,9 @@ export interface DocumentEvent {
 }
 
 export interface VerificationStatus {
+  business_name?: string;
+  assessment?: ScoreExplanation | null;
+  score_history?: { score: number; badge: Badge; source: string; reason: string | null; created_at: string }[];
   sections?: VerificationSection[];
   ntn_number?: string | null;
   business_address?: string | null;
@@ -182,6 +215,12 @@ export interface Recommendation {
   amount_compat?: number | null;
   average_rating?: number | null;
   explanation?: string[] | string | null;
+  stage?: string | null;
+  funding_sought?: number | null;
+  latest_year?: number | null;
+  latest_revenue?: number | null;
+  latest_growth_rate?: number | null;
+  rating_count?: number | null;
   /** Investor feedback for this recommendation (saved or dismissed). */
   feedback?: "saved" | "dismissed" | null;
 }

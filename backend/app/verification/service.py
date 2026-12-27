@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.verification import checks, documents, engine
+from app.verification import checks, documents, engine, explain
 from app.verification.files import load_bytes, save_bytes
 
 logger = logging.getLogger("venturebridge.verification")
@@ -242,6 +242,7 @@ def sections(db: Session, business) -> list[dict]:
     """The upload sections with the current document, result and verification status of each category."""
     docs = latest_documents(db, business.id)
     results = latest_results(db, [d.id for d in docs.values()])
+    profile = profile_dict(business)
 
     def item(doc_type: str) -> dict:
         d = docs.get(doc_type)
@@ -260,6 +261,7 @@ def sections(db: Session, business) -> list[dict]:
             # removing is limited to clean supporting documents, so evidence cannot be withdrawn
             "removable": doc_type in documents.SUPPORTING_TYPES and d.review_status is None
             and not any(f.get("flag") for f in items),
+            **explain.document_state(d, r), "comparison": explain.comparison(d, r, profile),
         }
         return base
 
@@ -271,7 +273,17 @@ def sections(db: Session, business) -> list[dict]:
 def status(db: Session, business) -> dict:
     docs = latest_documents(db, business.id)
     results = latest_results(db, [d.id for d in docs.values()])
+    m = _m()
+    record = db.scalar(select(m.TrustScoreRecord).where(
+        m.TrustScoreRecord.business_id == business.id, m.TrustScoreRecord.source == "computed")
+        .order_by(m.TrustScoreRecord.id.desc()).limit(1))
+    history = db.scalars(select(m.TrustScoreRecord).where(m.TrustScoreRecord.business_id == business.id)
+                         .order_by(m.TrustScoreRecord.id.desc()).limit(10)).all()
     return {
+        "business_name": business.name,
+        "assessment": explain.score_explanation(business, record, docs, results, _threshold()),
+        "score_history": [{"score": h.score, "badge": h.badge, "source": h.source, "reason": h.reason,
+                           "created_at": h.created_at} for h in history],
         "sections": sections(db, business),
         "ntn_number": business.ntn_number,
         "business_address": business.business_address,

@@ -152,6 +152,12 @@ export function adaptRecommendation(r: Raw): T.Recommendation {
     average_rating: num(r.average_rating),
     explanation: Array.isArray(r.explanation) ? (r.explanation as string[]) : str(r.explanation),
     feedback: r.feedback === "saved" || r.feedback === "dismissed" ? r.feedback : null,
+    stage: str(r.stage),
+    funding_sought: num(r.funding_sought),
+    latest_year: num(r.latest_year),
+    latest_revenue: num(r.latest_revenue),
+    latest_growth_rate: num(r.latest_growth_rate),
+    rating_count: num(r.rating_count),
   };
 }
 

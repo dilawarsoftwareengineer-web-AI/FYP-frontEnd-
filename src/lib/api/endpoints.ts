@@ -22,7 +22,7 @@ export function normaliseSearch(d: SearchResponse, page: number, size: number): 
 }
 
 /** Reason code and note required for every verification decision. */
-type DecisionBody = { reason_code: string; reason: string; internal_note?: string };
+type DecisionBody = { reason_code: string; reason: string; internal_note?: string; document_set?: string };
 
 export const authApi = {
   me: () => api.get<T.CurrentUser>("/api/auth/me"),
@@ -100,13 +100,15 @@ export const verificationApi = {
   saveDetails: async (d: { ntn_number?: string; business_address?: string; income_tax_exception?: string }) =>
     A.adaptVerificationStatus(await api.put<Raw>("/api/verification/details", d)),
   remove: (documentId: number) => api.delete<void>(`/api/documents/${documentId}`),
+  /** Read the current documents again, for a stalled or failed run. */
+  recompute: () => api.post<unknown>("/api/verification/recompute"),
   history: () => api.get<{ items: T.DocumentEvent[] }>("/api/verification/history"),
   fileUrl: (documentId: number) => `${API_BASE_URL}/api/documents/${documentId}/file`,
 };
 
 export const recommendationApi = {
-  list: async (page = 1, size = 20, includeDismissed = false) =>
-    A.mapPage(await api.get<unknown>("/api/recommendations", includeDismissed ? { page, size, include_dismissed: true } : { page, size }), A.adaptRecommendation, page, size),
+  list: async (page = 1, size = 20, includeDismissed = false, filter: { q?: string; sort?: string; order?: string } = {}) =>
+    A.mapPage(await api.get<unknown>("/api/recommendations", { page, size, ...filter, ...(includeDismissed ? { include_dismissed: true } : {}) }), A.adaptRecommendation, page, size),
   setFeedback: (businessId: number, status: "saved" | "dismissed") =>
     api.put<{ business_id: number; status: string }>(`/api/recommendations/${businessId}/feedback`, { status }),
   clearFeedback: (businessId: number) => api.delete<void>(`/api/recommendations/${businessId}/feedback`),
@@ -204,12 +206,16 @@ export interface AdminOcrResult {
 }
 export interface AdminTrustRecord { id: number; score: number | null; badge: string; source: string | null; reason: string | null; created_at: string | null }
 export interface AdminEvidenceDetail {
+  business?: T.BusinessProfile;
   ntn_number?: string | null;
   income_tax_exception?: string | null;
   documents: T.VerificationDocument[];
   results: AdminOcrResult[];
   trust_history: AdminTrustRecord[];
   fraud_indicators: { indicator: string; severity: string }[];
+  /** Latest version of each category, with what is still to be decided. */
+  current: ({ document_id: number } & T.DocumentState)[];
+  document_set?: string;
 }
 export interface AdminTimeSeries {
   period_days: number;
@@ -240,6 +246,9 @@ export const adminExtraApi = {
     const d = await api.get<Raw>(`/api/admin/verifications/${businessId}`);
     return {
       documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [],
+      current: Array.isArray(d.current) ? (d.current as AdminEvidenceDetail["current"]) : [],
+      document_set: (d.document_set as string | null) ?? undefined,
+      business: d.business ? A.adaptBusiness(d.business as Raw) : undefined,
       ntn_number: ((d.business as Raw | undefined)?.ntn_number as string | null) ?? null,
       income_tax_exception: (d.income_tax_exception as string | null) ?? null,
       results: Array.isArray(d.results) ? (d.results as AdminOcrResult[]) : [],
@@ -247,6 +256,10 @@ export const adminExtraApi = {
       fraud_indicators: Array.isArray(d.fraud_indicators) ? (d.fraud_indicators as AdminEvidenceDetail["fraud_indicators"]) : [],
     };
   },
+  /** GET /api/admin/businesses/{id}/versions: read-only profile history. */
+  versions: (businessId: number) =>
+    api.get<{ items: { id: number; version_number: number; changed_fields: string[]; saved_at: string; snapshot?: Record<string, unknown> }[] }>(
+      `/api/admin/businesses/${businessId}/versions`),
   /** GET /api/admin/documents/{id}/file (audited, SEC-6). */
   documentFile: (documentId: number) => api.blob(`/api/admin/documents/${documentId}/file`),
   reviewDocument: (documentId: number, decision: "approve" | "reject" | "resubmission", v: DecisionBody) =>
