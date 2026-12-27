@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, humanize } from "@/lib/utils";
 import { checkFile } from "@/lib/validation";
+import { RegistrationPanel } from "@/components/verification/registration-panel";
 import { MyVerificationReview } from "@/components/verification/my-review";
 import { ComparisonTable, stateLine } from "@/components/verification/comparison";
 import { AssessmentSummary, ScoreBreakdown } from "@/components/verification/assessment";
@@ -260,6 +261,7 @@ export default function VerificationPage() {
             <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-ink">Create your business profile first, then upload your documents here.</p>
           )}
           <ScoreBreakdown status={s} />
+          <RegistrationPanel />
           <MyVerificationReview />
           <History />
         </div>

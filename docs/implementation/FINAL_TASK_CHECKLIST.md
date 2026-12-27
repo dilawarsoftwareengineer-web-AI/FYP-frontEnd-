@@ -33,7 +33,7 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | P03 | 3 | Baseline, service health, existing failures | verified | Base: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser |
 | P04 | 3.1 | Model fingerprints; earlier reports checked | doing | `MODEL_BASELINE.md` done; report claims to check |
 | P05 | 4 | Before and after access tables | todo | |
-| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | todo | Script `tests/perf/assistant_benchmark.cjs` written, not run |
+| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | doing | Warm runs measured (`AI_ASSISTANT_PERFORMANCE.md`): 0 of 10 within 3s, Q06 fabricated a figure. Cold start pending |
 | A01 | 7.1 | Account bar identity | doing | Fixed and tested (`08-account-switch.spec.ts`); narrow-screen capture and login table pending |
 | A02 | 7.2 A | Upload reproduced and traced | verified | `DOCUMENT_VERIFICATION_FLOW.md` |
 | A03 | 7.2 B | States, admin queue, one alert, retries, stalled jobs | verified | `09-verification-flow.spec.ts` 4/4 with real OCR, also after a stopped worker |
@@ -53,19 +53,19 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | A17 | 7.4 F | Compare, ratings, matched chat | todo | |
 | A18 | 7.4 G, H | API mapping, journey, timings | todo | |
 | S01 | 7.5 A-B | Legacy baseline for three-document 100; policy comparison | todo | |
-| S02 | 7.5 C-D | TS-2 category weights, mandatory set, exemption, per-file checks | todo | |
-| S03 | 7.5 E, 7.7 D | SECP official-portal review path | todo | |
-| S04 | 7.5 F | Investor feedback points and eligibility | todo | |
-| S05 | 7.5 G | Badge, cap, tiers, worked cases | todo | |
-| S06 | 7.6 A | Official source inventory and per-service decision | todo | |
-| S07 | 7.6 B | NTN, legal form and taxpayer fields, validation, revisions | todo | |
-| S08 | 7.6 C-D | Automatic and portal-review modes; independent results | todo | |
-| S09 | 7.6 E-F | Case records, provider doubles, internal APIs, registry demo | todo | |
+| S02 | 7.5 C-D | TS-2 category weights, mandatory set, exemption, per-file checks | verified | `app/trust/ts2.py`; `test_ts2_policy.py` |
+| S03 | 7.5 E, 7.7 D | SECP official-portal review path | doing | Built and demonstrated (`10-official-checks.spec.ts`); second review for disputes missing |
+| S04 | 7.5 F | Investor feedback points and eligibility | verified | `test_ts2_policy.py`, `test_ts2_workflow.py` |
+| S05 | 7.5 G | Badge, cap, tiers, worked cases | doing | Badge, cap and worked cases tested; preview has no public tier |
+| S06 | 7.6 A | Official source inventory and per-service decision | doing | `OFFICIAL_VERIFICATION.md`; IRIS screens and SECP fee rules to confirm |
+| S07 | 7.6 B | NTN, legal form and taxpayer fields, validation, revisions | verified | Leading-zero NTN and invalidation shown in the screen demo |
+| S08 | 7.6 C-D | Automatic and portal-review modes; independent results | verified | Portal review live in preview; automatic mode answers `provider_unavailable`, no provider exists |
+| S09 | 7.6 E-F | Case records, provider doubles, internal APIs, registry demo | verified | Tests with doubles; demo 5/5 on synthetic records |
 | S10 | 7.6 G | Provider capability table with observed facts | todo | |
-| S11 | 7.7 A-B | Versioned policy, storage, jobs, comparison command, switch off by default | todo | |
+| S11 | 7.7 A-B | Versioned policy, storage, jobs, comparison command, switch off by default | doing | Policy, storage and switch done; jobs and comparison command missing |
 | S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | todo | |
-| S13 | 7.7 E | Owner, admin and investor screens for TS-2 | todo | |
-| S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | todo | |
+| S13 | 7.7 E | Owner, admin and investor screens for TS-2 | doing | Owner and admin screens shown; investors get nothing from the preview |
+| S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | doing | Policy and journey tests; delivery notes pending |
 | A19 | 10 | Assistant improvements | todo | |
 | A20 | 8, 9 | Assistant after-measurement and quality review | todo | |
 | T01 | 11 | All suites, build, lint, types, migrations; coverage table | doing | Build passes (27 Dec) |
@@ -92,3 +92,4 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | Admin corrections, warning-list import, batch decisions, job run and tier recompute exist from earlier work | Kept unchanged | yes |
 | A file identical to another business's holds the badge, even for an unscored category | Existing fraud rule kept | confirm |
 | TS-2 open values: non-SECP legal forms, review weighting, expiry intervals, rating/tier double use | Suggested defaults of section 7.5 in the preview | at release |
+| Old and TS-2 official-check lists both exist | Both kept; screens say which one is live | yes: merge at release |

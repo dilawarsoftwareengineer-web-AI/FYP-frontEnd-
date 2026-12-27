@@ -30,7 +30,7 @@ export function VerificationLabels({ labels }: { labels: Labels }) {
                 ))}
               </ul>
             ) : (
-              "Nothing has been confirmed on SECP or FBR."
+              "No SECP or FBR confirmation is recorded for the live result."
             )}
           </dd>
         </div>

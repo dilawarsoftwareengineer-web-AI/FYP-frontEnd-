@@ -57,4 +57,22 @@ reviewer is required for disputes; access to any automatic provider.
 
 27 December 2026, SQLite, mocked OCR, no registry contacted: `test_ts2_policy.py` (every worked case of
 specification 7.5 and the bounds) and `test_ts2_workflow.py` (official checks, stale identifiers,
-masking, exemption, switch off) pass, 29 tests. Owner and admin screens are not built yet.
+masking, exemption, switch off) pass, 29 tests.
+
+## Demonstration (screens)
+
+`e2e/specs/10-official-checks.spec.ts` passed 5/5 in Firefox on a production build against the isolated
+backend with the preview on. All records are synthetic, no government site was contacted, and the
+outcomes were typed in by the test acting as reviewer, so they show the workflow, not a real confirmation.
+
+1. An owner saves a private limited company with an NTN that starts with 0; it is shown back unchanged.
+2. A reviewer records SECP and FBR identity as confirmed from the admin screen.
+3. The owner changes the NTN: the FBR confirmation is withdrawn, SECP stays.
+4. A sole proprietor on a 390 px screen: no NTN field, the CNIC is masked for owner and reviewer.
+
+## Two sets of official checks
+
+The earlier "Checks, history and decisions" list (company registration and taxpayer list) still feeds the
+live statement "Confirmed against official source". The TS-2 records are separate and both screens say they
+do not change the live result. A reviewer may have to record the same lookup twice. Merging them changes
+live behaviour, so it is left for your decision.

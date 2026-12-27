@@ -19,6 +19,7 @@ import { DecisionDialog, type DecisionValues } from "@/components/verification/d
 import { ReviewPanel } from "@/components/verification/review-panel";
 import { WarningLists } from "@/components/verification/warning-lists";
 import { ComparisonTable, stateLine } from "@/components/verification/comparison";
+import { OfficialChecksAdmin } from "@/components/verification/official-checks-admin";
 
 type BadgeTab = "awaiting" | "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
@@ -200,6 +201,10 @@ function Detail({ b, onDecide, onDocumentSet }: { b: BusinessProfile; onDecide: 
         <div>
           <h3 className="mb-2 text-sm font-medium text-ink">Documents and OCR results</h3>
           <Evidence key={b.business_id} businessId={b.business_id} onDocumentSet={onDocumentSet} />
+        </div>
+        <div>
+          <h3 className="mb-2 text-sm font-medium text-ink">Official checks</h3>
+          <OfficialChecksAdmin key={b.business_id} businessId={b.business_id} />
         </div>
       </CardContent>
       <CardFooter className="flex flex-wrap justify-end gap-2">

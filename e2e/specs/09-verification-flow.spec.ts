@@ -66,7 +66,7 @@ test("an upload is read by the worker and scored", async ({ page, browser }) => 
   if (process.env.E2E_STOPPED_WORKER) {
     // The reported symptom: stored, but nothing reads it. After two minutes the page says so.
     await expect(page.getByRole("button", { name: "Read it again" })).toBeVisible({ timeout: 200_000 });
-    await page.screenshot({ path: "e2e/report/verification-stopped-worker.png", fullPage: true });
+    await page.screenshot({ path: test.info().outputPath("verification-stopped-worker.png"), fullPage: true });
     return;
   }
   await upload(page, browser, "registration", DOCS.registration);
@@ -95,7 +95,7 @@ test("the three scored documents verify the business, others do not change the s
   expect(after.trust_score).toBe(scored);
   await page.reload();
   await expect(page.getByText("Verified", { exact: true }).first()).toBeVisible();
-  await page.screenshot({ path: "e2e/report/verification-owner.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("verification-owner.png"), fullPage: true });
   await api.dispose();
 });
 
@@ -109,7 +109,7 @@ test("the administrator is alerted, sees masked evidence, decides, and the owner
   await expect(list).toBeVisible();
   const text = await page.locator("body").innerText();
   for (const secret of [PROFILE.owner_cnic, `PK36SCBL${IBAN_NUMBER}`, IBAN_NUMBER]) expect(text).not.toContain(secret);
-  await page.screenshot({ path: "e2e/report/verification-admin.png", fullPage: true });
+  await page.screenshot({ path: test.info().outputPath("verification-admin.png"), fullPage: true });
   await list.getByRole("button", { name: "Approve Bank" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Reason code").selectOption({ index: 1 });

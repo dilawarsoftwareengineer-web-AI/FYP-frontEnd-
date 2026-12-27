@@ -13,7 +13,7 @@ describe("verification labels", () => {
   it("keeps the two statements apart and always shows the disclaimer", () => {
     render(<VerificationLabels labels={labels} />);
     expect(screen.getByText("Documents checked: not yet")).toBeInTheDocument();
-    expect(screen.getByText("Nothing has been confirmed on SECP or FBR.")).toBeInTheDocument();
+    expect(screen.getByText("No SECP or FBR confirmation is recorded for the live result.")).toBeInTheDocument();
     expect(screen.getByText(labels.disclaimer)).toBeInTheDocument();
   });
 });
