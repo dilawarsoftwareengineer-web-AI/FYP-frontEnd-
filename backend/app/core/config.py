@@ -11,7 +11,7 @@ from functools import cached_property
 from typing import Literal
 
 from dotenv import load_dotenv
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger("venturebridge.config")
@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     trust_score_verified_threshold: int = 70
     # "external": a separate `python -m app.jobs.worker` process runs the queue (Docker, production).
     job_runner: Literal["inprocess", "external"] = "inprocess"
+    usd_pkr: float = Field(default=280.0, gt=0)  # converts PKR figures for the model trained on US dollar data
+    model_timeout_seconds: float = Field(default=10.0, gt=0)
     runway_warning_months: float = 6.0  # FR-10.3: warn when runway falls below this
 
     # MongoDB 7 (SDS SI-2: analytics events, application logs, audit trail mirror).

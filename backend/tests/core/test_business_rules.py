@@ -50,7 +50,7 @@ def test_br4_trust_score_and_badge_domain():
     s = biz.get("/api/verification/status").json()
     assert s["badge"] == "not_verified" and s["trust_score"] is None  # no valid documents -> Not Verified
     admin = make_admin()
-    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "reject", "reason": "Documents unreadable"})
+    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "reject", "reason_code": "details_mismatch", "reason": "Documents unreadable"})
     assert r.json()["badge"] == "not_verified"
     assert s["badge"] in {"verified", "pending", "not_verified"}
 
@@ -124,7 +124,7 @@ def test_br12_edits_overrides_moderation_audited(db):
                                         "owner_cnic": "35202-1234567-1", "funding_sought": "6000000"})
     admin = make_admin()
     assert admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve"}).status_code == 422
-    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": "Checked manually"})
+    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": "Checked manually"})
     actions = set(db.scalars(select(AuditLog.action)).all())
     assert {"business.profile_created", "business.profile_updated", "admin.verification_override"} <= actions
     for e in db.scalars(select(AuditLog).where(AuditLog.action.like("admin.%"))).all():

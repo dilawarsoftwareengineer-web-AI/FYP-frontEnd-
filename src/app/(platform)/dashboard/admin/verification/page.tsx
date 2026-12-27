@@ -8,12 +8,15 @@ import { FileCheck2, FileText } from "lucide-react";
 import { adminApi, adminBatchApi, adminExtraApi, adminReportsApi, batchSummary } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { BusinessProfile } from "@/lib/api/types";
-import { DataTable, PageHeader, Pagination, ReasonDialog, StatusBadge, Table, Td, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
+import { DataTable, PageHeader, Pagination, StatusBadge, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
 import { EmptyState, QueryState, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatPercentage, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { DecisionDialog, type DecisionValues } from "@/components/verification/decision-dialog";
+import { ReviewPanel } from "@/components/verification/review-panel";
+import { WarningLists } from "@/components/verification/warning-lists";
 
 type BadgeTab = "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
@@ -34,10 +37,21 @@ function Evidence({ businessId }: { businessId: number }) {
   const qc = useQueryClient();
   const [reupload, setReupload] = useState<{ id: number; label: string } | null>(null);
   const requestReupload = useMutation({
-    mutationFn: ({ id, reason }: { id: number; reason: string }) => adminReportsApi.requestReupload(businessId, id, reason),
+    mutationFn: ({ id, v }: { id: number; v: DecisionValues }) => adminReportsApi.requestReupload(businessId, id, v),
     onSuccess: () => {
       toast.success("Re-upload requested. The business has been notified and the badge is now Pending.");
       setReupload(null);
+      qc.invalidateQueries({ queryKey: ["admin", "evidence-detail", businessId] });
+      qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
+  const [review, setReview] = useState<{ id: number; label: string; decision: "approve" | "reject" } | null>(null);
+  const reviewDocument = useMutation({
+    mutationFn: ({ id, decision, v }: { id: number; decision: "approve" | "reject"; v: DecisionValues }) => adminExtraApi.reviewDocument(id, decision, v),
+    onSuccess: () => {
+      toast.success("Decision recorded for this document. The business has been notified.");
+      setReview(null);
       qc.invalidateQueries({ queryKey: ["admin", "evidence-detail", businessId] });
       qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
     },
@@ -73,52 +87,85 @@ function Evidence({ businessId }: { businessId: number }) {
     >
       {(d) => (
         <>
-        {d.fraud_indicators.length > 0 && (
+        {d.fraud_indicators.some((f) => !f.indicator.startsWith("check_")) && (
           <div className="mb-3 rounded-lg border border-border bg-sunken px-4 py-3 text-sm">
             <p className="font-medium text-danger">Fraud checks flagged these documents</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
-              {d.fraud_indicators.map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
+              {d.fraud_indicators.filter((f) => !f.indicator.startsWith("check_")).map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
             </ul>
           </div>
         )}
-        <Table head={["Document", "Status", "OCR confidence", "Extracted field match", ""]} caption="Uploaded verification documents with OCR results" bordered>
+        <p className="mb-2 text-sm text-ink">NTN entered by the business: {d.ntn_number ?? "not entered"}</p>
+        {d.income_tax_exception && <p className="mb-2 text-sm text-ink">Why no tax return applies (stated by the business): {d.income_tax_exception}</p>}
+        <ul aria-label="Uploaded verification documents with OCR results" className="divide-y divide-border rounded-lg border border-border">
           {d.documents.map((doc) => {
             const r = d.results.find((x) => x.document_id === doc.document_id);
+            const label = humanize(doc.doc_type);
             return (
-              <tr key={doc.document_id}>
-                <Td className="align-top">
-                  <div className="font-medium text-ink">{humanize(doc.doc_type)}</div>
-                  <div className="text-xs text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</div>
-                  {doc.message && <div className="mt-1 text-xs text-muted">{doc.message}</div>}
-                </Td>
-                <Td className="align-top"><StatusBadge dot status={doc.status} /></Td>
-                <Td className="align-top tabular">
-                  {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
-                  {r?.rules_total ? <div className="text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</div> : null}
-                  {r?.ocr_engine && <div className="text-xs text-muted">{r.ocr_engine}</div>}
-                </Td>
-                <Td className="align-top text-sm">{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</Td>
-                <Td className="align-top">
-                  <div className="flex flex-wrap gap-2">
-                    <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${humanize(doc.doc_type)}`}>Preview</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label: humanize(doc.doc_type) })} aria-label={`Request re-upload of ${humanize(doc.doc_type)}`}>Request re-upload</Button>
+              <li key={doc.document_id} className="space-y-3 px-4 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{label}</p>
+                    <p className="text-xs wrap-anywhere text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</p>
+                    {doc.message && <p className="mt-1 text-xs text-muted">{doc.message}</p>}
                   </div>
-                </Td>
-              </tr>
+                  <StatusBadge dot status={doc.status} />
+                </div>
+                {r?.findings?.length ? (
+                  <ul className="space-y-1 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">
+                    {r.findings.map((x) => <li key={x.code}>{x.message}</li>)}
+                  </ul>
+                ) : null}
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted">OCR confidence</dt>
+                    <dd className="tabular text-ink">
+                      {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
+                      {r?.rules_total ? <span className="block text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</span> : null}
+                      {r?.ocr_engine && <span className="block text-xs text-muted">{r.ocr_engine}</span>}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Extracted field match</dt>
+                    <dd>{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</dd>
+                  </div>
+                  {r?.extracted && Object.keys(r.extracted).length > 0 && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-muted">Extracted values</dt>
+                      <dd className="wrap-anywhere text-ink">{Object.entries(r.extracted).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ")}</dd>
+                    </div>
+                  )}
+                </dl>
+                <div className="flex flex-wrap gap-1">
+                  <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${label}`}>Preview</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "approve" })} aria-label={`Approve ${label}`}>Approve</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "reject" })} aria-label={`Reject ${label}`}>Reject</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label })} aria-label={`Request re-upload of ${label}`}>Re-upload</Button>
+                </div>
+              </li>
             );
           })}
-        </Table>
+        </ul>
         </>
       )}
     </QueryState>
-    <ReasonDialog
-      open={!!reupload}
+    <h3 className="mb-2 mt-4 text-sm font-medium text-ink">Checks, history and decisions</h3>
+    <ReviewPanel businessId={businessId} documents={(q.data?.documents ?? []).map((d) => ({ document_id: d.document_id, doc_type: d.doc_type }))} />
+    <DecisionDialog
+      decision={review?.decision ?? null}
+      title={review ? `${review.decision === "approve" ? "Approve" : "Reject"} ${review.label}` : ""}
+      confirmLabel={review?.decision === "approve" ? "Approve document" : "Reject document"}
+      loading={reviewDocument.isPending}
+      onClose={() => setReview(null)}
+      onConfirm={(v) => review && reviewDocument.mutate({ id: review.id, decision: review.decision, v })}
+    />
+    <DecisionDialog
+      decision={reupload ? "resubmission" : null}
       title={reupload ? `Request a new ${reupload.label} document` : ""}
-      description="The badge is set to Pending and the business is notified with your reason."
       confirmLabel="Request re-upload"
       loading={requestReupload.isPending}
       onClose={() => setReupload(null)}
-      onConfirm={(reason) => reupload && requestReupload.mutate({ id: reupload.id, reason })}
+      onConfirm={(v) => reupload && requestReupload.mutate({ id: reupload.id, v })}
     />
     </>
   );
@@ -168,7 +215,7 @@ export default function AdminVerificationPage() {
     placeholderData: keepPreviousData,
   });
   const override = useMutation({
-    mutationFn: ({ b, decision, reason }: { b: BusinessProfile; decision: Decision; reason: string }) => adminApi.override(b.business_id, decision, reason),
+    mutationFn: ({ b, decision, v }: { b: BusinessProfile; decision: Decision; v: DecisionValues }) => adminApi.override(b.business_id, decision, v),
     onSuccess: (r) => {
       toast.success(`Decision recorded. Badge: ${humanize(r.badge)}.`);
       setAction(null);
@@ -178,7 +225,7 @@ export default function AdminVerificationPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const batchOverride = useMutation({
-    mutationFn: ({ decision, reason }: { decision: Decision; reason: string }) => adminBatchApi.override(selected.map(Number), decision, reason),
+    mutationFn: ({ decision, v }: { decision: Decision; v: DecisionValues }) => adminBatchApi.override(selected.map(Number), decision, v),
     onSuccess: (r) => {
       (r.failed.length ? toast.warning : toast.success)(batchSummary(r, "business"));
       setBatch(null);
@@ -212,11 +259,20 @@ export default function AdminVerificationPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [items, activeId, action]);
 
+  // Two columns so the queue fits its narrow panel without scrolling.
   const columns: DataColumn<BusinessProfile>[] = [
-    { key: "name", header: "Business", mobile: "title", cell: (b) => <span className="font-medium text-ink">{b.name}</span> },
+    {
+      key: "name",
+      header: "Business",
+      mobile: "title",
+      cell: (b) => (
+        <span className="block min-w-0">
+          <span className="block font-medium text-ink">{b.name}</span>
+          <span className="block text-xs text-muted">{b.sector ?? NOT_AVAILABLE} · Updated {formatDateTime(b.updated_at)}</span>
+        </span>
+      ),
+    },
     { key: "badge", header: "Badge", mobile: "status", cell: (b) => <VerificationBadge dot badge={b.badge} /> },
-    { key: "sector", header: "Sector", cell: (b) => b.sector ?? NOT_AVAILABLE },
-    { key: "updated", header: "Updated", numeric: true, className: "whitespace-nowrap", cell: (b) => formatDateTime(b.updated_at) },
   ];
 
   return (
@@ -239,7 +295,7 @@ export default function AdminVerificationPage() {
           />
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <DataTable
           caption="Businesses in the verification queue"
           columns={columns}
@@ -248,7 +304,7 @@ export default function AdminVerificationPage() {
           loading={q.isPending}
           error={q.isError ? q.error : undefined}
           onRetry={() => q.refetch()}
-          minWidth={520}
+          minWidth={0}
           onRowClick={open}
           isRowActive={(b) => b.business_id === activeId}
           selectable
@@ -275,25 +331,26 @@ export default function AdminVerificationPage() {
           ) : null}
         </div>
       </div>
-      <ReasonDialog
-        open={!!action}
+      <DecisionDialog
+        decision={action?.decision ?? null}
         title={action ? `${action.decision === "approve" ? "Approve" : "Reject"} verification for ${action.b.name}` : ""}
         confirmLabel={action?.decision === "approve" ? "Approve verification" : "Reject verification"}
-        destructive={action?.decision === "reject"}
         loading={override.isPending}
         onClose={() => setAction(null)}
-        onConfirm={(reason) => action && override.mutate({ ...action, reason })}
+        onConfirm={(v) => action && override.mutate({ ...action, v })}
       />
-      <ReasonDialog
-        open={!!batch}
+      <DecisionDialog
+        decision={batch}
+        internal={false}
         title={batch ? `${batch === "approve" ? "Approve" : "Reject"} ${selected.length} verification${selected.length === 1 ? "" : "s"}` : ""}
-        description="The reason is recorded on every business in the batch and each decision is audited separately."
         confirmLabel={batch === "approve" ? "Approve selected" : "Reject selected"}
-        destructive={batch === "reject"}
         loading={batchOverride.isPending}
         onClose={() => setBatch(null)}
-        onConfirm={(reason) => batch && batchOverride.mutate({ decision: batch, reason })}
+        onConfirm={(v) => batch && batchOverride.mutate({ decision: batch, v })}
       />
+      <div className="mt-4">
+        <WarningLists />
+      </div>
     </>
   );
 }

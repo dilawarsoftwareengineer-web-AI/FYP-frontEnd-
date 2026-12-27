@@ -126,6 +126,10 @@ export function adaptVerificationDoc(r: Raw): T.VerificationDocument {
 export function adaptVerificationStatus(r: Raw): T.VerificationStatus {
   return {
     under_review: r.under_review === true,
+    sections: Array.isArray(r.sections) ? (r.sections as T.VerificationSection[]) : [],
+    ntn_number: str(r.ntn_number),
+    business_address: str(r.business_address),
+    income_tax_exception: str(r.income_tax_exception),
     trust_score: num(r.trust_score),
     badge: (str(r.badge) as T.Badge) ?? null,
     documents: Array.isArray(r.documents) ? (r.documents as Raw[]).map(adaptVerificationDoc) : [],
@@ -219,6 +223,7 @@ export function adaptAnalytics(r: Raw): T.BusinessAnalytics {
     runway_warning_months: num(r.runway_warning_months),
     model_version: str(model.version ?? r.model_version),
     model_synthetic: model.synthetic === true,
+    model_test_roc_auc: num(model.test_roc_auc),
     model_trained_on: str(model.trained_on),
     contributions: Array.isArray(r.contributions) ? (r.contributions as T.PredictionContribution[]) : [],
     computed_at: str(r.computed_at),

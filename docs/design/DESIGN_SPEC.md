@@ -5,6 +5,8 @@ Principles and patterns only; no proprietary assets, logos, or code copied from 
 
 ---
 
+> **2026-12-27:** on branch `feature/ui-redesign` the signed-in screens use the Astryx neutral theme with one brand colour, one typeface and one radius. Where that differs from this spec (navy sidebar, second display typeface, pill buttons), see [docs/ui-redesign/REPORT.md](../ui-redesign/REPORT.md). Public marketing pages still follow this spec.
+
 ## 0. Brand redesign (current; overrides sections 2, 3 and 4.1-4.2 where they differ)
 
 Source of truth for values: `src/app/globals.css`.

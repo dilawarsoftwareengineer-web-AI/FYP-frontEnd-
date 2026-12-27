@@ -77,4 +77,4 @@ e2e/report/
 /models/
 
 # downloaded training data (re-create with: python -m ml.sec_download)
-/backend/ml/data/raw/
+/backend/ml/data/

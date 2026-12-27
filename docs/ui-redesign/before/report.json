@@ -1,0 +1,800 @@
+[
+ {
+  "role": "public",
+  "path": "/",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/explore",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/how-it-works",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/for-businesses",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/for-investors",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/about",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/faq",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/contact",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/privacy",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/terms",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/login",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/register",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/forgot-password",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "public",
+  "path": "/reset-password",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/me/financials",
+   "GET /api/businesses/{id}/analytics",
+   "GET /api/businesses/{id}/charts/revenue",
+   "GET /api/conversations",
+   "GET /api/notifications",
+   "GET /api/verification/status"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/business-profile",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/financials",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/me/financials",
+   "GET /api/businesses/{id}/charts/revenue",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/versions",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me/versions",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/verification",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/verification/history",
+   "GET /api/verification/review",
+   "GET /api/verification/status"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/fundability-report",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/{id}/analytics",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/ranking",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/me/jobs",
+   "GET /api/businesses/{id}/tier",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/reviews",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/{id}/reviews",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/interested-investors",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me/interested-investors",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/investors",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [
+   "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/search"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/analytics",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/me",
+   "GET /api/businesses/{id}/analytics",
+   "GET /api/businesses/{id}/assessment",
+   "GET /api/businesses/{id}/assessments",
+   "GET /api/businesses/{id}/charts/burn",
+   "GET /api/businesses/{id}/charts/growth",
+   "GET /api/businesses/{id}/charts/profit",
+   "GET /api/businesses/{id}/charts/revenue",
+   "GET /api/businesses/{id}/predictions",
+   "GET /api/businesses/{id}/v3-assessment",
+   "GET /api/businesses/{id}/v3-assessments",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/messages",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/conversations",
+   "GET /api/introductions",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/assistant",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/assistant/conversations",
+   "GET /api/auth/me",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/notifications",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/notifications/unread-count"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/settings",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/notifications/preferences"
+  ]
+ },
+ {
+  "role": "business",
+  "path": "/dashboard/investors/1",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [
+   "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+  ],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/investors/{id}",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/conversations",
+   "GET /api/investors/me",
+   "GET /api/investors/me/portfolio",
+   "GET /api/notifications",
+   "GET /api/recommendations"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/recommendations",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/investors/me",
+   "GET /api/notifications",
+   "GET /api/recommendations"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/discover",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/search"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/rankings",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/rankings"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/compare",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/notifications",
+   "GET /api/recommendations",
+   "GET /api/search"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/investor-profile",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/investors/me",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/portfolio",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/investors/me/portfolio",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/reviews",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/investors/me/reviews",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/businesses/1",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/businesses/{id}",
+   "GET /api/businesses/{id}/reviews",
+   "GET /api/businesses/{id}/verification-summary",
+   "GET /api/investors/me/saved-businesses",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "investor",
+  "path": "/dashboard/messages",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/conversations",
+   "GET /api/introductions",
+   "GET /api/notifications"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/analytics",
+   "GET /api/admin/audit-logs",
+   "GET /api/admin/verifications",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/analytics",
+   "GET /api/admin/audit-logs",
+   "GET /api/admin/verifications",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/users",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/users",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/businesses",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/search"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/investors",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/auth/me",
+   "GET /api/search"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/verification",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/verifications",
+   "GET /api/admin/warning-lists",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/fraud",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/alerts",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/moderation",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/moderation",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/reports",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/reports",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/audit",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/audit-logs",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/analytics",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/analytics",
+   "GET /api/admin/analytics/timeseries",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/jobs",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/jobs",
+   "GET /api/auth/me"
+  ]
+ },
+ {
+  "role": "admin",
+  "path": "/dashboard/admin/models",
+  "overflow": {
+   "390": 0,
+   "768": 0,
+   "1440": 0
+  },
+  "errors": [],
+  "calls": [
+   "GET /api/admin/model-comparisons",
+   "GET /api/admin/models",
+   "GET /api/auth/me"
+  ]
+ }
+]

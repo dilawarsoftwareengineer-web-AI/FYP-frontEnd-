@@ -53,9 +53,10 @@ def _business_facts(db: Session, b, want: set[str]) -> list[tuple[str, str]]:
         score = "no Trust Score yet" if b.trust_score is None else f"a Trust Score of {b.trust_score} out of 100"
         facts.append(("Verification", f"You have {score}; badge status: {b.badge.replace('_', ' ')}."))
         docs = db.execute(select(m.VerificationDocument.doc_type, m.VerificationDocument.status)
-                          .where(m.VerificationDocument.business_id == b.id).order_by(m.VerificationDocument.id)).all()
+                          .where(m.VerificationDocument.business_id == b.id, m.VerificationDocument.removed_at.is_(None))
+                          .order_by(m.VerificationDocument.id)).all()
         latest = dict(docs)
-        missing = [d for d in m.DOC_TYPES if d not in latest]
+        missing = [d for d in ("registration", "tax", "cnic") if d not in latest]
         facts.append(("Documents", "Uploaded: " + (", ".join(f"{k} ({v})" for k, v in latest.items()) or "none")
                       + (f". Still missing: {', '.join(missing)}." if missing else ".")))
     if "ranking" in want or not want:

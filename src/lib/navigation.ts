@@ -51,6 +51,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Audit Logs", href: "/dashboard/admin/audit", icon: "history", group: "Trust and safety" },
     { label: "Rankings", href: "/dashboard/rankings", icon: "trophy", group: "Insights" },
     { label: "Platform Analytics", href: "/dashboard/admin/analytics", icon: "chart", group: "Insights" },
+    { label: "Prediction Models", href: "/dashboard/admin/models", icon: "cpu", group: "Insights" },
     { label: "Background Jobs", href: "/dashboard/admin/jobs", icon: "cpu", group: "Insights" },
     { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Insights" },
     { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },

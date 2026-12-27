@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "src/theme/venturebridge.{js,d.ts,variants.d.ts,css.d.ts}",
     "backend/**",
     "playwright-report/**",
     "test-results/**",

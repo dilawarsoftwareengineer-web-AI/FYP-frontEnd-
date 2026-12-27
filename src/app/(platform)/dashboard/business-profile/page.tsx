@@ -52,6 +52,15 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
   const filled = fields.filter((k) => form[k] !== null && form[k] !== undefined && String(form[k]).trim() !== "").length;
   const pct = Math.round((filled / fields.length) * 100);
   const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
+  // A stored sector that is not in the list must still show as selected, not as "Select sector".
+  const sectorOptions = !baseline.sector || SECTORS.includes(baseline.sector) ? SECTORS : [baseline.sector, ...SECTORS];
+  const has = (k: keyof BusinessProfileInput) => String(form[k] ?? "").trim() !== "";
+  // Required fields only, matching the asterisks in each section.
+  const sections = [
+    { id: "sec-company", title: "Company", done: has("name") && has("sector") && has("year_established") },
+    { id: "sec-funding", title: "Funding", done: has("funding_sought") },
+    { id: "sec-owner", title: "Owner identity", done: has("owner_cnic") },
+  ];
 
   return (
     <>
@@ -64,6 +73,20 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
         }
         badge={initial ? <span className="flex items-center gap-2"><VerificationBadge badge={initial.badge} /><TierBadge tier={initial.tier} /></span> : undefined}
       />
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
+      <nav aria-label="Profile sections" className="mb-4 lg:mb-0">
+        <ol className="flex flex-wrap gap-x-4 lg:sticky lg:top-4 lg:flex-col lg:gap-1">
+          {sections.map((s, i) => (
+            <li key={s.id}>
+              <a href={`#${s.id}`} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm text-ink hover:bg-hover">
+                <span aria-hidden className="tabular text-muted">{i + 1}</span>
+                <span className="font-medium">{s.title}</span>
+                <span className="text-xs text-muted">{s.done ? "Complete" : "To do"}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <form
         noValidate
         aria-label="Business profile"
@@ -80,11 +103,11 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
         }}
       >
         <div className="space-y-4 pb-4">
-          <Card aria-labelledby="sec-company">
-            <CardHeader titleId="sec-company" title="Company" description="Fields marked * are required." />
+          <Card id="sec-company" aria-labelledby="sec-company-title">
+            <CardHeader titleId="sec-company-title" title="Company" description="Fields marked * are required." />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Input name="name" label="Business name" required value={form.name} onChange={(e) => set("name", e.target.value)} error={errors.name} autoComplete="organization" />
-              <Select name="sector" label="Sector" required placeholder="Select sector" options={SECTORS.map((s) => ({ value: s, label: s }))} value={form.sector} onChange={(e) => set("sector", e.target.value)} error={errors.sector} />
+              <Select name="sector" label="Sector" required placeholder="Select sector" options={sectorOptions.map((s) => ({ value: s, label: s }))} value={form.sector} onChange={(e) => set("sector", e.target.value)} error={errors.sector} />
               <Select
                 name="business_type"
                 label="Business type"
@@ -99,14 +122,14 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
               </div>
             </CardContent>
           </Card>
-          <Card aria-labelledby="sec-funding">
-            <CardHeader titleId="sec-funding" title="Funding" />
+          <Card id="sec-funding" aria-labelledby="sec-funding-title">
+            <CardHeader titleId="sec-funding-title" title="Funding" />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Input name="funding_sought" label="Funding sought" prefix="PKR" required type="number" inputMode="numeric" numeric min={0} value={form.funding_sought ?? ""} onChange={(e) => set("funding_sought", num(e.target.value))} error={errors.funding_sought} />
             </CardContent>
           </Card>
-          <Card aria-labelledby="sec-owner">
-            <CardHeader titleId="sec-owner" title="Owner identity" description="These details are compared with your uploaded documents. The owner CNIC is masked wherever other users can see the profile." />
+          <Card id="sec-owner" aria-labelledby="sec-owner-title">
+            <CardHeader titleId="sec-owner-title" title="Owner identity" description="These details are compared with your uploaded documents. The owner CNIC is masked wherever other users can see the profile." />
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Input name="owner_name" label="Owner name" optional hint="As written on the CNIC" value={form.owner_name ?? ""} onChange={(e) => set("owner_name", e.target.value)} error={errors.owner_name} autoComplete="name" />
               <Input name="registration_number" label="Registration number" optional hint="As written on the registration certificate" value={form.registration_number ?? ""} onChange={(e) => set("registration_number", e.target.value)} error={errors.registration_number} autoComplete="off" />
@@ -132,6 +155,7 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
           <Button type="submit" loading={save.isPending} loadingLabel="Saving">Save changes</Button>
         </div>
       </form>
+      </div>
     </>
   );
 }

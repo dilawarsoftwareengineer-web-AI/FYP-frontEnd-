@@ -74,7 +74,8 @@ export function BusinessOverview() {
     { done: !!(b.name && b.sector && b.year_established && b.funding_sought && b.description && b.location), label: "Complete every profile field", href: "/dashboard/business-profile" },
     { done: years >= 1, label: "Add at least one financial year", href: "/dashboard/financials" },
     { done: years >= 3, label: "Add three years of financials for trend charts", href: "/dashboard/financials" },
-    { done: latestByType.size >= 3, label: "Upload all three verification documents", href: "/dashboard/verification" },
+    // The automatic Verified badge reads exactly these three; other uploads do not count towards it.
+    { done: ["registration", "tax", "cnic"].every((t) => latestByType.has(t)), label: "Upload your registration certificate, NTN certificate and CNIC", href: "/dashboard/verification" },
     { done: b.badge === "verified", label: "Earn the Verified badge", href: "/dashboard/verification" },
   ];
 
@@ -99,13 +100,13 @@ export function BusinessOverview() {
         )}
         <KpiGrid cols={4}>
           <KpiTile label="Trust score" value={b.trust_score ?? null} suffix={b.trust_score != null ? "/ 100" : undefined} hint={b.trust_score == null ? "Upload verification documents" : undefined} href="/dashboard/verification" />
-          <KpiTile label="Tier" value={b.tier ? <TierBadge tier={b.tier} /> : null} hint="Fundability tier" />
           <KpiTile
             label="Success probability"
             value={analytics.isPending ? "…" : a?.success_prob == null ? null : formatRatio(a.success_prob)}
             hint={analytics.isError && notFound(analytics.error) ? "Add financial records" : a?.risk ? `Risk: ${humanize(a.risk)}` : undefined}
             href="/dashboard/analytics"
           />
+          <KpiTile label="Tier" value={b.tier ? <TierBadge tier={b.tier} /> : null} hint="Fundability tier" />
           <KpiTile label="Funding sought" value={b.funding_sought == null ? null : formatCompactCurrency(b.funding_sought)} href="/dashboard/business-profile" />
         </KpiGrid>
         <div className="grid gap-4 xl:grid-cols-12">

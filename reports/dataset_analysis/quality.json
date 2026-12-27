@@ -1,0 +1,117 @@
+{
+  "psx_panel": {
+    "records": 2666,
+    "columns": 12,
+    "missing_percent": {
+      "paid_up_capital": 12.2,
+      "equity": 15.1,
+      "total_assets": 15.2,
+      "sales": 15.2,
+      "financial_charges": 15.2,
+      "profit_before_tax": 13.1,
+      "profit_after_tax": 13.1
+    },
+    "exact_duplicate_rows": 0,
+    "original_records": 2666,
+    "rejected_empty": 349,
+    "rejected_no_assets": 56,
+    "rejected_equity_above_assets": 7,
+    "rejected_duplicate_company_year": 1,
+    "usable_records": 2253,
+    "companies": 531,
+    "records_by_year": {
+      "2019": 468,
+      "2020": 469,
+      "2021": 461,
+      "2022": 395,
+      "2023": 460
+    },
+    "profit_identity_within_2_percent": 1.0,
+    "cross_check_with_psx_financials": {
+      "company_years_compared": 3,
+      "sales": {
+        "compared": 2,
+        "within_1_percent": 1.0,
+        "within_10_percent": 1.0
+      },
+      "profit_after_tax": {
+        "compared": 2,
+        "within_1_percent": 0.5,
+        "within_10_percent": 1.0
+      },
+      "total_assets": {
+        "compared": 1,
+        "within_1_percent": 1.0,
+        "within_10_percent": 1.0
+      },
+      "equity": {
+        "compared": 2,
+        "within_1_percent": 0.0,
+        "within_10_percent": 1.0
+      }
+    }
+  },
+  "psx_financials": {
+    "records": 2492,
+    "columns": 19,
+    "missing_percent": {},
+    "exact_duplicate_rows": 0,
+    "original_records": 2492,
+    "usable_records": 37,
+    "companies": 17,
+    "fiscal_years": [
+      2017,
+      2026
+    ]
+  },
+  "startup_census": {
+    "records": 553,
+    "columns": 7,
+    "missing_percent": {
+      "Name": 21.7,
+      "Location": 21.7,
+      "Tagline": 22.1,
+      "Category": 21.7,
+      "Website": 24.4,
+      "Founded": 21.7,
+      "Description": 29.5
+    },
+    "exact_duplicate_rows": 119,
+    "original_records": 553,
+    "empty_rows": 120,
+    "duplicate_names": 1,
+    "usable_records": 432,
+    "companies": 432,
+    "founded_range": [
+      1957,
+      2018
+    ],
+    "names_also_in_funding_events": 1
+  },
+  "dropmarkaz_funding": {
+    "records": 79,
+    "columns": 8,
+    "missing_percent": {
+      "sector": 6.3,
+      "city": 75.9,
+      "amount_usd": 29.1,
+      "investors": 15.2
+    },
+    "exact_duplicate_rows": 0,
+    "original_records": 79,
+    "usable_records": 79,
+    "companies": 62,
+    "startups_with_more_than_one_event": 14,
+    "labels": {
+      "no announced event within 12 months": 62,
+      "follow-up too short": 11,
+      "event within 12 months": 6
+    },
+    "disclosed_total_usd": 346390000.0,
+    "undisclosed_amount": 23,
+    "dates": [
+      "2023-01-04",
+      "2026-10-07"
+    ]
+  }
+}

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.analytics import report, service
+from app.analytics import dual, report, service
 from app.core.errors import AppError
 from app.database.models import BusinessProfile, FinancialRecord, User
 from app.database.session import get_db
@@ -55,3 +55,30 @@ def model_info(user: User = Depends(get_current_user)):
     from app.analytics import predictor
     _, meta = predictor.load()
     return meta
+
+
+# ---------------------------------------------------------------- dual-model assessment (owner or admin only; investors do not see model internals)
+@router.get("/businesses/{business_id}/assessment", summary="Run both models, compare them and return the assessment")
+def assessment(business_id: int, user: User = Depends(require_role("business", "admin")), db: Session = Depends(get_db)):
+    b = visible_business(db, business_id, user)
+    result = dual.assess(db, b.id)
+    if result["status"] == "ok" and result["v1"]["status"] != "ok":
+        # the failure is already stored and logged; the experimental model is not offered instead
+        raise AppError(503, "production_model_unavailable", result["final"]["explanation"])
+    return result
+
+
+@router.get("/businesses/{business_id}/assessments", summary="Assessment history (owner or admin)")
+def assessments(business_id: int, user: User = Depends(require_role("business", "admin")), db: Session = Depends(get_db)):
+    b = visible_business(db, business_id, user)
+    return {"business_id": b.id, "items": dual.history(db, b.id)}
+
+
+@router.get("/admin/models", summary="Both models: definitions, evaluation and file integrity")
+def admin_models(user: User = Depends(require_role("admin"))):
+    return dual.registry()
+
+
+@router.get("/admin/model-comparisons", summary="Comparison log, newest first")
+def admin_comparisons(status: str | None = None, user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+    return {"items": dual.logs(db, status)}

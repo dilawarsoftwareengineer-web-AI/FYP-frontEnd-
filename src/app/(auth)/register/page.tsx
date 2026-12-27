@@ -61,7 +61,7 @@ export default function RegisterPage() {
         <li aria-current="step" className="border-t-2 border-primary pt-2 text-primary">1. Account</li>
         <li className="border-t-2 border-border pt-2 text-muted">2. Your profile</li>
       </ol>
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Create your account</h1>
+      <h1 className="text-2xl font-bold text-ink">Create your account</h1>
       <p className="mt-1 text-base text-muted">Choose how you will use VentureBridge.</p>
       {errors.form && <InlineAlert tone="danger" className="mt-6">{errors.form}</InlineAlert>}
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
@@ -77,7 +77,7 @@ export default function RegisterPage() {
                 )}
               >
                 <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
-                {r === "business" ? <Building2 className="mb-2 size-5 text-violet" strokeWidth={1.75} aria-hidden /> : <Briefcase className="mb-2 size-5 text-violet" strokeWidth={1.75} aria-hidden />}
+                {r === "business" ? <Building2 className="mb-2 size-5 text-primary" strokeWidth={1.75} aria-hidden /> : <Briefcase className="mb-2 size-5 text-primary" strokeWidth={1.75} aria-hidden />}
                 <span className="text-base font-semibold text-ink">{r === "business" ? "Business" : "Investor"}</span>
                 <span className="text-xs text-muted">{r === "business" ? "Seeking investment" : "Looking for opportunities"}</span>
               </label>

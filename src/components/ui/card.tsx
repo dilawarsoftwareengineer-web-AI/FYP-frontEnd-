@@ -1,3 +1,4 @@
+import { Card as AstryxCard } from "@astryxdesign/core/Card";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -5,12 +6,13 @@ interface Props {
   className?: string;
 }
 
-/** DESIGN_SPEC 3.3 Panel: white, 1px border, radius lg, no shadow. `Card` and `Panel` are the same component. */
+/** Astryx Card with no padding of its own; a labelled card stays a named region. `Card` and `Panel` are the same. */
 export function Card({ children, className, as: Tag = "section", ...rest }: Props & { as?: "section" | "div" | "article"; id?: string; "aria-labelledby"?: string }) {
+  const role = Tag === "article" ? "article" : rest["aria-labelledby"] ? "region" : undefined;
   return (
-    <Tag className={cn("min-w-0 rounded-lg border border-border bg-surface shadow-sm", className)} {...rest}>
+    <AstryxCard padding={0} role={role} className={cn("min-w-0", className)} {...rest}>
       {children}
-    </Tag>
+    </AstryxCard>
   );
 }
 export const Panel = Card;
@@ -41,14 +43,11 @@ export function CardHeader({
     </div>
   );
 }
-export const PanelHeader = CardHeader;
 
 export function CardContent({ children, className }: Props) {
   return <div className={cn("p-4 sm:p-5", className)}>{children}</div>;
 }
-export const PanelBody = CardContent;
 
 export function CardFooter({ children, className }: Props) {
   return <div className={cn("rounded-b-lg border-t border-border bg-subtle px-4 py-3 sm:px-5", className)}>{children}</div>;
 }
-export const PanelFooter = CardFooter;

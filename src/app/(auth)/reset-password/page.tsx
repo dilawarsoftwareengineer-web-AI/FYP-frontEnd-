@@ -47,7 +47,7 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Invalid reset link</h1>
+        <h1 className="text-2xl font-bold text-ink">Invalid reset link</h1>
         <InlineAlert tone="danger" className="mt-6">The link is missing its token. Request a new one.</InlineAlert>
         <Link href="/forgot-password" className={buttonClasses("primary", "lg", "mt-6 w-full")}>Request a new link</Link>
       </>
@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
   if (done) {
     return (
       <>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Password updated</h1>
+        <h1 className="text-2xl font-bold text-ink">Password updated</h1>
         <InlineAlert tone="success" role="status" className="mt-6">You can now log in with your new password.</InlineAlert>
         <Link href="/login" className={buttonClasses("primary", "lg", "mt-6 w-full")}>Log in</Link>
       </>
@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
   }
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Choose a new password</h1>
+      <h1 className="text-2xl font-bold text-ink">Choose a new password</h1>
       <p className="mt-1 text-base text-muted">Your new password must meet all the rules below.</p>
       {errors.form && (
         <InlineAlert tone="danger" className="mt-6" action={<Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">New link</Link>}>

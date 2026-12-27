@@ -8,10 +8,14 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "theme:build": "astryx theme build src/theme/venturebridge.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
     "@hookform/resolvers": "^6.0.0",
+    "@stylexjs/stylex": "0.19.2",
     "@tanstack/react-query": "^5.108.5",
     "chart.js": "^4.5.1",
     "clsx": "^2.1.1",
@@ -28,6 +32,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.36",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "^4",
     "@testing-library/dom": "^10.4.2",

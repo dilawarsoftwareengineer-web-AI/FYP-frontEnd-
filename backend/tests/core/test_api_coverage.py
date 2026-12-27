@@ -129,7 +129,7 @@ def test_admin_timeseries_counts_reviews_and_verifications():
     inv, _ = investor_client()
     inv.post(f"/api/businesses/{bp['id']}/reviews", json={"stars": 5, "text": "Synthetic review text"})
     admin = make_admin()
-    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": "Manual document check"})
+    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": "Manual document check"})
     t = admin.get("/api/admin/analytics/timeseries").json()["totals"]
     assert t["reviews"] == 1 and t["verifications"] == 1
 
@@ -146,7 +146,7 @@ def test_admin_timeseries_validation_and_guard():
 def test_notification_read_unread_cycle():
     biz, bp = business_client()
     admin = make_admin()
-    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": "Manual document check"})
+    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": "Manual document check"})
     n = biz.get("/api/notifications").json()
     nid = n["items"][0]["id"]
     assert n["unread"] == 1

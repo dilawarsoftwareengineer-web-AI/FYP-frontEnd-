@@ -11,9 +11,6 @@ import { SegmentedControl } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { cn, downloadBlob } from "@/lib/utils";
 
-/** Backward-compatible palette export (now the spec 5 series order). */
-export const SERIES_COLORS: readonly string[] = SERIES;
-
 /** Number of labels that carry at least one real value. */
 export function realPointCount(series: ChartSeries | null | undefined): number {
   if (!series) return 0;

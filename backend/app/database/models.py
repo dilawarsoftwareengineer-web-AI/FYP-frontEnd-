@@ -6,14 +6,15 @@ Money values use Numeric(18, 2) in PKR.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import (JSON, Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, Numeric,
+from sqlalchemy import (JSON, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Integer, LargeBinary, Numeric,
                         String, Text, UniqueConstraint)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.session import Base
+from app.verification.crypto import EncryptedString
 
 
 def utcnow() -> datetime:
@@ -27,7 +28,7 @@ BADGES = ("verified", "pending", "not_verified")
 TIERS = ("tier_1", "tier_2", "tier_3")
 BUSINESS_TYPES = ("startup", "established")
 STAGES = ("early", "growth", "established")
-DOC_TYPES = ("registration", "tax", "cnic")
+DOC_TYPES = ("registration", "tax", "cnic", "income_tax", "bank", "address", "activity", "cnic_back")
 DOC_STATUSES = ("uploaded", "processing", "processed", "unreadable", "failed")
 REVIEW_STATUSES = ("pending", "approved", "rejected", "removed")
 INTRO_STATUSES = ("pending", "accepted", "declined")
@@ -82,7 +83,7 @@ class BusinessProfile(TimestampMixin, Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(200), index=True, nullable=False)
     owner_name: Mapped[str | None] = mapped_column(String(200))
-    owner_cnic: Mapped[str] = mapped_column(String(15), nullable=False)  # #####-#######-#
+    owner_cnic: Mapped[str] = mapped_column(EncryptedString(128), nullable=False)  # #####-#######-#, encrypted at rest
     registration_number: Mapped[str | None] = mapped_column(String(64))
     sector: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
@@ -96,6 +97,9 @@ class BusinessProfile(TimestampMixin, Base):
     tier_score: Mapped[float | None] = mapped_column(Float, index=True)  # ranking score 0-1; NULL = not rankable
     average_rating: Mapped[float | None] = mapped_column(Float)
     rating_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ntn_number: Mapped[str | None] = mapped_column(String(16))
+    business_address: Mapped[str | None] = mapped_column(String(300))
+    income_tax_exception: Mapped[str | None] = mapped_column(Text)  # why no return applies, for admin review
 
     user: Mapped[User] = relationship(back_populates="business_profile")
     financial_records: Mapped[list["FinancialRecord"]] = relationship(back_populates="business", cascade="all, delete-orphan", order_by="FinancialRecord.year")
@@ -200,6 +204,23 @@ class VerificationDocument(Base):
     status_message: Mapped[str | None] = mapped_column(String(500))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_status: Mapped[str | None] = mapped_column(String(24))  # approved | rejected | resubmission_required
+    review_reason: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL", name="fk_vd_reviewer"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DocumentEvent(Base):
+    """Verification history of one document: upload, processing outcome, review, removal."""
+    __tablename__ = "document_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("verification_documents.id", ondelete="CASCADE"), index=True, nullable=False)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class VerificationResult(Base):
@@ -213,6 +234,8 @@ class VerificationResult(Base):
     rules_passed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     rules_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     rule_details: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    extracted: Mapped[dict | None] = mapped_column(JSON)  # sensitive numbers masked
+    findings: Mapped[dict | None] = mapped_column(JSON)  # {"matched": n, "items": [...]}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
@@ -410,6 +433,131 @@ class Prediction(Base):
     features: Mapped[dict | None] = mapped_column(JSON)
     contributions: Mapped[list | None] = mapped_column(JSON)
     computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+CHECK_RESULTS = ("pass", "flag", "not_checked", "not_applicable")
+
+
+class VerificationCheck(Base):
+    """One result of one rule check. Rows are never edited; a newer row supersedes an older one."""
+    __tablename__ = "verification_checks"
+    __table_args__ = (CheckConstraint(_in("result", CHECK_RESULTS), name="ck_vc_result"),
+                      Index("ix_vc_current", "business_id", "superseded_at"))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
+    result: Mapped[str] = mapped_column(String(16), nullable=False)
+    source: Mapped[str] = mapped_column(String(300), nullable=False)
+    evidence: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    subject_key: Mapped[str] = mapped_column(String(64), nullable=False)  # what was checked; same key, same override
+    performed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))  # NULL = the system
+    performed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    overridden_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    override_reason: Mapped[str | None] = mapped_column(Text)
+    overridden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WarningEntry(Base):
+    """A name on a published warning list, imported by an administrator."""
+    __tablename__ = "warning_entries"
+    __table_args__ = (UniqueConstraint("name_key", "list_type", "list_date", name="uq_warning_entry"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    entity_name: Mapped[str] = mapped_column(String(300), nullable=False)
+    name_key: Mapped[str] = mapped_column(String(300), index=True, nullable=False)
+    list_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    list_date: Mapped[date] = mapped_column(Date, nullable=False)
+    imported_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class VerificationDeclaration(Base):
+    """Former names and directors the business declares, used for warning-list screening."""
+    __tablename__ = "verification_declarations"
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), primary_key=True)
+    former_names: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    directors: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+
+
+class IdentifierDigest(Base):
+    """Keyed digests of CNIC, NTN and bank account numbers, to find reuse without storing the numbers again."""
+    __tablename__ = "identifier_digests"
+    __table_args__ = (UniqueConstraint("business_id", "kind", "digest", name="uq_identifier"),
+                      Index("ix_identifier_lookup", "kind", "digest"))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    digest: Mapped[str] = mapped_column(String(64), nullable=False)
+
+
+class FieldCorrection(Base):
+    """A reviewer's correction of an extracted value; the extracted value is kept."""
+    __tablename__ = "field_corrections"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("verification_documents.id", ondelete="CASCADE"), index=True, nullable=False)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    field: Mapped[str] = mapped_column(String(32), nullable=False)
+    original: Mapped[str | None] = mapped_column(String(300))
+    corrected: Mapped[str] = mapped_column(String(300), nullable=False)
+    corrected_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class VerificationDecision(Base):
+    """Structured outcome of a human decision. ``outcome`` keeps failed, incomplete and confirmed fraud apart."""
+    __tablename__ = "verification_decisions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("verification_documents.id", ondelete="SET NULL"))
+    decision: Mapped[str] = mapped_column(String(24), nullable=False)
+    reason_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    note: Mapped[str] = mapped_column(Text, nullable=False)  # shown to the business
+    internal_note: Mapped[str | None] = mapped_column(Text)  # reviewers only
+    outcome: Mapped[str] = mapped_column(String(24), nullable=False)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class VerificationAppeal(Base):
+    """One appeal per business."""
+    __tablename__ = "verification_appeals"
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), primary_key=True)
+    statement: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="open", nullable=False)  # open | granted | upheld
+    response: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ModelComparison(Base):
+    """One dual-model assessment: both outputs, how they compare and the final assessment."""
+    __tablename__ = "model_comparisons"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    v1_version: Mapped[str | None] = mapped_column(String(64))
+    v1_probability: Mapped[float | None] = mapped_column(Float)
+    v2_version: Mapped[str | None] = mapped_column(String(64))
+    v2_probability: Mapped[float | None] = mapped_column(Float)
+    v2_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    compatibility: Mapped[str] = mapped_column(String(24), nullable=False)
+    agreement: Mapped[str] = mapped_column(String(24), nullable=False)
+    final_status: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class V3Assessment(Base):
+    """One experimental V3 assessment. Holds extracted figures and their source lines, never the uploaded file."""
+    __tablename__ = "v3_assessments"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 DELETION_STATUSES = ("pending", "completed", "cancelled")

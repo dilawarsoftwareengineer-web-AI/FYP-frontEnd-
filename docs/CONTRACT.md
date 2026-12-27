@@ -70,7 +70,7 @@ No random predictions, no fabricated metrics, no simulated OCR success. If an en
 | API-16 | GET | /api/conversations | List conversations (FR-8.2) | JWT | None | 200 list | 401 | messaging |
 | API-17 | POST | /api/conversations | Open conversation with a matched party (FR-8.1) | JWT | JSON: counterpart_id | 201 {conv_id} | 403 not matched | messaging |
 | API-18 | GET | /api/conversations/{id}/messages | Message history (FR-8.2) | JWT (participant) | Query: before | 200 list of encrypted messages | 403, 404 | messaging |
-| API-19 | WS | /ws/chat/{conv_id} | Real-time chat (FR-8.3, FR-8.4) | JWT in connection request | Frame: {ciphertext} | Pushed frame {msg_id, sender_id, ciphertext, sent_at} | Close codes 4401, 4403 | messaging |
+| API-19 | WS | /ws/chat/{conv_id} | Real-time chat (FR-8.3, FR-8.4) | JWT in connection request | Frame: {type: "message", e2e, client_msg_id?} (encrypted in the browser; plaintext refused) | Pushed frame {type: "message", msg_id, sender_id, e2e, sent_at} | Close codes 4401, 4403 | messaging |
 | API-20 | GET | /api/notifications | Unread alerts (FR-8.5) | JWT | None | 200 list | 401 | notifications |
 | API-21 | GET | /api/businesses/{id}/analytics | Prediction, risk, ROI, health, runway (FR-9.1 to FR-9.5) | JWT | None | 200 {success_prob, risk, expected_roi, health_score, runway} | 403, 404 | analytics |
 | API-22 | GET | /api/businesses/me/fundability-report | Fundability Diagnostic Report (FR-9.6) | JWT (Business) | None | 200 application/pdf | 403, 409 incomplete profile | analytics |

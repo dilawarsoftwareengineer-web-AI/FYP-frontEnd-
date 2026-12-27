@@ -51,8 +51,10 @@ def sniff_mime(data: bytes) -> str | None:
 
 def validate_upload(data: bytes, declared_mime: str | None, doc_type: str, max_bytes: int) -> str:
     """Return the verified MIME type or raise UploadRejected (400/413/415)."""
-    if doc_type not in DOC_TYPES:
-        raise UploadRejected(400, "invalid_doc_type", f"doc_type must be one of {', '.join(DOC_TYPES)}")
+    from app.verification.documents import ALL_DOC_TYPES
+
+    if doc_type not in ALL_DOC_TYPES:
+        raise UploadRejected(400, "invalid_doc_type", f"doc_type must be one of {', '.join(ALL_DOC_TYPES)}")
     if not data:
         raise UploadRejected(400, "empty_file", "The uploaded file is empty")
     if len(data) > max_bytes:

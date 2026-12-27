@@ -1,5 +1,6 @@
 import { forwardRef, useId, type ChangeEvent, type InputHTMLAttributes } from "react";
 import { AlertCircle } from "lucide-react";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { cn } from "@/lib/utils";
 
 /** DESIGN_SPEC 3.2 shared field styling (input, select, textarea). */
@@ -13,9 +14,9 @@ export const fieldClasses = cn(
 
 export function FieldLabel({ htmlFor, children, optional, className }: { htmlFor?: string; children: React.ReactNode; optional?: boolean; className?: string }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-1.5 block text-sm font-medium text-ink-2", className)}>
+    <label htmlFor={htmlFor} className={cn("mb-1.5 block text-sm font-medium text-muted", className)}>
       {children}
-      {optional && <span className="ml-1 font-normal text-muted">(optional)</span>}
+      {optional && <span className="ml-1 font-normal text-muted">· Optional</span>}
     </label>
   );
 }
@@ -77,6 +78,35 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       else if (ref) ref.current = el;
       if (el) adoptTypedValue(el, props);
     };
+    // Astryx TextInput covers controlled text fields. Uncontrolled (sign-in), number, date, file and
+    // add-on fields stay native because TextInput cannot hold them.
+    const type = (props.type ?? "text") as string;
+    if (
+      controlled && label && !prefix && !suffix && !leadingIcon && !numeric && ref === null &&
+      ["text", "email", "password", "search", "tel", "url"].includes(type) &&
+      props.maxLength === undefined && props["aria-describedby"] === undefined
+    ) {
+      return (
+        <TextInput
+          ref={attach}
+          type={type as "text"}
+          label={label}
+          value={String(props.value ?? "")}
+          onChange={(_, e) => props.onChange?.(e)}
+          htmlName={props.name}
+          autoComplete={props.autoComplete}
+          inputMode={props.inputMode}
+          placeholder={props.placeholder}
+          description={hint}
+          isOptional={optional}
+          isDisabled={props.disabled}
+          status={error ? { type: "error", message: error } : undefined}
+          width="100%"
+          containerClassName={wrapperClassName}
+          controlClassName={cn("h-10", className)}
+        />
+      );
+    }
     const field = (
       <input
         ref={controlled ? attach : ref}

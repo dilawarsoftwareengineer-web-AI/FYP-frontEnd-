@@ -1,0 +1,10 @@
+{
+  "version": "v3.0",
+  "built_utc": "2026-12-27T01:19:56+00:00",
+  "preprocessing": "v3-data-2",
+  "components": {
+    "business_credibility": "experimental",
+    "funding_prediction": "not_trainable",
+    "document_intelligence": "experimental"
+  }
+}

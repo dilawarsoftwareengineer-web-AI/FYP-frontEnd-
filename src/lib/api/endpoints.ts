@@ -1,5 +1,5 @@
 import type { Envelope, StoredChatKey } from "@/lib/e2e";
-import { api, type QueryValue } from "./client";
+import { API_BASE_URL, api, type QueryValue } from "./client";
 import type * as T from "./types";
 import * as A from "./adapters";
 
@@ -20,6 +20,9 @@ export function normaliseSearch(d: SearchResponse, page: number, size: number): 
   if ("items" in d) return d;
   return { items: d.results ?? [], total: d.count ?? 0, page, size };
 }
+
+/** Reason code and note required for every verification decision. */
+type DecisionBody = { reason_code: string; reason: string; internal_note?: string };
 
 export const authApi = {
   me: () => api.get<T.CurrentUser>("/api/auth/me"),
@@ -57,6 +60,16 @@ export const businessApi = {
   chart: async (id: number | string, type: "revenue" | "profit" | "burn" | "growth") =>
     A.adaptChart(await api.get<Raw>(`/api/businesses/${id}/charts/${type}`)),
   predictions: (id: number | string) => api.get<{ items: T.PredictionRecord[] }>(`/api/businesses/${id}/predictions`),
+  assessment: (id: number | string) => api.get<T.Assessment>(`/api/businesses/${id}/assessment`),
+  assessments: (id: number | string) => api.get<{ items: T.AssessmentRecord[] }>(`/api/businesses/${id}/assessments`),
+  v3Assessment: (id: number | string) => api.get<T.V3Assessment>(`/api/businesses/${id}/v3-assessment`),
+  v3Upload: (id: number | string, fiscalYear: number, file: File) => {
+    const fd = new FormData();
+    fd.append("fiscal_year", String(fiscalYear));
+    fd.append("file", file);
+    return api.upload<T.V3Assessment>(`/api/businesses/${id}/v3-assessment`, fd);
+  },
+  v3Assessments: (id: number | string) => api.get<{ items: T.V3Record[] }>(`/api/businesses/${id}/v3-assessments`),
   fundabilityReport: () => api.blob("/api/businesses/me/fundability-report"),
   reviews: async (id: number | string) => A.adaptBusinessReviews(await api.get<Raw>(`/api/businesses/${id}/reviews`, { size: 50 })),
   myReviews: (page = 1, size = 20) => api.get<MyReviewsPage>("/api/investors/me/reviews", { page, size }),
@@ -84,6 +97,11 @@ export const verificationApi = {
     fd.append("file", file);
     return api.upload<{ document_id: number; status: string }>("/api/documents", fd);
   },
+  saveDetails: async (d: { ntn_number?: string; business_address?: string; income_tax_exception?: string }) =>
+    A.adaptVerificationStatus(await api.put<Raw>("/api/verification/details", d)),
+  remove: (documentId: number) => api.delete<void>(`/api/documents/${documentId}`),
+  history: () => api.get<{ items: T.DocumentEvent[] }>("/api/verification/history"),
+  fileUrl: (documentId: number) => `${API_BASE_URL}/api/documents/${documentId}/file`,
 };
 
 export const recommendationApi = {
@@ -157,8 +175,8 @@ export const adminApi = {
     const d = await api.get<Raw>(`/api/admin/verifications/${businessId}`);
     return { documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [] };
   },
-  override: (businessId: number, decision: "approve" | "reject", reason: string) =>
-    api.post<{ badge: string; trust_score: number | null }>(`/api/admin/verifications/${businessId}/override`, { decision, reason }),
+  override: (businessId: number, decision: "approve" | "reject", v: DecisionBody) =>
+    api.post<{ badge: string; trust_score: number | null }>(`/api/admin/verifications/${businessId}/override`, { decision, ...v }),
   alerts: async (q: Q) => A.mapPage(await api.get<unknown>("/api/admin/alerts", q), A.adaptAlert, Number(q.page ?? 1), Number(q.size ?? 20)),
   updateAlert: (id: number, status: "dismissed" | "confirmed", reason: string) =>
     api.patch<Raw>(`/api/admin/alerts/${id}`, { status, reason }),
@@ -180,10 +198,14 @@ export interface AdminOcrResult {
   rules_passed: number | null;
   rules_total: number | null;
   rule_details: unknown;
+  extracted?: Record<string, string>;
+  findings?: { code: string; message: string }[];
   created_at: string | null;
 }
 export interface AdminTrustRecord { id: number; score: number | null; badge: string; source: string | null; reason: string | null; created_at: string | null }
 export interface AdminEvidenceDetail {
+  ntn_number?: string | null;
+  income_tax_exception?: string | null;
   documents: T.VerificationDocument[];
   results: AdminOcrResult[];
   trust_history: AdminTrustRecord[];
@@ -218,6 +240,8 @@ export const adminExtraApi = {
     const d = await api.get<Raw>(`/api/admin/verifications/${businessId}`);
     return {
       documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [],
+      ntn_number: ((d.business as Raw | undefined)?.ntn_number as string | null) ?? null,
+      income_tax_exception: (d.income_tax_exception as string | null) ?? null,
       results: Array.isArray(d.results) ? (d.results as AdminOcrResult[]) : [],
       trust_history: Array.isArray(d.trust_history) ? (d.trust_history as AdminTrustRecord[]) : [],
       fraud_indicators: Array.isArray(d.fraud_indicators) ? (d.fraud_indicators as AdminEvidenceDetail["fraud_indicators"]) : [],
@@ -225,10 +249,14 @@ export const adminExtraApi = {
   },
   /** GET /api/admin/documents/{id}/file (audited, SEC-6). */
   documentFile: (documentId: number) => api.blob(`/api/admin/documents/${documentId}/file`),
+  reviewDocument: (documentId: number, decision: "approve" | "reject" | "resubmission", v: DecisionBody) =>
+    api.post<{ review_status: string; badge: string }>(`/api/admin/documents/${documentId}/review`, { decision, ...v }),
   timeseries: (period: number, bucket: "day" | "week") =>
     api.get<AdminTimeSeries>("/api/admin/analytics/timeseries", { period, bucket }),
   jobs: (q: { status?: string; kind?: string; limit?: number; offset?: number }) =>
     api.get<AdminJobPage>("/api/admin/jobs", q as Q),
+  models: () => api.get<T.ModelRegistry>("/api/admin/models"),
+  modelComparisons: (status?: string) => api.get<{ items: T.AssessmentRecord[] }>("/api/admin/model-comparisons", { status }),
   retryJob: (jobId: number) => api.post<AdminJob>(`/api/admin/jobs/${jobId}/retry`),
   runJob: (kind: string) => api.post<AdminJob>(`/api/admin/jobs/run/${kind}`),
 };
@@ -319,15 +347,15 @@ export const adminReportsApi = {
   reviewReports: (q: { status?: string; page?: number; size?: number }) => api.get<T.Paginated<ReviewReport>>("/api/admin/review-reports", q as Q),
   resolveReviewReport: (id: number, action: "uphold" | "dismiss", reason: string) =>
     api.patch<ReviewReport>(`/api/admin/review-reports/${id}`, { action, reason }),
-  requestReupload: (businessId: number, documentId: number, reason: string) =>
+  requestReupload: (businessId: number, documentId: number, v: DecisionBody) =>
     api.post<{ business_id: number; document_id: number; badge: string }>(
-      `/api/admin/verifications/${businessId}/documents/${documentId}/request-reupload`, { reason }),
+      `/api/admin/verifications/${businessId}/documents/${documentId}/request-reupload`, v),
 };
 
 /** Batch admin actions: each item is applied and audited individually; a reason is required. */
 export const adminBatchApi = {
-  override: (ids: number[], decision: "approve" | "reject", reason: string) =>
-    api.post<BatchResult>("/api/admin/verifications/batch-override", { ids, decision, reason }),
+  override: (ids: number[], decision: "approve" | "reject", v: DecisionBody) =>
+    api.post<BatchResult>("/api/admin/verifications/batch-override", { ids, decision, ...v }),
   users: (ids: number[], is_active: boolean, reason: string) => api.post<BatchResult>("/api/admin/users/batch", { ids, is_active, reason }),
   alerts: (ids: number[], status: "dismissed" | "confirmed", reason: string) => api.post<BatchResult>("/api/admin/alerts/batch", { ids, status, reason }),
   moderation: (ids: number[], action: "approve" | "reject" | "remove", reason: string) =>

@@ -8,7 +8,7 @@ import { errorMessage } from "@/lib/api/client";
 import { createIdentity, deviceKeys, MIN_PASSPHRASE, unlockIdentity, type Identity } from "@/lib/e2e";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ErrorState, Skeleton } from "@/components/shared/states";
+import { ErrorState, InlineAlert, Skeleton } from "@/components/shared/states";
 
 /** The signed-in user's chat identity: unlocked on this device, or the step needed to unlock it. */
 export function useChatIdentity(userId: number | undefined) {
@@ -95,10 +95,10 @@ export function ChatLock({ chat }: { chat: Chat }) {
           ? "Messages are end-to-end encrypted. Choose a chat passphrase; we never receive it and cannot recover it."
           : "Enter your chat passphrase to read and send messages on this device."}
       </p>
-      {resetting && <p className="text-sm text-danger">A new key means you will no longer be able to read your earlier messages.</p>}
+      {resetting && <InlineAlert tone="danger" role="status" title="A new key means you will no longer be able to read your earlier messages." />}
       <Input label="Chat passphrase" type="password" autoComplete={creating ? "new-password" : "current-password"} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
       {creating && <Input label="Repeat chat passphrase" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />}
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <InlineAlert tone="danger" title={error} />}
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" loading={busy} loadingLabel="Working">{creating ? "Create chat key" : "Unlock"}</Button>
         {chat.stored && (

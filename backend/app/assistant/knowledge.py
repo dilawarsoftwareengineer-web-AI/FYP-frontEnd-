@@ -14,9 +14,11 @@ ARTICLES = [
      "45% text similarity, 35% rule checks, 20% completeness. 70 or more with all three readable gives the Verified badge. "
      "A fraud indicator keeps the badge Pending until an administrator reviews it. It does not predict investment success."),
     ("Document verification", {"business"}, "upload document registration tax cnic verify pending rejected how",
-     "Open Document Verification and upload the business registration certificate, tax certificate and owner CNIC "
-     "(PDF, PNG or JPEG, up to 10 MB). Checking runs in the background; the page updates when it finishes. "
-     "Clear, straight scans with details matching your profile score best."),
+     "Open Document Verification. Each document has its own section: NTN certificate, income tax return, bank "
+     "certificate, address proof, business activity evidence and CNIC (front and back), plus the business "
+     "registration certificate. Enter your NTN and business address there. The Trust Score uses the registration "
+     "certificate, NTN certificate and CNIC front; the others are supporting evidence, and a mismatch sends the "
+     "submission to an administrator. Checking is document-based and not confirmed with FBR, SECP or NADRA."),
     ("Tiers", None, "tier tiers ranking rank level promotion demotion calculated meaning",
      "Only Verified businesses are tiered. The tier score is 35% revenue, 30% revenue growth, 15% business age, "
      "10% Trust Score and 10% investor rating. Tier 1 needs 0.70 or more and three years of figures, Tier 2 needs 0.40, "

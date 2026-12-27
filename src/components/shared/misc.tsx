@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowDownRight, ArrowUpRight, ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, Info, Search, X } from "lucide-react";
+import { Table as AstryxTable, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow } from "@astryxdesign/core/Table";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -100,6 +101,8 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   in_review: "warning",
   open: "warning",
   needs_review: "warning",
+  under_review: "warning",
+  resubmission_required: "danger",
   degraded: "warning",
   failed: "danger",
   rejected: "danger",
@@ -183,7 +186,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute right-0 top-6 z-20 hidden w-60 rounded-md bg-ink px-2.5 py-2 text-xs text-white shadow-md group-focus-within/info:block group-hover/info:block"
+              className="pointer-events-none absolute right-0 top-6 z-20 hidden w-60 rounded-md bg-ink px-2.5 py-2 text-xs text-surface shadow-md group-focus-within/info:block group-hover/info:block"
             >
               {tooltip}
             </span>
@@ -193,7 +196,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
       {unknown ? (
         <p className="mt-1.5 text-base text-muted">{NOT_AVAILABLE}</p>
       ) : (
-        <p className="tabular mt-1.5 font-display text-xl font-extrabold text-ink">
+        <p className="tabular mt-1.5 font-display text-lg font-bold wrap-anywhere text-ink sm:text-xl">
           {value}
           {suffix && <span className="ml-1 text-base font-normal text-muted">{suffix}</span>}
         </p>
@@ -423,14 +426,14 @@ export function Table({
 }) {
   return (
     <div className={cn("relative overflow-x-auto", bordered && "rounded-lg border border-border bg-surface", className)}>
-      <table className="w-full text-left text-sm" style={{ minWidth }}>
+      <AstryxTable className="w-full text-left text-sm" style={{ minWidth }}>
         {caption && <caption className="sr-only">{caption}</caption>}
-        <thead className="border-b border-border bg-subtle">
-          <tr>
+        <TableHeader className="border-b border-border bg-subtle">
+          <TableRow>
             {head.map((h, i) => {
               const c = typeof h === "string" ? { label: h } : h;
               return (
-                <th
+                <TableHeaderCell
                   key={`${c.label}-${i}`}
                   scope="col"
                   className={cn(
@@ -440,24 +443,24 @@ export function Table({
                   )}
                 >
                   {!c.label ? <span className="sr-only">Actions</span> : c.srOnly ? <span className="sr-only">{c.label}</span> : c.label}
-                </th>
+                </TableHeaderCell>
               );
             })}
-          </tr>
-        </thead>
-        <tbody className="[&>tr]:border-b [&>tr]:border-border [&>tr:last-child]:border-b-0 [&>tr]:transition-colors [&>tr:hover]:bg-hover">
+          </TableRow>
+        </TableHeader>
+        <TableBody className="[&>tr]:border-b [&>tr]:border-border [&>tr:last-child]:border-b-0 [&>tr]:transition-colors [&>tr:hover]:bg-hover">
           {children}
-        </tbody>
-      </table>
+        </TableBody>
+      </AstryxTable>
     </div>
   );
 }
 
 export function Td({ children, className, numeric, colSpan }: { children?: React.ReactNode; className?: string; numeric?: boolean; colSpan?: number }) {
   return (
-    <td colSpan={colSpan} className={cn("h-10 px-3 py-2 align-middle text-ink first:pl-5 last:pr-5", numeric && "num tabular", className)}>
+    <TableCell colSpan={colSpan} className={cn("h-10 px-3 py-2 align-middle text-ink first:pl-5 last:pr-5", numeric && "num tabular", className)}>
       {children}
-    </td>
+    </TableCell>
   );
 }
 
@@ -598,12 +601,12 @@ export function DataTable<T>({
       ) : (
         <>
           <div className={cn("overflow-x-auto", cards && "hidden md:block")}>
-            <table className="w-full border-collapse text-left text-sm" style={{ minWidth }}>
+            <AstryxTable className="w-full border-collapse text-left text-sm" style={{ minWidth }}>
               <caption className="sr-only">{caption}</caption>
-              <thead className="border-b border-border bg-subtle">
-                <tr>
+              <TableHeader className="border-b border-border bg-subtle">
+                <TableRow>
                   {selectable && (
-                    <th scope="col" className="h-9 w-10 pl-5 pr-1">
+                    <TableHeaderCell scope="col" className="h-9 w-10 pl-5 pr-1">
                       <input
                         type="checkbox"
                         aria-label="Select all rows"
@@ -611,13 +614,13 @@ export function DataTable<T>({
                         onChange={() => onSelectedChange?.(allSelected ? [] : allKeys)}
                         className="size-4 rounded-sm accent-primary"
                       />
-                    </th>
+                    </TableHeaderCell>
                   )}
                   {columns.map((c, i) => {
                     const sorted = sort?.key === c.key ? sort.dir : null;
                     const Icon = sorted === "asc" ? ChevronUp : sorted === "desc" ? ChevronDown : ChevronsUpDown;
                     return (
-                      <th
+                      <TableHeaderCell
                         key={c.key}
                         scope="col"
                         aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : c.sortable ? "none" : undefined}
@@ -641,22 +644,22 @@ export function DataTable<T>({
                         ) : (
                           c.header
                         )}
-                      </th>
+                      </TableHeaderCell>
                     );
                   })}
                   {rowActions && (
-                    <th scope="col" className="h-9 pr-5">
+                    <TableHeaderCell scope="col" className="h-9 pr-5">
                       <span className="sr-only">Actions</span>
-                    </th>
+                    </TableHeaderCell>
                   )}
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {list.map((row) => {
                   const k = rowKey(row);
                   const isSel = sel.has(k) || !!isRowActive?.(row);
                   return (
-                    <tr
+                    <TableRow
                       key={k}
                       aria-selected={selectable ? sel.has(k) : undefined}
                       onClick={onRowClick ? () => onRowClick(row) : undefined}
@@ -666,9 +669,9 @@ export function DataTable<T>({
                         onRowClick && "cursor-pointer",
                       )}
                     >
-                      {selectable && <td className={cn(rowH, "w-10 pl-5 pr-1")}>{checkbox(row, k)}</td>}
+                      {selectable && <TableCell className={cn(rowH, "w-10 pl-5 pr-1")}>{checkbox(row, k)}</TableCell>}
                       {columns.map((c, i) => (
-                        <td
+                        <TableCell
                           key={c.key}
                           className={cn(
                             rowH,
@@ -680,18 +683,18 @@ export function DataTable<T>({
                           )}
                         >
                           {c.cell(row)}
-                        </td>
+                        </TableCell>
                       ))}
                       {rowActions && (
-                        <td className={cn(rowH, "pl-3 pr-5 text-right whitespace-nowrap")} onClick={(e) => e.stopPropagation()}>
+                        <TableCell className={cn(rowH, "pl-3 pr-5 text-right whitespace-nowrap")} onClick={(e) => e.stopPropagation()}>
                           <div className="inline-flex items-center gap-1">{rowActions(row)}</div>
-                        </td>
+                        </TableCell>
                       )}
-                    </tr>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </AstryxTable>
           </div>
 
           {cards && (
@@ -705,7 +708,7 @@ export function DataTable<T>({
                     {selectable && checkbox(row, k, "mt-1")}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 font-medium text-ink">{mobileTitle.cell(row)}</div>
+                        <div className="min-w-0 font-medium wrap-anywhere text-ink">{mobileTitle.cell(row)}</div>
                         {mobileStatus && <div className="shrink-0">{mobileStatus.cell(row)}</div>}
                       </div>
                       {mobileFields.length > 0 && (

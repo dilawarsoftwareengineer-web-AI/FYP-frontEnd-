@@ -10,3 +10,9 @@ docs
 .env.*
 !.env.example
 models
+
+# local data and research code, not part of the frontend image
+data
+ml_pakistan
+reports
+backups

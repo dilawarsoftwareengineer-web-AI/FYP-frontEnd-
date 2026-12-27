@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MessageSquare, Plus, Trash2 } from "lucide-react";
+import { Markdown } from "@astryxdesign/core/Markdown";
 import { toast } from "sonner";
 import { assistantApi } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
@@ -12,6 +13,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { PageHeader } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, LoadingBlock } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { cn, formatDateTime } from "@/lib/utils";
 
 const EXAMPLES: Record<string, string[]> = {
@@ -20,12 +22,16 @@ const EXAMPLES: Record<string, string[]> = {
   admin: ["How many items are waiting for review?", "How are tiers calculated?"],
 };
 
+// Replies are model output: never fetch a remote image they name, just show its description.
+const ReplyImage = ({ alt }: { alt: string }) => <span>{alt}</span>;
+
 export default function AssistantPage() {
   const qc = useQueryClient();
   const { user } = useAuth();
   const [activeId, setActiveId] = useState<number | null>(null);
   const [question, setQuestion] = useState("");
   const [warning, setWarning] = useState<string | null>(null);
+  const [toDelete, setToDelete] = useState<{ id: number; title: string } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
   const list = useQuery({ queryKey: ["assistant", "conversations"], queryFn: assistantApi.conversations });
@@ -114,7 +120,7 @@ export default function AssistantPage() {
                   <button
                     type="button"
                     aria-label={`Delete conversation ${c.title}`}
-                    onClick={() => window.confirm("Delete this conversation? This cannot be undone.") && remove.mutate(c.id)}
+                    onClick={() => setToDelete({ id: c.id, title: c.title })}
                     className="rounded-md p-2 text-muted hover:bg-hover hover:text-danger"
                   >
                     <Trash2 className="size-4" aria-hidden />
@@ -151,7 +157,7 @@ export default function AssistantPage() {
                 {messages.map((m, i) =>
                   m.role === "user" ? (
                     <li key={m.id} className="flex flex-col items-end">
-                      <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-white sm:max-w-[70%]">
+                      <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-on-primary sm:max-w-[70%]">
                         <span className="sr-only">You asked: </span>
                         {m.content}
                       </p>
@@ -167,7 +173,9 @@ export default function AssistantPage() {
                           <p className="text-danger" role="alert">{m.notice}</p>
                         ) : (
                           <>
-                            <p className="whitespace-pre-wrap break-words">{m.content}</p>
+                            <div className="wrap-anywhere">
+                              <Markdown density="compact" headingLevelStart={3} components={{ image: ReplyImage }}>{m.content}</Markdown>
+                            </div>
                             {m.notice && <p className="mt-2 text-xs text-warning">{m.notice}</p>}
                             {m.data_used.length > 0 && <p className="mt-2 text-xs text-muted">Based on: {m.data_used.join(", ")}</p>}
                           </>
@@ -224,6 +232,28 @@ export default function AssistantPage() {
           </form>
         </div>
       </div>
+      <Dialog
+        open={!!toDelete}
+        onClose={() => setToDelete(null)}
+        title="Delete this conversation?"
+        description={toDelete ? `"${toDelete.title}" will be deleted. This cannot be undone.` : undefined}
+        footer={
+          <>
+            <Button variant="secondary" data-autofocus onClick={() => setToDelete(null)}>Cancel</Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (toDelete) remove.mutate(toDelete.id);
+                setToDelete(null);
+              }}
+            >
+              Delete conversation
+            </Button>
+          </>
+        }
+      >
+        {null}
+      </Dialog>
     </>
   );
 }

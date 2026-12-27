@@ -5,6 +5,7 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { Stat } from "@/components/shared/misc";
 import { ErrorState, LoadingBlock, QueryState } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SeriesChart, yearOnYear } from "@/components/charts/chart";
 import { formatCurrency, formatPercentage, formatRatio, humanize, NOT_AVAILABLE } from "@/lib/utils";
@@ -38,13 +39,19 @@ function ChartCard({ businessId, type, title, kind, only }: {
 }
 
 /** Predictive analytics (FR-9.1–9.5) and charts (FR-10.x). Shows "Not available" for unknown values. */
-export function AnalyticsPanel({ businessId }: { businessId: number }) {
+export function AnalyticsPanel({ businessId, show }: { businessId: number; show?: "financials" | "predictions" }) {
   const a = useQuery({ queryKey: ["analytics", businessId], queryFn: () => businessApi.analytics(businessId) });
   // FR-2.3: startups see burn rate and runway; established businesses see margin and growth instead.
   const established = a.data?.business_type === "established";
   return (
     <div className="space-y-6">
-      {a.isPending ? (
+      {show === "predictions" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-md font-semibold text-ink">Prediction (V1)</h2>
+          <Badge tone="success">Production</Badge>
+        </div>
+      )}
+      {show === "financials" ? null : a.isPending ? (
         <LoadingBlock rows={2} />
       ) : a.isError ? (
         a.error instanceof ApiError && a.error.status === 404 ? (
@@ -89,20 +96,22 @@ export function AnalyticsPanel({ businessId }: { businessId: number }) {
             {a.data.model_version && (
               <p>
                 Model version {a.data.model_version}
-                {a.data.model_synthetic ? " (trained on synthetic data)" : ""}.
+                {a.data.model_synthetic ? " (trained on synthetic data)" : " (trained on US SEC filings)"}.
               </p>
             )}
             <p>{a.data.disclaimer ?? "Outputs are estimates for decision support and are not financial advice."}</p>
           </div>
         </>
       )}
+      {show !== "predictions" && (
       <div className="grid gap-6 lg:grid-cols-2">
         <ChartCard businessId={businessId} type="revenue" title="Revenue (PKR)" kind="line" />
         <ChartCard businessId={businessId} type="profit" title="Estimated profit (PKR)" kind="bar" only={(l) => l.includes("PKR")} />
         <ChartCard businessId={businessId} type="profit" title="Profit margin (%)" kind="line" only={(l) => l.includes("%")} />
         <ChartCard businessId={businessId} type="growth" title="Revenue growth (%)" kind="line" />
       </div>
-      {a.data && !established && (
+      )}
+      {show !== "predictions" && a.data && !established && (
         <>
           <ChartCard businessId={businessId} type="burn" title="Monthly expenses and cash (PKR)" kind="bar" only={(l) => l.includes("PKR")} />
           <ChartCard businessId={businessId} type="burn" title="Runway timeline (months)" kind="line" only={(l) => l.includes("months")} />

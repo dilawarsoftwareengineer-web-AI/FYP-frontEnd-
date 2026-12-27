@@ -102,12 +102,36 @@ POLICY: dict[tuple[str, str], object] = {
     ("POST", "/api/documents"): B,
     ("GET", "/api/verification/status"): B,
     ("POST", "/api/verification/recompute"): B,
+    ("PUT", "/api/verification/details"): B,
+    ("GET", "/api/verification/review"): B,
+    ("PUT", "/api/verification/declarations"): B,
+    ("POST", "/api/verification/appeal"): B,
+    ("GET", "/api/businesses/{business_id}/verification-summary"): ANY,
+    ("GET", "/api/admin/verifications/{business_id}/checks"): A,
+    ("POST", "/api/admin/verifications/{business_id}/checks/{code}"): A,
+    ("POST", "/api/admin/verifications/{business_id}/checks/{check_id}/override"): A,
+    ("POST", "/api/admin/documents/{document_id}/corrections"): A,
+    ("POST", "/api/admin/verifications/{business_id}/appeal"): A,
+    ("POST", "/api/admin/verifications/{business_id}/complaint"): A,
+    ("GET", "/api/admin/warning-lists"): A,
+    ("POST", "/api/admin/warning-lists"): A,
+    ("GET", "/api/verification/history"): B,
+    ("GET", "/api/documents/{document_id}/file"): B,
+    ("DELETE", "/api/documents/{document_id}"): B,
+    ("POST", "/api/admin/documents/{document_id}/review"): A,
     ("GET", "/api/recommendations"): I,
     ("GET", "/api/businesses/{business_id}/tier"): ANY,
     ("POST", "/api/businesses/{business_id}/tier/recompute"): A,
     ("GET", "/api/businesses/{business_id}/analytics"): ANY,
     ("GET", "/api/analytics/model"): ANY,
     ("GET", "/api/businesses/{business_id}/predictions"): ANY,
+    ("GET", "/api/businesses/{business_id}/assessment"): B | A,
+    ("GET", "/api/businesses/{business_id}/assessments"): B | A,
+    ("GET", "/api/businesses/{business_id}/v3-assessment"): B | A,
+    ("POST", "/api/businesses/{business_id}/v3-assessment"): B | A,
+    ("GET", "/api/businesses/{business_id}/v3-assessments"): B | A,
+    ("GET", "/api/admin/models"): A,
+    ("GET", "/api/admin/model-comparisons"): A,
     ("GET", "/api/businesses/{business_id}/charts/{chart_type}"): ANY,
     ("GET", "/api/assistant/status"): ANY,
     ("POST", "/api/assistant/ask"): ANY,
@@ -259,7 +283,9 @@ def world():
 def test_idor_business_cannot_read_other_business(world):
     w, bid = world, world["bp_b"]["id"]
     for path in (f"/api/businesses/{bid}", f"/api/businesses/{bid}/analytics", f"/api/businesses/{bid}/charts/revenue",
-                 f"/api/businesses/{bid}/tier", f"/api/businesses/{bid}/reviews"):
+                 f"/api/businesses/{bid}/tier", f"/api/businesses/{bid}/reviews",
+                 f"/api/businesses/{bid}/assessment", f"/api/businesses/{bid}/assessments",
+                 f"/api/businesses/{bid}/v3-assessment", f"/api/businesses/{bid}/v3-assessments"):
         r = w["biz_a"].get(path)
         assert r.status_code in (403, 404), f"{path} -> {r.status_code}"
 

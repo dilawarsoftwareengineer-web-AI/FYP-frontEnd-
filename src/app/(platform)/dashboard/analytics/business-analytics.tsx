@@ -5,7 +5,10 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { KpiGrid, KpiTile, Table, Td } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, KpiSkeleton, LoadingBlock } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { ChartPanel, yearOnYear } from "@/components/charts/chart";
+import { DualModelAssessment } from "@/components/business/dual-model-assessment";
+import { V3AssessmentSection } from "@/components/business/v3-assessment";
 import { formatCurrency, formatDateTime, formatPercentage, formatRatio, humanize } from "@/lib/utils";
 
 const notFound = (e: unknown) => e instanceof ApiError && e.status === 404;
@@ -89,6 +92,10 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
   const established = d?.business_type === "established";
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-md font-semibold text-ink">Prediction (V1)</h2>
+        <Badge tone="success">Production</Badge>
+      </div>
       {a.isPending ? (
         <KpiSkeleton count={5} />
       ) : a.isError ? (
@@ -113,7 +120,7 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
             </InlineAlert>
           )}
           <KpiGrid cols={4} className={established ? undefined : "xl:grid-cols-5"}>
-            <KpiTile label="Success probability" value={d!.success_prob == null ? null : formatRatio(d!.success_prob)} info="Model estimate of the probability of raising funding, from your financial records." />
+            <KpiTile label="Success probability" value={d!.success_prob == null ? null : formatRatio(d!.success_prob)} info={d!.model_synthetic ? "Model estimate of the probability of raising funding, from your financial records." : "Estimated chance of raising a further private round within two years, based on how US crowdfunding companies with similar figures fared."} />
             <KpiTile label="Risk category" value={d!.risk ? humanize(d!.risk) : null} />
             <KpiTile label="Expected ROI" value={d!.expected_roi == null ? null : formatPercentage(d!.expected_roi)} hint={d!.expected_roi_basis ?? undefined} />
             <KpiTile label="Health score" value={d!.health_score ?? null} suffix={d!.health_score != null ? "/ 100" : undefined} />
@@ -149,6 +156,8 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
         </section>
       )}
       <PredictionHistory businessId={businessId} latest={d?.computed_at ?? null} />
+      <DualModelAssessment businessId={businessId} latest={d?.computed_at ?? null} />
+      <V3AssessmentSection businessId={businessId} latest={d?.computed_at ?? null} />
       <div className="grid gap-4 xl:grid-cols-2">
         <BusinessChart businessId={businessId} type="revenue" title="Revenue by year (PKR)" kind="line" />
         <BusinessChart businessId={businessId} type="profit" title="Estimated profit by year (PKR)" kind="bar" only={(l) => l.includes("PKR")} />
@@ -167,7 +176,7 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
           {d.model_version && (
             <p>
               Method: model version {d.model_version}
-              {d.model_synthetic ? " (trained on synthetic data)" : ""}
+              {d.model_synthetic ? " (trained on synthetic data)" : " (trained on US SEC filings, so not specific to Pakistan; risk is relative to how rare further funding is)"}
               {d.computed_at ? `, computed ${formatDateTime(d.computed_at)}` : ""}.
             </p>
           )}

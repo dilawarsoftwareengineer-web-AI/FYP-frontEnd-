@@ -3,6 +3,7 @@ sequenceDiagram
   participant API as FastAPI
   participant WS as /ws/chat/{conv_id}
   participant D as DB
+  %% Updated 2026-12-27 for end-to-end encryption. No forward secrecy; a forgotten passphrase loses earlier messages.
   participant B as Business browser
   I->>API: POST /api/conversations {counterpart_id}
   API->>API: matched? (BR-8, TBD-4)
@@ -15,7 +16,9 @@ sequenceDiagram
   I->>WS: connect (vb_session cookie)
   B->>WS: connect
   WS->>WS: verify JWT and participant (else close 4401/4403)
-  I->>WS: frame {text}
-  WS->>D: store AES-GCM ciphertext
-  WS-->>B: {msg_id, sender_id, body, sent_at}
+  I->>I: encrypt in the browser (ECDH, HKDF, AES-256-GCM)
+  I->>WS: frame {type: message, e2e}
+  WS->>D: store ciphertext only (server has no key)
+  WS-->>B: {msg_id, sender_id, e2e, sent_at}
+  B->>B: decrypt in the browser
   WS->>D: Notification for offline recipient

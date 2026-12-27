@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.verification import engine
+from app.verification import checks, documents, engine
 from app.verification.files import load_bytes, save_bytes
 
 logger = logging.getLogger("venturebridge.verification")
@@ -29,13 +29,32 @@ def _threshold() -> int:
 
 
 def profile_dict(b) -> dict:
-    return {k: getattr(b, k, None) for k in ("name", "owner_name", "owner_cnic", "registration_number")}
+    out = {k: getattr(b, k, None) for k in ("name", "owner_name", "owner_cnic", "registration_number")}
+    # added only when filled in, so decisions recorded before these fields existed still match
+    out |= {k: v for k in ("ntn_number", "business_address") if (v := getattr(b, k, None))}
+    if "business_address" in out and b.city:
+        out["city"] = b.city
+    return out
 
 
 def document_set_key(docs: dict, profile: dict) -> str:
     """Identifies what an administrator reviewed: the latest document files and the identity details."""
     payload = [sorted((t, d.sha256) for t, d in docs.items()), profile]
     return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def review_key(db: Session, business) -> str:
+    """Fingerprint of what a reviewer decides on: scored documents, plus supporting ones with flagged findings."""
+    docs = latest_documents(db, business.id)
+    results = latest_results(db, [d.id for d in docs.values()])
+    relevant = {t: d for t, d in docs.items() if t in engine.DOC_TYPES
+                or any(f.get("flag") for f in ((getattr(results.get(d.id), "findings", None) or {}).get("items") or []))}
+    return document_set_key(relevant, profile_dict(business))
+
+
+def add_event(db: Session, doc, status: str, reason: str | None = None, actor_id: int | None = None) -> None:
+    db.add(_m().DocumentEvent(document_id=doc.id, business_id=doc.business_id, status=status,
+                              reason=reason[:500] if reason else None, actor_id=actor_id))
 
 
 def reviewed_decision(db: Session, business_id: int, key: str) -> str | None:
@@ -59,7 +78,8 @@ def latest_computed_details(db: Session, business_id: int) -> dict:
 
 def latest_documents(db: Session, business_id: int) -> dict:
     m = _m()
-    docs = db.scalars(select(m.VerificationDocument).where(m.VerificationDocument.business_id == business_id)
+    docs = db.scalars(select(m.VerificationDocument).where(m.VerificationDocument.business_id == business_id,
+                                                      m.VerificationDocument.removed_at.is_(None))
                       .order_by(m.VerificationDocument.uploaded_at.desc(), m.VerificationDocument.id.desc())).all()
     latest: dict = {}
     for d in docs:
@@ -90,6 +110,8 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
     m = _m()
     outcome = engine.DocOutcome(doc_type=doc.doc_type, readable=False)
     ocr_engine = None
+    extracted, findings, matched = {}, [], 0
+    scored = doc.doc_type in engine.DOC_TYPES
     try:
         data = load_bytes(doc.storage_key)
         images = [engine.preprocess(i) for i in engine.decode_to_images(data, doc.content_type)]
@@ -98,11 +120,15 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
             doc.status, doc.status_message = "unreadable", "No text could be read from this document"
         else:
             outcome.readable = True
-            outcome.fields = engine.extract_fields(text, doc.doc_type)
-            outcome.similarities, outcome.rules = engine.compare_document(outcome.fields, profile)
+            if scored:
+                outcome.fields = engine.extract_fields(text, doc.doc_type)
+                outcome.similarities, outcome.rules = engine.compare_document(outcome.fields, profile)
+            extracted, findings, matched = documents.analyse(text, doc.doc_type, profile)
             doc.ocr_text_ref = save_bytes(text.encode("utf-8"), "ocr")
+            if doc.doc_type == "bank":
+                checks.set_identifiers(db, doc.business_id, "account", checks.account_numbers(text))
             doc.status = "processed"
-            doc.status_message = f"OCR confidence {conf:.2f}; {len(outcome.fields)} field(s) extracted"
+            doc.status_message = f"OCR confidence {conf:.2f}; {len(outcome.fields if scored else extracted)} field(s) extracted"
     except engine.OCRUnavailable as exc:
         doc.status, doc.status_message = "failed", f"OCR engine unavailable: {exc}. Document not verified."
         logger.warning("OCR unavailable for document %s: %s", doc.id, exc)
@@ -118,6 +144,7 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
             similarity=(sum(sims) / len(sims)) if sims else None,
             rules_passed=sum(1 for v in outcome.rules.values() if v), rules_total=len(outcome.rules),
             rule_details={k: bool(v) for k, v in outcome.rules.items()},
+            extracted=extracted, findings={"matched": matched, "items": findings},
         ))
     return outcome
 
@@ -131,19 +158,44 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
     docs = latest_documents(db, business_id)
     profile = profile_dict(business)
     outcomes = []
+    before = {d.id: d.status for d in docs.values()}
     for doc in docs.values():
         doc.status = "processing"
-        outcomes.append(_process_document(db, doc, profile))
-    result = engine.trust_score(outcomes, uploaded=len(docs), threshold=_threshold())
+        outcome = _process_document(db, doc, profile)
+        if doc.doc_type in engine.DOC_TYPES:  # only these count toward the Trust Score
+            outcomes.append(outcome)
+        if before[doc.id] != doc.status:
+            add_event(db, doc, doc.status, doc.status_message)
+    # A newer upload (or a withdrawal) while this ran makes these results stale; that change has its own run.
+    if {d.id for d in latest_documents(db, business_id).values()} != set(before):
+        db.rollback()
+        logger.info("verification for business %s superseded; results discarded", business_id)
+        business = db.get(m.BusinessProfile, business_id)
+        return {"superseded": True, "trust_score": business.trust_score, "badge": business.badge}
+    db.flush()
+    scored_count = sum(1 for t in docs if t in engine.DOC_TYPES)
+    result = engine.trust_score(outcomes, uploaded=scored_count, threshold=_threshold())
 
     hashes = [d.sha256 for d in docs.values()]
     dup = bool(hashes) and db.scalar(select(m.VerificationDocument.id).where(
         m.VerificationDocument.sha256.in_(hashes), m.VerificationDocument.business_id != business_id).limit(1)) is not None
     indicators = engine.fraud_indicators(outcomes, profile, duplicate_hash=dup)
+    for doc_type, doc in docs.items():
+        found = latest_results(db, [doc.id]).get(doc.id)
+        for f in ((found.findings or {}).get("items") or []) if found is not None else []:
+            if f.get("flag"):
+                indicators.append({"indicator": f"{f['code']}_{doc_type}", "severity": "medium"})
+    if len(set(hashes)) < len(hashes):
+        indicators.append({"indicator": "same_file_submitted_in_two_categories", "severity": "medium"})
     result["fraud_indicators"] = indicators
 
+    open_flags = checks.evaluate(db, business)
+    indicators += [{"indicator": f"check_{r.code}", "severity": "medium"} for r in open_flags]
+
     # A flagged document set is never verified automatically: it stays Pending until an administrator decides.
-    reviewed = reviewed_decision(db, business_id, document_set_key(docs, profile))
+    reviewed = reviewed_decision(db, business_id, review_key(db, business))
+    if reviewed == "verified" and open_flags:
+        reviewed = None  # a flag raised after the approval sends it back
     held = reviewed is None and bool(indicators)
     if reviewed is not None:
         result["badge"] = reviewed
@@ -162,7 +214,8 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
         from app.notifications.service import notify
         notify(db, business.user_id, "verification", "Your documents are being reviewed",
                "An administrator will check them before the Verified badge is decided.", "/dashboard/verification")
-    for ind in indicators if reviewed is None else []:
+    # a rule check asks for review; it is not an allegation, so it raises no fraud alert
+    for ind in [i for i in indicators if not i["indicator"].startswith("check_")] if reviewed is None else []:
         db.add(m.FraudAlert(business_id=business_id, metric=f"verification:{ind['indicator']}", severity=ind["severity"],
                             details=ind))
     try:
@@ -185,10 +238,44 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
     return result
 
 
+def sections(db: Session, business) -> list[dict]:
+    """The upload sections with the current document, result and verification status of each category."""
+    docs = latest_documents(db, business.id)
+    results = latest_results(db, [d.id for d in docs.values()])
+
+    def item(doc_type: str) -> dict:
+        d = docs.get(doc_type)
+        base = {"doc_type": doc_type, "label": documents.LABELS[doc_type], "document": None}
+        if d is None:
+            return base
+        r = results.get(d.id)
+        items = ((getattr(r, "findings", None) or {}).get("items") or [])
+        state = documents.verification_status(d, r)
+        base["document"] = {
+            "document_id": d.id, "original_filename": d.original_filename, "content_type": d.content_type,
+            "size_bytes": d.size_bytes, "status": d.status, "message": d.status_message, "uploaded_at": d.uploaded_at,
+            "processed_at": d.processed_at, "verification_status": state, "review_reason": d.review_reason,
+            "reviewed_at": d.reviewed_at, "extracted": (r.extracted if r else None) or {},
+            "findings": [{"code": f["code"], "message": f["message"]} for f in items],
+            # removing is limited to clean supporting documents, so evidence cannot be withdrawn
+            "removable": doc_type in documents.SUPPORTING_TYPES and d.review_status is None
+            and not any(f.get("flag") for f in items),
+        }
+        return base
+
+    return [{"key": key, "title": title, "requirement": requirement, "description": description,
+             "items": [item(t) for t in types]}
+            for key, title, requirement, description, types in documents.SECTIONS]
+
+
 def status(db: Session, business) -> dict:
     docs = latest_documents(db, business.id)
     results = latest_results(db, [d.id for d in docs.values()])
     return {
+        "sections": sections(db, business),
+        "ntn_number": business.ntn_number,
+        "business_address": business.business_address,
+        "income_tax_exception": business.income_tax_exception,
         "trust_score": business.trust_score,
         "badge": business.badge,
         "tier": business.tier,

@@ -1,64 +1,75 @@
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "../theme/venturebridge.css";
+
+/* The app's colour names, pointed at theme tokens. "reference inline" emits no variables,
+   so names shared with Astryx (border, success, warning, info, skeleton) do not collide. */
+@theme reference inline {
+  --color-primary: var(--color-accent);
+  --color-primary-hover: color-mix(in srgb, var(--color-accent) 88%, var(--color-text-primary));
+  --color-primary-active: color-mix(in srgb, var(--color-accent) 76%, var(--color-text-primary));
+  --color-primary-subtle: var(--color-accent-muted);
+  --color-primary-border: color-mix(in srgb, var(--color-accent) 35%, var(--color-background-surface));
+  --color-on-primary: var(--color-on-accent);
+
+  --color-page: var(--color-background-body);
+  --color-surface: var(--color-background-surface);
+  --color-subtle: color-mix(in srgb, var(--color-text-primary) 3%, var(--color-background-surface));
+  --color-hover: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-background-surface));
+  --color-pressed: color-mix(in srgb, var(--color-text-primary) 10%, var(--color-background-surface));
+  --color-ink: var(--color-text-primary);
+  --color-ink-2: var(--color-text-primary);
+  --color-muted: var(--color-text-secondary);
+  --color-faint: var(--color-text-disabled);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-emphasized);
+  --color-skeleton: var(--color-skeleton);
+
+  --color-success: var(--color-success);
+  --text-color-success: var(--color-text-success);
+  --color-success-bg: var(--color-success-muted);
+  --color-success-border: var(--color-border-success);
+  --color-warning: var(--color-warning);
+  --text-color-warning: var(--color-text-warning);
+  --color-warning-fill: var(--color-warning);
+  --color-warning-bg: var(--color-warning-muted);
+  --color-warning-border: var(--color-border-warning);
+  --color-danger: var(--color-error);
+  --text-color-danger: var(--color-text-error);
+  --color-danger-hover: color-mix(in srgb, var(--color-error) 85%, var(--color-text-primary));
+  --color-danger-bg: var(--color-error-muted);
+  --color-danger-border: var(--color-border-error);
+  --color-on-danger: var(--color-on-error);
+  --color-info: var(--color-info);
+  --text-color-info: var(--color-text-info);
+  --color-info-bg: var(--color-info-muted);
+
+  --font-sans: var(--font-family-body);
+  --font-display: var(--font-family-heading);
+
+  /* One radius for controls, one for containers. */
+  --radius-sm: var(--radius-inner);
+  --radius-md: var(--radius-element);
+  --radius-lg: var(--radius-container);
+  --radius-xl: var(--radius-container);
+}
 
 @theme {
-  /* Brand */
-  --color-primary: #5824a8;
-  --color-primary-hover: #4a1e90;
-  --color-primary-active: #3d1877;
-  --color-primary-subtle: #f3ecfd;   /* selected rows, active list item */
-  --color-primary-border: #d9c5f5;
-  --color-violet: #7026c8;           /* accents, gradients */
-  --color-lavender: #b58aef;         /* decoration, text on navy */
-  --color-champagne: #f4d8b9;        /* decoration */
-
-  /* Navigation (dark navy sidebar) */
+  /* Brand constants used by the public marketing pages */
+  --color-violet: #7026c8;
+  --color-lavender: #b58aef;
+  --color-champagne: #f4d8b9;
   --color-navy: #101323;
   --color-navy-hover: #1d2038;
   --color-navy-active: #2e2352;
   --color-navy-border: #272a42;
-  --color-navy-text: #cbcee0;        /* 9.5:1 */
-  --color-navy-label: #9a9db8;       /* 5.5:1, section headings */
-
-  /* Neutrals */
-  --color-page: #f8f6f3;
-  --color-surface: #ffffff;
-  --color-subtle: #fbfaf8;           /* table header, input addon, panel footer */
-  --color-hover: #f3f0f6;            /* row hover, ghost hover */
-  --color-ink: #101323;              /* 17:1 */
-  --color-ink-2: #33364b;            /* labels, secondary headings */
-  --color-muted: #5f6177;            /* 5.7:1 on page */
-  --color-faint: #9a9bad;            /* disabled, placeholder icons only */
-  --color-border: #e9e4ed;
-  --color-border-strong: #d4cddd;    /* inputs, secondary buttons */
-  --color-skeleton: #efebf1;
-
-  /* Semantic: text / bg / border */
-  --color-success: #147653;
-  --color-success-bg: #ecf7f2;
-  --color-success-border: #b7e0cd;
-  --color-warning: #946200;          /* text */
-  --color-warning-fill: #b7791f;     /* icons, bars only */
-  --color-warning-bg: #fdf6e7;
-  --color-warning-border: #f0d9a8;
-  --color-danger: #c24141;
-  --color-danger-hover: #a83636;
-  --color-danger-bg: #fcefef;
-  --color-danger-border: #f1c4c4;
-  --color-info: #0e7490;             /* 5.36:1 */
-  --color-info-bg: #ecf8fb;
-
-  /* Chart palette, in order; every colour >= 4.5:1 on white so it may also label text */
-  --color-chart-1: #5824a8; /* blue  5.17 */
-  --color-chart-2: #0f766e; /* teal  5.47 */
-  --color-chart-3: #b45309; /* amber 5.02 */
-  --color-chart-4: #be185d; /* rose  6.04 */
-  --color-chart-5: #475569; /* slate 7.58 */
-  --color-chart-grid: #efebf3;
-  --color-chart-axis: #d4cddd;
+  --color-navy-text: #cbcee0;
+  --color-navy-label: #9a9db8;
 
   /* Typography */
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --text-xs: 0.75rem;    --text-xs--line-height: 1rem;        /* 12/16 meta, badges */
   --text-sm: 0.8125rem;  --text-sm--line-height: 1.25rem;     /* 13/20 tables, labels */
@@ -76,12 +87,6 @@
   /* Spacing: 4px grid. Tailwind 4 multiplies this: p-1=4, p-2=8, p-3=12, p-4=16, p-5=20, p-6=24, p-8=32 */
   --spacing: 0.25rem;
 
-  /* Radii */
-  --radius-sm: 6px;   /* badges, checkboxes, chips */
-  --radius-md: 10px;   /* buttons, inputs */
-  --radius-lg: 16px;   /* cards, panels, menus, toasts */
-  --radius-xl: 22px;  /* dialogs only */
-
   /* Shadows: floating layers only */
   --shadow-xs: 0 1px 2px rgb(16 19 35 / 0.05);
   --shadow-sm: 0 1px 2px rgb(16 19 35 / 0.05), 0 6px 20px rgb(56 30 100 / 0.06);
@@ -90,7 +95,6 @@
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --duration-fast: 120ms;   /* hover, colour */
   --duration-base: 180ms;   /* menus, tabs, sidebar collapse */
   --duration-slow: 240ms;   /* dialogs, drawers */
@@ -98,9 +102,6 @@
   /* Layout */
   --container-content: 1280px;
   --container-prose: 720px;
-  --sidebar-w: 248px;
-  --sidebar-w-collapsed: 64px;
-  --topbar-h: 56px;
 }
 
 @layer base {
@@ -115,10 +116,12 @@
     -webkit-font-smoothing: antialiased;
   }
   *, ::before, ::after { border-color: var(--color-border); }
+  /* text takes its container's colour, as before Astryx's element styles */
+  :where(p, li, dt, dd, h4, h5, h6, figcaption, blockquote) { color: inherit; }
   h1, h2, h3 { letter-spacing: var(--tracking-tight); color: var(--color-ink); }
   h1, h2 { font-family: var(--font-display); }
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  ::selection { background: #e4d3fb; }
+  ::selection { background: var(--color-accent-muted); }
 }
 
 @utility tabular { font-variant-numeric: tabular-nums; }
@@ -138,10 +141,6 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
 }
-@keyframes vb-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 @keyframes vb-skeleton-delay {
   from { visibility: hidden; }
   to { visibility: visible; }
@@ -152,14 +151,6 @@
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
-}
-
-/* Native <dialog> overlay and entrance motion (spec 3.8). */
-dialog.vb-dialog::backdrop { background: rgb(16 19 35 / 0.55); backdrop-filter: blur(4px); }
-dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease-standard); }
-@keyframes vb-dialog-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ---------------------------------------------------------------- Brand surfaces */
@@ -197,15 +188,6 @@ dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease
   }
 }
 
-/* Full-page backdrop behind the sign-in and registration panels. */
-@utility vb-aurora {
-  background:
-    radial-gradient(70% 55% at 0% 0%, #f4d8b9 0%, rgb(244 216 185 / 0.55) 35%, transparent 70%),
-    radial-gradient(60% 60% at 62% 12%, #b58aef 0%, transparent 70%),
-    radial-gradient(70% 70% at 100% 45%, #7026c8 0%, transparent 70%),
-    linear-gradient(160deg, #c9a7ea 0%, #5824a8 45%, #24134b 78%, #101323 100%);
-}
-
 /* Soft wash behind the title of inner public pages. */
 @utility vb-wash {
   background:
@@ -235,10 +217,11 @@ dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease
 }
 @utility vb-rise { animation: vb-rise 480ms var(--ease-standard) both; }
 
-/* Dashboard navigation: midnight navy with a quiet violet glow at the top and foot. */
-@utility vb-sidebar {
-  background:
-    radial-gradient(120% 32% at 0% 0%, rgb(112 38 200 / 0.38), transparent 70%),
-    radial-gradient(120% 30% at 100% 100%, rgb(112 38 200 / 0.24), transparent 70%),
-    var(--color-navy);
+/* Below 768px every control is at least 44px tall. Unlayered so it wins over component sizes. */
+@media (max-width: 47.999rem) {
+  .astryx-side-nav-item, .astryx-side-nav-item > :is(a, button),
+  button[aria-label="Open navigation"], button[aria-label="Close navigation"],
+  header button, nav[aria-label="Page tools"] button { min-height: 2.75rem; }
+  button[aria-label="Open navigation"], button[aria-label="Close navigation"],
+  nav[aria-label="Page tools"] button { min-width: 2.75rem; }
 }

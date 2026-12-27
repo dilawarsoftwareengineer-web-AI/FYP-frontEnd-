@@ -1,21 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, use, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Lock, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
+import { ChatMessage, ChatMessageBubble, ChatMessageList, ChatSystemMessage } from "@astryxdesign/core/Chat";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { messagingApi, toPage } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { Message } from "@/lib/api/types";
 import { ChatSocket, type SocketState } from "@/lib/ws/chat-socket";
 import { mergeMessages, messageText } from "@/lib/messages";
 import { decryptMessage, encryptMessage, securityCode } from "@/lib/e2e";
+import { onceCache } from "@/lib/once-cache";
 import { ChatLock, useChatIdentity } from "@/components/messaging/chat-lock";
+import { ConversationItems } from "@/components/messaging/conversation-list";
 import { useAuth } from "@/providers/auth-provider";
 import { EmptyState, ErrorState, InlineAlert, Skeleton } from "@/components/shared/states";
 import { Button } from "@/components/ui/button";
-import { cn, formatDate, formatRelativeTime, humanize } from "@/lib/utils";
+import { formatDate, humanize } from "@/lib/utils";
 
 const STATE_LABEL: Record<SocketState, string> = {
   connecting: "Connecting",
@@ -62,34 +66,7 @@ function ConversationList({ activeId }: { activeId: string }) {
         ) : q.data.items.length === 0 ? (
           <p className="p-4 text-sm text-muted">No other conversations.</p>
         ) : (
-          <ul>
-            {q.data.items.map((c) => {
-              const active = String(c.conv_id) === activeId;
-              const unread = (c.unread_count ?? 0) > 0;
-              return (
-                <li key={c.conv_id}>
-                  <Link
-                    href={`/dashboard/messages/${c.conv_id}`}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative block border-b border-border px-4 py-3 hover:bg-hover",
-                      active && "bg-primary-subtle before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-primary",
-                    )}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className={cn("flex min-w-0 items-center gap-2 truncate text-sm text-ink", unread && "font-semibold")}>
-                        {unread && <span className="size-2 shrink-0 rounded-full bg-primary" aria-hidden />}
-                        <span className="truncate">{c.counterpart_name ?? `Conversation ${c.conv_id}`}</span>
-                        {unread && <span className="sr-only">, {c.unread_count} unread</span>}
-                      </span>
-                      {c.last_message_at && <span className="tabular shrink-0 text-xs text-muted">{formatRelativeTime(c.last_message_at)}</span>}
-                    </div>
-                    {c.last_message && <p className="mt-0.5 truncate text-sm text-muted">{c.last_message}</p>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <ConversationItems items={q.data.items} activeId={activeId} />
         )}
       </div>
     </aside>
@@ -115,6 +92,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
   const [state, setState] = useState<SocketState>("connecting");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [decrypted] = useState(() => onceCache<string>()); // plaintext stays in memory, for this page only
   const socketRef = useRef<ChatSocket | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -155,14 +133,17 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
     Promise.all(
       q.data
         .filter((m) => m.e2e)
-        .map(async (m) => [m.msg_id, await decryptMessage(me, m.e2e!, conversationId, m.sender_id, m.sender_id === user?.user_id)] as const),
+        .map(async (m) => [
+          m.msg_id,
+          await decrypted(`${me.publicKey}:${m.msg_id}`, () => decryptMessage(me, m.e2e!, conversationId, m.sender_id, m.sender_id === user?.user_id)),
+        ] as const),
     ).then((entries) => {
       if (live) setPlain(Object.fromEntries(entries));
     });
     return () => {
       live = false;
     };
-  }, [chat.identity, q.data, conversationId, user?.user_id]);
+  }, [chat.identity, q.data, conversationId, user?.user_id, decrypted]);
 
   useEffect(() => {
     if (chat.identity && peerKey) securityCode(chat.identity.publicKey, peerKey).then(setCode);
@@ -214,7 +195,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             <Link
               href="/dashboard/messages"
               aria-label="Back to conversations"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink lg:hidden"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink lg:hidden"
             >
               <ArrowLeft className="size-4" aria-hidden />
             </Link>
@@ -224,7 +205,9 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             </div>
           </div>
           <p className="flex shrink-0 items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
-            <span className={cn("size-2 rounded-full", state === "open" ? "bg-success" : state === "forbidden" ? "bg-danger" : "bg-warning")} aria-hidden />
+            <span className="inline-flex" aria-hidden>
+              <StatusDot variant={state === "open" ? "success" : state === "forbidden" ? "error" : "warning"} label={STATE_LABEL[state]} />
+            </span>
             {STATE_LABEL[state]}
             <span className="hidden items-center gap-1 sm:inline-flex">
               <Lock className="ml-2 size-3.5" aria-hidden />
@@ -232,7 +215,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
             </span>
           </p>
         </header>
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6" aria-live="polite">
+        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {!chat.identity ? (
             <ChatLock chat={chat} />
           ) : q.isPending ? (
@@ -246,36 +229,31 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
           ) : q.data.length === 0 ? (
             <EmptyState bordered={false} icon={MessagesSquare} title="No messages yet" description="Send the first message." />
           ) : (
-            <div className="space-y-5">
+            <ChatMessageList density="compact">
               {grouped.map((g) => (
-                <section key={g.day} aria-label={g.day}>
-                  <p className="mb-3 text-center text-xs font-medium text-muted">{g.day}</p>
-                  <ol className="space-y-2">
-                    {g.items.map((m) => {
-                      const mine = m.sender_id === user?.user_id;
-                      return (
-                        <li key={m.msg_id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                          <div
-                            className={cn(
-                              "max-w-[85%] rounded-lg px-3 py-2 text-sm sm:max-w-[70%]",
-                              mine ? "rounded-br-sm bg-primary text-white" : "rounded-bl-sm bg-hover text-ink",
-                            )}
-                          >
-                            <span className="sr-only">{mine ? "You" : title}: </span>
-                            <p className="whitespace-pre-wrap break-words">
-                              {m.e2e ? (plain[m.msg_id] === null ? "This message cannot be read with your current chat key." : (plain[m.msg_id] ?? "Decrypting…")) : messageText(m)}
-                            </p>
-                            <p className={cn("tabular mt-1 text-right text-[11px]", mine ? "text-white/80" : "text-muted")}>
-                              <time dateTime={m.sent_at}>{timeOf(m.sent_at)}</time>
-                            </p>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </section>
+                <Fragment key={g.day}>
+                  <ChatSystemMessage variant="divider">{g.day}</ChatSystemMessage>
+                  {g.items.map((m) => {
+                    const mine = m.sender_id === user?.user_id;
+                    return (
+                      <ChatMessage
+                        key={m.msg_id}
+                        sender={mine ? "user" : "assistant"}
+                        // Names the message for screen readers: "You" or the other person.
+                        name={<span className="sr-only">{mine ? "You" : title}</span>}
+                        metadata={<time className="tabular" dateTime={m.sent_at}>{timeOf(m.sent_at)}</time>}
+                      >
+                        <ChatMessageBubble>
+                          <span className="whitespace-pre-wrap wrap-anywhere">
+                            {m.e2e ? (plain[m.msg_id] === null ? "This message cannot be read with your current chat key." : (plain[m.msg_id] ?? "Decrypting…")) : messageText(m)}
+                          </span>
+                        </ChatMessageBubble>
+                      </ChatMessage>
+                    );
+                  })}
+                </Fragment>
               ))}
-            </div>
+            </ChatMessageList>
           )}
           <div ref={bottom} />
         </div>

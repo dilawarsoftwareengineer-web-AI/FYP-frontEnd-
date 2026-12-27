@@ -1,0 +1,105 @@
+{
+  "task": "unsupervised anomaly detection; there are no fraud or credibility labels",
+  "data": {
+    "companies": 502,
+    "company_years": 2079,
+    "splits": {
+      "train": {
+        "company_years": 1245,
+        "companies": 301
+      },
+      "validation": {
+        "company_years": 419,
+        "companies": 100
+      },
+      "test": {
+        "company_years": 415,
+        "companies": 101
+      }
+    }
+  },
+  "chosen_on_validation": "local_outlier_factor",
+  "validation": {
+    "robust_z": {
+      "rows": 419,
+      "flag_rate_unaltered": 0.038,
+      "detection_of_alterations": {
+        "sales_x10": 0.704,
+        "profit_x8": 0.21,
+        "equity_x3": 0.038,
+        "assets_x0.1": 0.038,
+        "profit_sign_flipped": 0.041
+      },
+      "mean_detection": 0.206,
+      "consistency_rules_detection": {
+        "sales_x10": 0.005,
+        "profit_x8": 0.737,
+        "equity_x3": 0.687,
+        "assets_x0.1": 0.893,
+        "profit_sign_flipped": 0.053
+      },
+      "consistency_rules_flag_rate_unaltered": 0.024
+    },
+    "isolation_forest": {
+      "rows": 419,
+      "flag_rate_unaltered": 0.05,
+      "detection_of_alterations": {
+        "sales_x10": 0.666,
+        "profit_x8": 0.48,
+        "equity_x3": 0.057,
+        "assets_x0.1": 0.752,
+        "profit_sign_flipped": 0.172
+      },
+      "mean_detection": 0.425,
+      "consistency_rules_detection": {
+        "sales_x10": 0.005,
+        "profit_x8": 0.737,
+        "equity_x3": 0.687,
+        "assets_x0.1": 0.893,
+        "profit_sign_flipped": 0.053
+      },
+      "consistency_rules_flag_rate_unaltered": 0.024
+    },
+    "local_outlier_factor": {
+      "rows": 419,
+      "flag_rate_unaltered": 0.05,
+      "detection_of_alterations": {
+        "sales_x10": 0.735,
+        "profit_x8": 0.73,
+        "equity_x3": 0.055,
+        "assets_x0.1": 0.666,
+        "profit_sign_flipped": 0.737
+      },
+      "mean_detection": 0.585,
+      "consistency_rules_detection": {
+        "sales_x10": 0.005,
+        "profit_x8": 0.737,
+        "equity_x3": 0.687,
+        "assets_x0.1": 0.893,
+        "profit_sign_flipped": 0.053
+      },
+      "consistency_rules_flag_rate_unaltered": 0.024
+    }
+  },
+  "test": {
+    "rows": 415,
+    "flag_rate_unaltered": 0.065,
+    "detection_of_alterations": {
+      "sales_x10": 0.728,
+      "profit_x8": 0.718,
+      "equity_x3": 0.065,
+      "assets_x0.1": 0.636,
+      "profit_sign_flipped": 0.701
+    },
+    "mean_detection": 0.57,
+    "consistency_rules_detection": {
+      "sales_x10": 0.024,
+      "profit_x8": 0.711,
+      "equity_x3": 0.769,
+      "assets_x0.1": 0.892,
+      "profit_sign_flipped": 0.043
+    },
+    "consistency_rules_flag_rate_unaltered": 0.031
+  },
+  "note": "Detection is measured on artificially altered figures, not on real misreporting."
+}
