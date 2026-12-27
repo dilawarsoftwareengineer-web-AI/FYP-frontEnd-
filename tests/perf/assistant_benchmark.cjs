@@ -2,6 +2,7 @@
 // BENCH_ONLY (e.g. "Q05,Q06") runs a subset.
 // Env: FRONTEND_URL, E2E_BUSINESS_EMAIL/PASSWORD, E2E_INVESTOR_EMAIL/PASSWORD, BENCH_OUT, BENCH_PASSES,
 //      CHROMIUM (optional browser path), PLAYWRIGHT (optional path to the playwright package).
+/* eslint-disable @typescript-eslint/no-require-imports -- a plain Node script, run without a build step */
 const fs = require("fs");
 const { chromium } = require(process.env.PLAYWRIGHT || "playwright");
 
