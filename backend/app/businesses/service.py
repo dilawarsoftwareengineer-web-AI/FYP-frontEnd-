@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database.models import BusinessProfile, BusinessProfileVersion, FinancialRecord
+from app.verification import crypto
 
 PROFILE_FIELDS = ("name", "owner_name", "owner_cnic", "registration_number", "sector", "description", "city",
                   "year_established", "funding_sought", "business_type", "ntn_number", "business_address")
@@ -34,9 +35,14 @@ def snapshot(bp: BusinessProfile) -> dict:
     return out
 
 
+def _sealed(snap: dict) -> dict:
+    """Profile history is stored too, so the CNIC is encrypted there as well."""
+    return {**snap, "owner_cnic": crypto.encrypt(snap["owner_cnic"])} if snap.get("owner_cnic") else snap
+
+
 def add_version(db: Session, bp: BusinessProfile, changed: list[str], user_id: int | None) -> BusinessProfileVersion:
     last = db.scalar(select(func.max(BusinessProfileVersion.version_number)).where(BusinessProfileVersion.business_id == bp.id)) or 0
-    v = BusinessProfileVersion(business_id=bp.id, version_number=last + 1, snapshot=snapshot(bp), changed_fields=changed, saved_by=user_id)
+    v = BusinessProfileVersion(business_id=bp.id, version_number=last + 1, snapshot=_sealed(snapshot(bp)), changed_fields=changed, saved_by=user_id)
     db.add(v)
     return v
 
@@ -80,5 +86,8 @@ def version_out(v: BusinessProfileVersion, include_snapshot: bool = False) -> di
     out = {"id": v.id, "version_number": v.version_number, "changed_fields": v.changed_fields, "saved_at": v.saved_at.isoformat(),
            "saved_by": v.saved_by}
     if include_snapshot:
-        out["snapshot"] = v.snapshot
+        snap = dict(v.snapshot)
+        if snap.get("owner_cnic"):
+            snap["owner_cnic"] = crypto.decrypt(snap["owner_cnic"])
+        out["snapshot"] = snap
     return out

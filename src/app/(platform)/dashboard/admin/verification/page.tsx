@@ -8,12 +8,15 @@ import { FileCheck2, FileText } from "lucide-react";
 import { adminApi, adminBatchApi, adminExtraApi, adminReportsApi, batchSummary } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { BusinessProfile } from "@/lib/api/types";
-import { DataTable, PageHeader, Pagination, ReasonDialog, StatusBadge, Table, Td, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
+import { DataTable, PageHeader, Pagination, StatusBadge, Table, Td, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
 import { EmptyState, QueryState, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, formatPercentage, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { DecisionDialog, type DecisionValues } from "@/components/verification/decision-dialog";
+import { ReviewPanel } from "@/components/verification/review-panel";
+import { WarningLists } from "@/components/verification/warning-lists";
 
 type BadgeTab = "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
@@ -34,7 +37,7 @@ function Evidence({ businessId }: { businessId: number }) {
   const qc = useQueryClient();
   const [reupload, setReupload] = useState<{ id: number; label: string } | null>(null);
   const requestReupload = useMutation({
-    mutationFn: ({ id, reason }: { id: number; reason: string }) => adminReportsApi.requestReupload(businessId, id, reason),
+    mutationFn: ({ id, v }: { id: number; v: DecisionValues }) => adminReportsApi.requestReupload(businessId, id, v),
     onSuccess: () => {
       toast.success("Re-upload requested. The business has been notified and the badge is now Pending.");
       setReupload(null);
@@ -45,7 +48,7 @@ function Evidence({ businessId }: { businessId: number }) {
   });
   const [review, setReview] = useState<{ id: number; label: string; decision: "approve" | "reject" } | null>(null);
   const reviewDocument = useMutation({
-    mutationFn: ({ id, decision, reason }: { id: number; decision: "approve" | "reject"; reason: string }) => adminExtraApi.reviewDocument(id, decision, reason),
+    mutationFn: ({ id, decision, v }: { id: number; decision: "approve" | "reject"; v: DecisionValues }) => adminExtraApi.reviewDocument(id, decision, v),
     onSuccess: () => {
       toast.success("Decision recorded for this document. The business has been notified.");
       setReview(null);
@@ -84,11 +87,11 @@ function Evidence({ businessId }: { businessId: number }) {
     >
       {(d) => (
         <>
-        {d.fraud_indicators.length > 0 && (
+        {d.fraud_indicators.some((f) => !f.indicator.startsWith("check_")) && (
           <div className="mb-3 rounded-lg border border-border bg-sunken px-4 py-3 text-sm">
             <p className="font-medium text-danger">Fraud checks flagged these documents</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
-              {d.fraud_indicators.map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
+              {d.fraud_indicators.filter((f) => !f.indicator.startsWith("check_")).map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
             </ul>
           </div>
         )}
@@ -130,24 +133,23 @@ function Evidence({ businessId }: { businessId: number }) {
         </>
       )}
     </QueryState>
-    <ReasonDialog
-      open={!!review}
+    <h3 className="mb-2 mt-4 text-sm font-medium text-ink">Checks, history and decisions</h3>
+    <ReviewPanel businessId={businessId} documents={(q.data?.documents ?? []).map((d) => ({ document_id: d.document_id, doc_type: d.doc_type }))} />
+    <DecisionDialog
+      decision={review?.decision ?? null}
       title={review ? `${review.decision === "approve" ? "Approve" : "Reject"} ${review.label}` : ""}
-      description="This decides one document. The business badge is decided with the Approve and Reject buttons below."
       confirmLabel={review?.decision === "approve" ? "Approve document" : "Reject document"}
-      destructive={review?.decision === "reject"}
       loading={reviewDocument.isPending}
       onClose={() => setReview(null)}
-      onConfirm={(reason) => review && reviewDocument.mutate({ id: review.id, decision: review.decision, reason })}
+      onConfirm={(v) => review && reviewDocument.mutate({ id: review.id, decision: review.decision, v })}
     />
-    <ReasonDialog
-      open={!!reupload}
+    <DecisionDialog
+      decision={reupload ? "resubmission" : null}
       title={reupload ? `Request a new ${reupload.label} document` : ""}
-      description="The badge is set to Pending and the business is notified with your reason."
       confirmLabel="Request re-upload"
       loading={requestReupload.isPending}
       onClose={() => setReupload(null)}
-      onConfirm={(reason) => reupload && requestReupload.mutate({ id: reupload.id, reason })}
+      onConfirm={(v) => reupload && requestReupload.mutate({ id: reupload.id, v })}
     />
     </>
   );
@@ -197,7 +199,7 @@ export default function AdminVerificationPage() {
     placeholderData: keepPreviousData,
   });
   const override = useMutation({
-    mutationFn: ({ b, decision, reason }: { b: BusinessProfile; decision: Decision; reason: string }) => adminApi.override(b.business_id, decision, reason),
+    mutationFn: ({ b, decision, v }: { b: BusinessProfile; decision: Decision; v: DecisionValues }) => adminApi.override(b.business_id, decision, v),
     onSuccess: (r) => {
       toast.success(`Decision recorded. Badge: ${humanize(r.badge)}.`);
       setAction(null);
@@ -207,7 +209,7 @@ export default function AdminVerificationPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const batchOverride = useMutation({
-    mutationFn: ({ decision, reason }: { decision: Decision; reason: string }) => adminBatchApi.override(selected.map(Number), decision, reason),
+    mutationFn: ({ decision, v }: { decision: Decision; v: DecisionValues }) => adminBatchApi.override(selected.map(Number), decision, v),
     onSuccess: (r) => {
       (r.failed.length ? toast.warning : toast.success)(batchSummary(r, "business"));
       setBatch(null);
@@ -268,7 +270,7 @@ export default function AdminVerificationPage() {
           />
         }
       />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <DataTable
           caption="Businesses in the verification queue"
           columns={columns}
@@ -304,25 +306,26 @@ export default function AdminVerificationPage() {
           ) : null}
         </div>
       </div>
-      <ReasonDialog
-        open={!!action}
+      <DecisionDialog
+        decision={action?.decision ?? null}
         title={action ? `${action.decision === "approve" ? "Approve" : "Reject"} verification for ${action.b.name}` : ""}
         confirmLabel={action?.decision === "approve" ? "Approve verification" : "Reject verification"}
-        destructive={action?.decision === "reject"}
         loading={override.isPending}
         onClose={() => setAction(null)}
-        onConfirm={(reason) => action && override.mutate({ ...action, reason })}
+        onConfirm={(v) => action && override.mutate({ ...action, v })}
       />
-      <ReasonDialog
-        open={!!batch}
+      <DecisionDialog
+        decision={batch}
+        internal={false}
         title={batch ? `${batch === "approve" ? "Approve" : "Reject"} ${selected.length} verification${selected.length === 1 ? "" : "s"}` : ""}
-        description="The reason is recorded on every business in the batch and each decision is audited separately."
         confirmLabel={batch === "approve" ? "Approve selected" : "Reject selected"}
-        destructive={batch === "reject"}
         loading={batchOverride.isPending}
         onClose={() => setBatch(null)}
-        onConfirm={(reason) => batch && batchOverride.mutate({ decision: batch, reason })}
+        onConfirm={(v) => batch && batchOverride.mutate({ decision: batch, v })}
       />
+      <div className="mt-4">
+        <WarningLists />
+      </div>
     </>
   );
 }

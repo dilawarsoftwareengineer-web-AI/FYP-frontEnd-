@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.verification import documents, engine
+from app.verification import checks, documents, engine
 from app.verification.files import load_bytes, save_bytes
 
 logger = logging.getLogger("venturebridge.verification")
@@ -125,6 +125,8 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
                 outcome.similarities, outcome.rules = engine.compare_document(outcome.fields, profile)
             extracted, findings, matched = documents.analyse(text, doc.doc_type, profile)
             doc.ocr_text_ref = save_bytes(text.encode("utf-8"), "ocr")
+            if doc.doc_type == "bank":
+                checks.set_identifiers(db, doc.business_id, "account", checks.account_numbers(text))
             doc.status = "processed"
             doc.status_message = f"OCR confidence {conf:.2f}; {len(outcome.fields if scored else extracted)} field(s) extracted"
     except engine.OCRUnavailable as exc:
@@ -164,6 +166,12 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
             outcomes.append(outcome)
         if before[doc.id] != doc.status:
             add_event(db, doc, doc.status, doc.status_message)
+    # A newer upload (or a withdrawal) while this ran makes these results stale; that change has its own run.
+    if {d.id for d in latest_documents(db, business_id).values()} != set(before):
+        db.rollback()
+        logger.info("verification for business %s superseded; results discarded", business_id)
+        business = db.get(m.BusinessProfile, business_id)
+        return {"superseded": True, "trust_score": business.trust_score, "badge": business.badge}
     db.flush()
     scored_count = sum(1 for t in docs if t in engine.DOC_TYPES)
     result = engine.trust_score(outcomes, uploaded=scored_count, threshold=_threshold())
@@ -181,8 +189,13 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
         indicators.append({"indicator": "same_file_submitted_in_two_categories", "severity": "medium"})
     result["fraud_indicators"] = indicators
 
+    open_flags = checks.evaluate(db, business)
+    indicators += [{"indicator": f"check_{r.code}", "severity": "medium"} for r in open_flags]
+
     # A flagged document set is never verified automatically: it stays Pending until an administrator decides.
     reviewed = reviewed_decision(db, business_id, review_key(db, business))
+    if reviewed == "verified" and open_flags:
+        reviewed = None  # a flag raised after the approval sends it back
     held = reviewed is None and bool(indicators)
     if reviewed is not None:
         result["badge"] = reviewed
@@ -201,7 +214,8 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
         from app.notifications.service import notify
         notify(db, business.user_id, "verification", "Your documents are being reviewed",
                "An administrator will check them before the Verified badge is decided.", "/dashboard/verification")
-    for ind in indicators if reviewed is None else []:
+    # a rule check asks for review; it is not an allegation, so it raises no fraud alert
+    for ind in [i for i in indicators if not i["indicator"].startswith("check_")] if reviewed is None else []:
         db.add(m.FraudAlert(business_id=business_id, metric=f"verification:{ind['indicator']}", severity=ind["severity"],
                             details=ind))
     try:

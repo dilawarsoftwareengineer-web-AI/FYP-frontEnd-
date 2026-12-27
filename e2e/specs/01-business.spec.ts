@@ -79,7 +79,7 @@ test.describe.serial("Business workflows", () => {
     const admin = await Api.login(accounts.admin.email, accounts.admin.password);
     await expectErrorEnvelope(await admin.send("POST", `/api/admin/verifications/${businessId}/override`, { data: { decision: "approve" } }), 422);
     const ok = await admin.json(await admin.send("POST", `/api/admin/verifications/${businessId}/override`, {
-      data: { decision: "approve", reason: `E2E review ${runId}` } }), 200);
+      data: { decision: "approve", reason_code: "documents_consistent", reason: `E2E review ${runId}` } }), 200);
     expect(ok).toHaveProperty("badge");
     expect(ok).toHaveProperty("trust_score");
     const logs = await admin.json(await admin.get("/api/admin/audit-logs"), 200);

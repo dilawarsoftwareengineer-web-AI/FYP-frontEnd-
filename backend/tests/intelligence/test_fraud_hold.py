@@ -31,7 +31,7 @@ def flow(env, monkeypatch):  # noqa: F811
 
     def decide(decision):
         r = client.post(f"/api/admin/verifications/{b.id}/override", headers=as_("admin"),
-                        json={"decision": decision, "reason": "checked the originals"})
+                        json={"decision": decision, "reason_code": "documents_consistent" if decision == "approve" else "details_mismatch", "reason": "checked the originals"})
         assert r.status_code == 200, r.text
         db.expire_all()
 
@@ -77,7 +77,7 @@ def test_reupload_request_withdraws_the_approval(flow):
     flow["decide"]("approve")
     doc = flow["db"].query(m.VerificationDocument).filter_by(business_id=flow["b"].id, doc_type="tax").one()
     r = flow["client"].post(f"/api/admin/verifications/{flow['b'].id}/documents/{doc.id}/request-reupload",
-                            headers=flow["as_"]("admin"), json={"reason": "scan is cropped"})
+                            headers=flow["as_"]("admin"), json={"reason_code": "unreadable", "reason": "scan is cropped"})
     assert r.status_code == 200, r.text
     flow["db"].expire_all()
     assert flow["run"]() == "pending"

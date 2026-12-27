@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.businesses.service import business_out
+from app.businesses.service import business_out, mask_cnic
 from app.core import intelligence
 from app.core.audit import audit
 from app.core.errors import AppError, not_found
@@ -26,7 +26,7 @@ from app.reviews.models import ProfileReport
 from app.database.models import InvestorProfile
 from app.security.deps import require_role
 from app.storage import service as storage
-from app.verification import engine
+from app.verification import engine, review
 from app.verification import service as verification
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -47,10 +47,14 @@ class Reasoned(BaseModel):
 
 class OverrideIn(Reasoned):
     decision: Literal["approve", "reject"]
+    reason_code: str = Field(max_length=40)
+    internal_note: str | None = Field(default=None, max_length=2000)  # never shown to the business
 
 
 class DocumentReviewIn(Reasoned):
     decision: Literal["approve", "reject", "resubmission"]
+    reason_code: str = Field(max_length=40)
+    internal_note: str | None = Field(default=None, max_length=2000)
 
 
 class ModerationIn(Reasoned):
@@ -136,8 +140,9 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
     docs = db.scalars(select(VerificationDocument).where(VerificationDocument.business_id == bp.id).order_by(VerificationDocument.id)).all()
     results = db.scalars(select(VerificationResult).where(VerificationResult.business_id == bp.id).order_by(VerificationResult.id.desc())).all()
     history = db.scalars(select(TrustScoreRecord).where(TrustScoreRecord.business_id == bp.id).order_by(TrustScoreRecord.id.desc())).all()
+    audit(db, admin.id, "admin.verification_viewed", "business_profile", bp.id, {}, commit=True)
     return {
-        "business": business_out(bp, full=True),
+        "business": {**business_out(bp, full=True), "owner_cnic": mask_cnic(bp.owner_cnic)},
         "income_tax_exception": bp.income_tax_exception,
         "fraud_indicators": verification.latest_computed_details(db, bp.id).get("fraud_indicators", []),
         "documents": [_doc_out(d) for d in docs],
@@ -163,17 +168,21 @@ def download_document(document_id: int, admin: User = Depends(admin_only), db: S
 
 @router.post("/verifications/{business_id}/override")
 def override_verification(business_id: int, body: OverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
-    bp = _apply_override(db, admin, business_id, body.decision, body.reason)
+    bp = _apply_override(db, admin, business_id, body.decision, body.reason, code=body.reason_code, internal=body.internal_note)
     db.commit()
     intelligence.recompute_tier(db, bp.id)
     db.refresh(bp)
     return {"business_id": bp.id, "badge": bp.badge, "trust_score": bp.trust_score, "tier": bp.tier}
 
 
-def _apply_override(db: Session, admin: User, business_id: int, decision: str, reason: str, batch: str | None = None) -> BusinessProfile:
+def _apply_override(db: Session, admin: User, business_id: int, decision: str, reason: str, batch: str | None = None,
+                    *, code: str, internal: str | None = None) -> BusinessProfile:
     bp = db.get(BusinessProfile, business_id)
     if not bp:
         raise not_found("Business")
+    if decision == "approve":
+        review.require_no_open_flags(db, bp.id)
+    review.add_decision(db, bp.id, decision, code, reason, admin.id, internal)
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     # The Trust Score itself is left as computed; the override sets the badge and is recorded with its reason.
     bp.badge = "verified" if decision == "approve" else "not_verified"
@@ -191,7 +200,8 @@ def _apply_override(db: Session, admin: User, business_id: int, decision: str, r
 
 
 class ReuploadIn(Reasoned):
-    pass
+    reason_code: str = Field(max_length=40)
+    internal_note: str | None = Field(default=None, max_length=2000)
 
 
 @router.post("/verifications/{business_id}/documents/{document_id}/request-reupload", responses=errors(401, 403, 404, 409, 422))
@@ -203,6 +213,7 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     d = db.get(VerificationDocument, document_id)
     if not d or d.business_id != bp.id:
         raise not_found("Document")
+    review.add_decision(db, bp.id, "resubmission", body.reason_code, body.reason, admin.id, body.internal_note, d.id)
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     bp.badge = "pending"
     d.status_message = f"Re-upload requested by an administrator: {body.reason}"[:500]
@@ -232,6 +243,7 @@ def review_document(document_id: int, body: DocumentReviewIn, admin: User = Depe
         raise not_found("Document")
     bp = db.get(BusinessProfile, d.business_id)
     decision = {"approve": "approved", "reject": "rejected", "resubmission": "resubmission_required"}[body.decision]
+    review.add_decision(db, bp.id, body.decision, body.reason_code, body.reason, admin.id, body.internal_note, d.id)
     _mark_reviewed(db, admin, d, decision, body.reason)
     badge_change = decision != "approved" and d.doc_type in engine.DOC_TYPES
     if badge_change:  # a refused scored document cannot keep the business Verified
@@ -322,6 +334,7 @@ class BatchBase(Reasoned):
 
 class BatchOverrideIn(BatchBase):
     decision: Literal["approve", "reject"]
+    reason_code: str = Field(max_length=40)
 
 
 class BatchUserIn(BatchBase):
@@ -360,7 +373,8 @@ def _run_batch(db: Session, admin: User, kind: str, ids: list[int], reason: str,
 @router.post("/verifications/batch-override", responses=errors(401, 403, 422))
 def batch_override(body: BatchOverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
     out, done = _run_batch(db, admin, "verification_override", body.ids, body.reason,
-                           lambda i, b: _apply_override(db, admin, i, body.decision, body.reason, b), {"decision": body.decision})
+                           lambda i, b: _apply_override(db, admin, i, body.decision, body.reason, b, code=body.reason_code),
+                           {"decision": body.decision, "reason_code": body.reason_code})
     for bid in done:
         intelligence.recompute_tier(db, bid)
     return out

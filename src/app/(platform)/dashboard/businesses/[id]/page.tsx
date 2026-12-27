@@ -18,6 +18,7 @@ import { Tabs, tabId, tabPanelId } from "@/components/ui/tabs";
 import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { AnalyticsPanel } from "@/components/business/analytics-panel";
+import { VerificationSummaryCard } from "@/components/verification/labels";
 import { formatCurrency, formatDate, humanize, NOT_AVAILABLE } from "@/lib/utils";
 
 function ReviewDialog({ businessId, onClose }: { businessId: number; onClose: () => void }) {
@@ -197,6 +198,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
                 hint={reviews.data ? `${reviews.data.reviews.length} approved reviews` : undefined}
               />
             </KpiGrid>
+            <VerificationSummaryCard businessId={businessId} />
             <Card aria-labelledby="biz-about">
               <CardHeader titleId="biz-about" title="About" />
               <CardContent>

@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
 import { checkFile } from "@/lib/validation";
+import { MyVerificationReview } from "@/components/verification/my-review";
 
 const STATUS_LABEL: Record<string, string> = {
   pending: "Pending",
@@ -241,6 +242,7 @@ export default function VerificationPage() {
           ) : (
             <p className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-ink">Create your business profile first, then upload your documents here.</p>
           )}
+          <MyVerificationReview />
           <History />
         </div>
       )}

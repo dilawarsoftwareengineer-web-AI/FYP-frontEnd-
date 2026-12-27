@@ -34,9 +34,9 @@ def test_rating_replace_and_moderation_flow():
 def test_verification_override_requires_reason_and_audits(db):
     biz, bp = business_client()
     admin = make_admin()
-    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": ""})
+    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": ""})
     assert r.status_code == 422
-    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": "Documents checked manually"})
+    r = admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": "Documents checked manually"})
     assert r.status_code == 200 and r.json()["badge"] == "verified"
     entry = db.scalar(select(AuditLog).where(AuditLog.action == "admin.verification_override"))
     assert entry.details["reason"] == "Documents checked manually" and entry.actor_id is not None

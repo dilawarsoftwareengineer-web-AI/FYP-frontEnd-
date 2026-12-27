@@ -76,7 +76,7 @@ def test_notification_preferences_suppress_optional_types_only(db):
     inv.post("/api/introductions", json={"business_id": bp["id"], "note": "hi"})
     assert biz.get("/api/notifications").json()["total"] == 0
     admin = make_admin()
-    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason": "Checked by hand"})
+    admin.post(f"/api/admin/verifications/{bp['id']}/override", json={"decision": "approve", "reason_code": "documents_consistent", "reason": "Checked by hand"})
     assert biz.get("/api/notifications").json()["total"] == 1  # verification is mandatory
 
 
@@ -117,8 +117,8 @@ def test_request_reupload_sets_pending_and_notifies(db):
     url = f"/api/admin/verifications/{bp['id']}/documents/{doc_id}/request-reupload"
     assert admin.post(url, json={"reason": ""}).status_code == 422
     assert admin.post(f"/api/admin/verifications/{other['id']}/documents/{doc_id}/request-reupload",
-                      json={"reason": "Scan is blurred"}).status_code == 404
-    r = admin.post(url, json={"reason": "Scan is blurred"})
+                      json={"reason_code": "unreadable", "reason": "Scan is blurred"}).status_code == 404
+    r = admin.post(url, json={"reason_code": "unreadable", "reason": "Scan is blurred"})
     assert r.status_code == 200 and r.json()["badge"] == "pending"
     db.expire_all()
     assert db.get(BusinessProfile, bp["id"]).badge == "pending"
@@ -135,7 +135,7 @@ def test_batch_actions_audit_each_item(db):
     r = admin.post("/api/admin/verifications/batch-override", json={"ids": [b1["id"], b2["id"]], "decision": "approve"})
     assert r.status_code == 422  # reason required
     r = admin.post("/api/admin/verifications/batch-override",
-                   json={"ids": [b1["id"], b2["id"], 9999], "decision": "approve", "reason": "Manual document check"}).json()
+                   json={"ids": [b1["id"], b2["id"], 9999], "decision": "approve", "reason_code": "documents_consistent", "reason": "Manual document check"}).json()
     assert r["succeeded"] == [b1["id"], b2["id"]] and r["failed"][0]["id"] == 9999
     entries = db.scalars(select(AuditLog).where(AuditLog.action == "admin.verification_override")).all()
     assert len(entries) == 2 and all(e.details["batch_id"] == r["batch_id"] and e.details["reason"] for e in entries)

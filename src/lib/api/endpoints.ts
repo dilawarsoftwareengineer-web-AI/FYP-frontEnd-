@@ -21,6 +21,9 @@ export function normaliseSearch(d: SearchResponse, page: number, size: number): 
   return { items: d.results ?? [], total: d.count ?? 0, page, size };
 }
 
+/** Reason code and note required for every verification decision. */
+type DecisionBody = { reason_code: string; reason: string; internal_note?: string };
+
 export const authApi = {
   me: () => api.get<T.CurrentUser>("/api/auth/me"),
   login: (email: string, password: string) =>
@@ -162,8 +165,8 @@ export const adminApi = {
     const d = await api.get<Raw>(`/api/admin/verifications/${businessId}`);
     return { documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [] };
   },
-  override: (businessId: number, decision: "approve" | "reject", reason: string) =>
-    api.post<{ badge: string; trust_score: number | null }>(`/api/admin/verifications/${businessId}/override`, { decision, reason }),
+  override: (businessId: number, decision: "approve" | "reject", v: DecisionBody) =>
+    api.post<{ badge: string; trust_score: number | null }>(`/api/admin/verifications/${businessId}/override`, { decision, ...v }),
   alerts: async (q: Q) => A.mapPage(await api.get<unknown>("/api/admin/alerts", q), A.adaptAlert, Number(q.page ?? 1), Number(q.size ?? 20)),
   updateAlert: (id: number, status: "dismissed" | "confirmed", reason: string) =>
     api.patch<Raw>(`/api/admin/alerts/${id}`, { status, reason }),
@@ -236,8 +239,8 @@ export const adminExtraApi = {
   },
   /** GET /api/admin/documents/{id}/file (audited, SEC-6). */
   documentFile: (documentId: number) => api.blob(`/api/admin/documents/${documentId}/file`),
-  reviewDocument: (documentId: number, decision: "approve" | "reject" | "resubmission", reason: string) =>
-    api.post<{ review_status: string; badge: string }>(`/api/admin/documents/${documentId}/review`, { decision, reason }),
+  reviewDocument: (documentId: number, decision: "approve" | "reject" | "resubmission", v: DecisionBody) =>
+    api.post<{ review_status: string; badge: string }>(`/api/admin/documents/${documentId}/review`, { decision, ...v }),
   timeseries: (period: number, bucket: "day" | "week") =>
     api.get<AdminTimeSeries>("/api/admin/analytics/timeseries", { period, bucket }),
   jobs: (q: { status?: string; kind?: string; limit?: number; offset?: number }) =>
@@ -332,15 +335,15 @@ export const adminReportsApi = {
   reviewReports: (q: { status?: string; page?: number; size?: number }) => api.get<T.Paginated<ReviewReport>>("/api/admin/review-reports", q as Q),
   resolveReviewReport: (id: number, action: "uphold" | "dismiss", reason: string) =>
     api.patch<ReviewReport>(`/api/admin/review-reports/${id}`, { action, reason }),
-  requestReupload: (businessId: number, documentId: number, reason: string) =>
+  requestReupload: (businessId: number, documentId: number, v: DecisionBody) =>
     api.post<{ business_id: number; document_id: number; badge: string }>(
-      `/api/admin/verifications/${businessId}/documents/${documentId}/request-reupload`, { reason }),
+      `/api/admin/verifications/${businessId}/documents/${documentId}/request-reupload`, v),
 };
 
 /** Batch admin actions: each item is applied and audited individually; a reason is required. */
 export const adminBatchApi = {
-  override: (ids: number[], decision: "approve" | "reject", reason: string) =>
-    api.post<BatchResult>("/api/admin/verifications/batch-override", { ids, decision, reason }),
+  override: (ids: number[], decision: "approve" | "reject", v: DecisionBody) =>
+    api.post<BatchResult>("/api/admin/verifications/batch-override", { ids, decision, ...v }),
   users: (ids: number[], is_active: boolean, reason: string) => api.post<BatchResult>("/api/admin/users/batch", { ids, is_active, reason }),
   alerts: (ids: number[], status: "dismissed" | "confirmed", reason: string) => api.post<BatchResult>("/api/admin/alerts/batch", { ids, status, reason }),
   moderation: (ids: number[], action: "approve" | "reject" | "remove", reason: string) =>

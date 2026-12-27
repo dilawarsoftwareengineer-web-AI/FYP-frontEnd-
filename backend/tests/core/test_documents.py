@@ -151,14 +151,14 @@ def test_admin_review_resubmission_and_history(biz, db):
     assert run()["badge"] == "verified"
     admin = make_admin()
     url = f"/api/admin/documents/{tax}/review"
-    assert client.post(url, json={"decision": "approve", "reason": "looks right"}).status_code == 403
-    r = admin.post(url, json={"decision": "resubmission", "reason": "page two is missing"})
+    assert client.post(url, json={"decision": "approve", "reason_code": "documents_consistent", "reason": "looks right"}).status_code == 403
+    r = admin.post(url, json={"decision": "resubmission", "reason_code": "unreadable", "reason": "page two is missing"})
     assert r.status_code == 200 and r.json()["badge"] == "verified"  # a supporting document does not move the badge
     s = client.get("/api/verification/status").json()
     assert doc(s, "income_tax")["verification_status"] == "resubmission_required"
     assert doc(s, "income_tax")["review_reason"] == "page two is missing"
     scored = doc(s, "tax")["document_id"]
-    r = admin.post(f"/api/admin/documents/{scored}/review", json={"decision": "reject", "reason": "not the certificate"})
+    r = admin.post(f"/api/admin/documents/{scored}/review", json={"decision": "reject", "reason_code": "details_mismatch", "reason": "not the certificate"})
     assert r.json()["badge"] == "pending"
     upload("income_tax", name="again.pdf")
     assert doc(run(), "income_tax")["verification_status"] == "verified"
