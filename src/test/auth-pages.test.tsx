@@ -11,7 +11,7 @@ vi.mock("next/link", () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a>,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: m.replace }) }));
-vi.mock("@/providers/auth-provider", () => ({ useAuth: () => ({ login: m.login }), homeForRole: () => "/dashboard" }));
+vi.mock("@/providers/auth-provider", async (original) => ({ ...(await original<typeof import("@/providers/auth-provider")>()), useAuth: () => ({ login: m.login }) }));
 vi.mock("@/lib/api/endpoints", () => ({ authApi: { register: m.register, forgotPassword: m.forgot, resetPassword: m.reset } }));
 
 const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label, { exact: typeof label === "string" }), { target: { value } });
