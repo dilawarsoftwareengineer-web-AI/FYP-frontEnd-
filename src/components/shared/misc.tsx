@@ -707,7 +707,7 @@ export function DataTable<T>({
                     {selectable && checkbox(row, k, "mt-1")}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 font-medium text-ink">{mobileTitle.cell(row)}</div>
+                        <div className="min-w-0 font-medium wrap-anywhere text-ink">{mobileTitle.cell(row)}</div>
                         {mobileStatus && <div className="shrink-0">{mobileStatus.cell(row)}</div>}
                       </div>
                       {mobileFields.length > 0 && (

@@ -5,6 +5,7 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { KpiGrid, KpiTile, Table, Td } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, KpiSkeleton, LoadingBlock } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { ChartPanel, yearOnYear } from "@/components/charts/chart";
 import { DualModelAssessment } from "@/components/business/dual-model-assessment";
 import { V3AssessmentSection } from "@/components/business/v3-assessment";
@@ -91,6 +92,10 @@ export function BusinessAnalytics({ businessId }: { businessId: number }) {
   const established = d?.business_type === "established";
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-md font-semibold text-ink">Prediction (V1)</h2>
+        <Badge tone="success">Production</Badge>
+      </div>
       {a.isPending ? (
         <KpiSkeleton count={5} />
       ) : a.isError ? (

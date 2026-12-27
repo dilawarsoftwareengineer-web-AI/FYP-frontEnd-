@@ -5,6 +5,7 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
 import { Stat } from "@/components/shared/misc";
 import { ErrorState, LoadingBlock, QueryState } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { SeriesChart, yearOnYear } from "@/components/charts/chart";
 import { formatCurrency, formatPercentage, formatRatio, humanize, NOT_AVAILABLE } from "@/lib/utils";
@@ -44,6 +45,12 @@ export function AnalyticsPanel({ businessId, show }: { businessId: number; show?
   const established = a.data?.business_type === "established";
   return (
     <div className="space-y-6">
+      {show === "predictions" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-md font-semibold text-ink">Prediction (V1)</h2>
+          <Badge tone="success">Production</Badge>
+        </div>
+      )}
       {show === "financials" ? null : a.isPending ? (
         <LoadingBlock rows={2} />
       ) : a.isError ? (

@@ -6,6 +6,7 @@ import { businessApi } from "@/lib/api/endpoints";
 import type { V3Assessment } from "@/lib/api/types";
 import { Table, Td } from "@/components/shared/misc";
 import { ErrorState, InlineAlert, LoadingBlock } from "@/components/shared/states";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatCurrency, formatDateTime, humanize } from "@/lib/utils";
@@ -97,7 +98,10 @@ export function V3AssessmentSection({ businessId, latest }: { businessId: number
   return (
     <section className="space-y-3 rounded-lg border border-border bg-surface p-5" aria-label="Experimental business assessment">
       <div>
-        <h2 className="text-md font-semibold text-ink">Business assessment (V3, experimental)</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-md font-semibold text-ink">Business assessment (V3, experimental)</h2>
+          <Badge tone="warning">Experimental</Badge>
+        </div>
         <p className="mt-1 text-sm text-muted">
           Built on Pakistani data. Upload a financial statement PDF to compare it with your declared figures. The file is read and not
           kept; the figures found are saved. Your Trust Score, tier and the models above do not change.
