@@ -9,7 +9,11 @@ from sqlalchemy.orm import Session
 from app.recommendation.scoring import Candidate, rank, stage_of
 
 
-def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20, include_dismissed: bool = False) -> dict:
+SORTS = ("match", "trust_score", "revenue", "newest", "name")
+
+
+def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: int = 20, include_dismissed: bool = False,
+                            q: str | None = None, sort: str = "match", order: str = "desc") -> dict:
     import app.database.models as m
 
     # Row lock: concurrent requests for one investor would otherwise both delete and re-insert the cached
@@ -39,11 +43,26 @@ def compute_recommendations(db: Session, investor_id: int, page: int = 1, size: 
         RecommendationFeedback.investor_id == investor_id))}
     if not include_dismissed:
         rows = [r for r in rows if feedback.get(r["business_id"]) != "dismissed"]
+    # Searching and sorting only change what is shown; the ranking and match score above are unchanged.
+    if q and q.strip():
+        term = q.strip().lower()
+        rows = [r for r in rows if term in f"{by_id[r['business_id']].name} {by_id[r['business_id']].sector}".lower()]
+    latest = {i: max(b.financial_records, key=lambda f: f.year, default=None) for i, b in by_id.items()}
+    if sort != "match":
+        value = {"trust_score": lambda i: by_id[i].trust_score, "newest": lambda i: by_id[i].created_at,
+                 "revenue": lambda i: latest[i].revenue if latest[i] else None, "name": lambda i: by_id[i].name.lower()}[sort]
+        known = [r for r in rows if value(r["business_id"]) is not None]
+        known.sort(key=lambda r: value(r["business_id"]), reverse=order == "desc")
+        rows = known + [r for r in rows if value(r["business_id"]) is None]
+    elif order == "asc":
+        rows = rows[::-1]
     page, size = max(1, page), max(1, min(100, size))
     items = []
     for r in rows[(page - 1) * size: page * size]:
         b = by_id[r["business_id"]]
-        items.append({**r, "name": b.name, "sector": b.sector, "tier": b.tier, "badge": b.badge,
+        f = latest[b.id]
+        items.append({**r, "latest_year": f.year if f else None, "latest_revenue": float(f.revenue) if f else None,
+                      "latest_growth_rate": float(f.growth_rate) if f and f.growth_rate is not None else None, "name": b.name, "sector": b.sector, "tier": b.tier, "badge": b.badge,
                       "funding_sought": float(b.funding_sought), "city": b.city,
                       "average_rating": b.average_rating, "rating_count": b.rating_count,
                       "feedback": feedback.get(r["business_id"])})

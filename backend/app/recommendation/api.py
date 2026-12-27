@@ -1,6 +1,8 @@
 """API-14 GET /api/recommendations (FR-5.1 to FR-5.4)."""
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -18,6 +20,9 @@ router = APIRouter(prefix="/api", tags=["recommendations"])
 def recommendations(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
                     limit: int | None = Query(None, ge=1, le=100), offset: int | None = Query(None, ge=0),
                     include_dismissed: bool = Query(False),
+                    q: str | None = Query(None, max_length=100),
+                    sort: Literal["match", "trust_score", "revenue", "newest", "name"] = "match",
+                    order: Literal["asc", "desc"] = "desc",
                     user: User = Depends(require_role("investor")), db: Session = Depends(get_db)):
     inv = db.scalar(select(InvestorProfile).where(InvestorProfile.user_id == user.id))
     if inv is None:
@@ -25,4 +30,4 @@ def recommendations(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=1
     if limit is not None:  # SRS API-14 limit/offset form
         size = limit
         page = (offset or 0) // limit + 1
-    return compute_recommendations(db, inv.id, page, size, include_dismissed)
+    return compute_recommendations(db, inv.id, page, size, include_dismissed, q, sort, order)

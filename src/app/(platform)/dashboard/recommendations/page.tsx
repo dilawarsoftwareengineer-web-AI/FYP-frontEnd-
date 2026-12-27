@@ -11,8 +11,10 @@ import type { Recommendation } from "@/lib/api/types";
 import { PageHeader, Pagination, RatingLabel } from "@/components/shared/misc";
 import { EmptyState, ErrorState, QueryState, Skeleton } from "@/components/shared/states";
 import { Tabs } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { formatCurrency, formatRatio, formatRelativeTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { formatCurrency, formatPercentage, formatRatio, formatRelativeTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
 import { MatchBar, MatchReasons, reasonsOf } from "./match";
 
 const SIZE = 10;
@@ -76,8 +78,12 @@ function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; 
             </div>
           </div>
           <MatchReasons reasons={reasonsOf(r)} />
-          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-5">
-            <div><dt className="text-xs text-muted">Rating</dt><dd className="text-ink"><RatingLabel value={r.average_rating} /></dd></div>
+          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+            <div><dt className="text-xs text-muted">Stage</dt><dd className="text-ink">{r.stage ? humanize(r.stage) : NOT_AVAILABLE}</dd></div>
+            <div><dt className="text-xs text-muted">Funding sought</dt><dd className="text-ink">{r.funding_sought == null ? NOT_AVAILABLE : formatCurrency(r.funding_sought)}</dd></div>
+            <div><dt className="text-xs text-muted">Revenue{r.latest_year ? ` FY${r.latest_year}` : ""}</dt><dd className="text-ink">{r.latest_revenue == null ? NOT_AVAILABLE : formatCurrency(r.latest_revenue)}</dd></div>
+            <div><dt className="text-xs text-muted">Revenue growth</dt><dd className="text-ink">{r.latest_growth_rate == null ? NOT_AVAILABLE : formatPercentage(r.latest_growth_rate)}</dd></div>
+            <div><dt className="text-xs text-muted">Rating{r.rating_count ? ` (${r.rating_count})` : ""}</dt><dd className="text-ink"><RatingLabel value={r.average_rating} /></dd></div>
             <div><dt className="text-xs text-muted">Sector similarity</dt><dd className="text-ink">{formatRatio(r.sector_sim)}</dd></div>
             <div><dt className="text-xs text-muted">Stage match</dt><dd className="text-ink">{formatRatio(r.stage_match)}</dd></div>
             <div><dt className="text-xs text-muted">Ticket fit</dt><dd className="text-ink">{formatRatio(r.amount_compat)}</dd></div>
@@ -133,9 +139,13 @@ export default function RecommendationsPage() {
   const [showDismissed, setShowDismissed] = useState(false);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<number[]>([]);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("match");
+  const filtering = search.trim() !== "" || sort !== "match";
   const q = useQuery({
-    queryKey: ["recommendations", page, SIZE, showDismissed],
-    queryFn: async () => toPage(await recommendationApi.list(page, SIZE, showDismissed), page, SIZE),
+    queryKey: ["recommendations", page, SIZE, showDismissed, search.trim(), sort],
+    queryFn: async () => toPage(await recommendationApi.list(page, SIZE, showDismissed, {
+      q: search.trim() || undefined, sort, order: sort === "name" ? "asc" : "desc" }), page, SIZE),
     placeholderData: keepPreviousData,
   });
   const feedback = useMutation({
@@ -183,7 +193,7 @@ export default function RecommendationsPage() {
   return (
     <>
       <PageHeader
-        title="Recommendations"
+        title="Discovery Feed"
         description={
           basedOn ? (
             <>
@@ -223,12 +233,28 @@ export default function RecommendationsPage() {
           ) : undefined
         }
       />
+      {!noProfile && view === "recommended" && (
+        <div className="my-4 flex flex-wrap items-end gap-3">
+          <div className="min-w-48 flex-1">
+            <Input label="Search matches" type="search" value={search} placeholder="Name or sector" onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+          </div>
+          <Select label="Sort by" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}
+            options={[{ value: "match", label: "Match" }, { value: "trust_score", label: "Trust score" }, { value: "revenue", label: "Revenue" }, { value: "newest", label: "Date added" }, { value: "name", label: "Name" }]} />
+          <p className="pb-2 text-sm text-muted" role="status">{q.data ? `${q.data.total} match(es)` : ""}</p>
+          <Link href="/dashboard/discover" className={buttonClasses("ghost", "sm")}>More filters in Browse Businesses</Link>
+        </div>
+      )}
       {noProfile ? (
         <EmptyState
           icon={SlidersHorizontal}
           title="Set your investment preferences first"
-          description="Recommendations are calculated from your sectors, stages and ticket size."
-          action={<Link href="/dashboard/investor-profile" className={buttonClasses("primary")}>Set preferences</Link>}
+          description="Personalised matches need your sectors, stages and investment range. Browsing, messages, settings and help work without them."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/dashboard/investor-profile" className={buttonClasses("primary")}>Set investment preferences</Link>
+              <Link href="/dashboard/discover" className={buttonClasses("secondary")}>Browse businesses</Link>
+            </div>
+          }
         />
       ) : view === "saved" ? (
         <SavedList />
@@ -236,6 +262,9 @@ export default function RecommendationsPage() {
         <RecSkeleton />
       ) : q.isError ? (
         <ErrorState title="Could not load recommendations" error={q.error} onRetry={() => q.refetch()} />
+      ) : q.data.items.length === 0 && filtering ? (
+        <EmptyState icon={Compass} title="No match for this search" description="Clear the search to see all your matches."
+          action={<Button variant="secondary" size="sm" onClick={() => { setSearch(""); setSort("match"); }}>Clear</Button>} />
       ) : q.data.items.length === 0 ? (
         <EmptyState
           icon={Compass}

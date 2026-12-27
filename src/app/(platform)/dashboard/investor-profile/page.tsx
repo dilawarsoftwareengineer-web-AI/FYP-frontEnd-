@@ -120,6 +120,7 @@ function Form({ initial }: { initial: InvestorProfile | null }) {
       </fieldset>
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 sm:mx-0 sm:rounded-lg sm:border">
         <p className="mr-auto text-sm text-muted" aria-live="polite">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
+        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => { setF(initialRef); setErrors({}); }}>Cancel</Button>
         <Button type="submit" loading={save.isPending} loadingLabel="Saving">Save changes</Button>
       </div>
     </form>
