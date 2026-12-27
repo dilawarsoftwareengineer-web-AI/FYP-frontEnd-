@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
   if (sent) {
     return (
       <>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">Check your email</h1>
+        <h1 className="text-2xl font-bold text-ink">Check your email</h1>
         <InlineAlert tone="success" role="status" className="mt-6">
           If an account exists for {email}, a password reset link has been sent. The link expires after a short time and can be used once.
         </InlineAlert>
@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
   }
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Reset your password</h1>
+      <h1 className="text-2xl font-bold text-ink">Reset your password</h1>
       <p className="mt-1 text-base text-muted">Enter your account email and we will send a reset link.</p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <Input label="Email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} error={error ?? undefined} required />

@@ -63,7 +63,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold tracking-tight text-ink">Log in to your account</h1>
+      <h1 className="text-2xl font-bold text-ink">Log in to your account</h1>
       <p className="mt-1 text-base text-muted">Access your VentureBridge dashboard.</p>
       {error && (
         <InlineAlert tone="danger" className="mt-6">
@@ -82,7 +82,7 @@ export default function LoginPage() {
             <input ref={rememberRef} type="checkbox" className="size-4 rounded-sm accent-primary" />
             Remember me on this device
           </label>
-          <Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline">Forgot password?</Link>
+          <Link href="/forgot-password" className="text-sm font-medium text-primary hover:underline">Forgot password?</Link>
         </div>
         <Button type="submit" size="lg" className="w-full" loading={loading} loadingLabel="Logging in">
           Log in
