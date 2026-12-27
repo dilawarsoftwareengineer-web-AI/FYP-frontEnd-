@@ -33,3 +33,17 @@ This project has no such token and does not call these addresses.
 
 - The IRIS inquiry screens and what a reviewer can read there.
 - SECP's current fee and access rules from an SECP page.
+
+## Provider capability table (specification 7.6 G), 27 December 2026
+
+No live government query was made, so no row has an observed response from a government service.
+
+| Provider capability | Source | Access | Tested mode | Evidence and date | Missing | Next action |
+|---|---|---|---|---|---|---|
+| SECP company identity | SECP eServices | No documented API; no written permission | Portal review, synthetic records | `10-official-checks.spec.ts` 5/5, 27 Dec 2026 | Service and permission | Ask SECP whether an approved lookup exists |
+| FBR registration status | PRAL DI API 1.12 `Get_Reg_Type` | Token for invoicing integrators only | Not called | PRAL document read 27 Dec 2026 | Token, permission, taxpayer name | Ask FBR/PRAL about non-invoicing use |
+| FBR taxpayer identity and NTN | IRIS web inquiry | Manual | Portal review, synthetic records | Same demo | Confirmation of what the screen shows | A reviewer checks one consenting business |
+| Income tax Active Taxpayer List | IRIS | Manual | Unit tests only | `test_ts2_workflow.py` | Documented service | Same as above |
+| Return acknowledgment | Uploaded document | Manual | Unit tests only | `test_ts2_policy.py` | Issuer validation | Keep as evidence review |
+| Sales tax status | PRAL DI API `statl` | Token for invoicing integrators only | Not integrated | PRAL document | Token and permission | Only if the scope claims sales tax |
+| Automatic adapter interface | `app/trust/providers.py` | Internal | Test doubles only | `test_ts2_workflow.py` | A real provider | Register one when access is granted |
