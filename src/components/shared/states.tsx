@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { Banner } from "@astryxdesign/core/Banner";
+import { Skeleton as AstryxSkeleton } from "@astryxdesign/core/Skeleton";
 import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
 import { AlertCircle, Inbox, Lock, WifiOff, type LucideIcon } from "lucide-react";
 import { ApiError } from "@/lib/api/client";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-/** DESIGN_SPEC 3.10 skeleton: bg skeleton, radius sm, 150ms delay, 1.2s pulse (static under reduced motion). */
+/** Astryx Skeleton; size it with width and height classes. */
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("skeleton-pulse rounded-sm bg-skeleton", className)} aria-hidden />;
+  return <AstryxSkeleton className={cn("block", className)} />;
 }
 
 export function LoadingBlock({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
