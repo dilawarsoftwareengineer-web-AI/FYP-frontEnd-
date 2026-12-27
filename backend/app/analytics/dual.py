@@ -48,7 +48,7 @@ SPECS = {
         outcome="received_funding", outcome_text="Receives funding within 12 months", horizon_days=365,
         population="synthetic", population_text="Synthetic records generated for this project", calibrated=False,
         positive_text="Likely to be funded", negative_text="Unlikely to be funded",
-        sha256="0e367739abe4c00153e2950b66d260c85dcffb4a3ed0777a972fe3f30072d734",
+        sha256="b32a064a35813d001dc58cc07fc0f1d286957afc0b96d0ddfca778c1cdb56709",
         limitations=("Trained on synthetic data, so its real-world accuracy is unknown.",)),
     EXPERIMENTAL: ModelSpec(
         version="v2", name="SEC crowdfunding model", status="experimental",
