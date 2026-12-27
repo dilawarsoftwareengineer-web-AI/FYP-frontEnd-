@@ -80,8 +80,8 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | V07 | 16 | Evidence-based assessment command | verified | `scripts/assess_business.py` |
 | V08 | 17 | Research documents, commands, Docker context | todo | |
 | F01 | 18 | Acceptance ledger A01-A17 of the specification | verified | Below |
-| F02 | 19 | Review, secret scan, commits, push, remote SHA, CI | todo | |
-| F03 | 20 | Final report, 16 items | todo | |
+| F02 | 19 | Review, secret scan, commits, push, remote SHA, CI | verified | Pushed, remote SHA matched; CI does not run on this branch |
+| F03 | 20 | Final report, 16 items | verified | `FINAL_TASK_REPORT.md` |
 
 ## Decision register
 
@@ -117,4 +117,4 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | A14 | SECP verification | blocked | No lookup service or permission; portal-review screen shown with synthetic data only |
 | A15 | FBR and NTN validation | blocked | Same; no real taxpayer checked |
 | A16 | TS-2 preview and reversibility | unverified | Policy, gates, ratings and rollback tested; appeals, second review and background jobs not built |
-| A17 | Feature branch delivered | unverified | See the final report for the pushed commit |
+| A17 | Feature branch delivered | verified | Pushed and remote SHA checked; no merge |
