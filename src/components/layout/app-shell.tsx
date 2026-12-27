@@ -12,7 +12,7 @@ import {
   AlertTriangle, BarChart3, Bell, Bot, Briefcase, Building2, Columns3, Cpu, FileText, Flag, History, Home,
   LogOut, MessageSquare, Search, Settings, Shield, SlidersHorizontal, Star, Table2, Target, User, Users,
   type LucideIcon, Trophy } from "lucide-react";
-import { useAuth } from "@/providers/auth-provider";
+import { homeForRole, useAuth } from "@/providers/auth-provider";
 import { NAV, canAccess, isActive, type NavItem } from "@/lib/navigation";
 import { notificationApi, toPage } from "@/lib/api/endpoints";
 import type { Role } from "@/lib/api/types";
@@ -361,7 +361,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [status, router, pathname]);
 
   useEffect(() => {
-    if (user?.role === "admin" && pathname === "/dashboard") router.replace("/dashboard/admin");
+    // Only businesses use the generic overview; the other roles have their own landing page.
+    if (user && user.role !== "business" && pathname === "/dashboard") router.replace(homeForRole(user.role));
   }, [user, pathname, router]);
 
   const crumbs = useAutoCrumbs(user?.role ?? "business", pathname);
@@ -386,9 +387,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const allowed = canAccess(user.role, pathname);
+  const redirecting = user.role !== "business" && pathname === "/dashboard";
 
   return (
+    // Keyed by account: a switch remounts the whole shell, so no component keeps the previous user's state.
     <AstryxAppShell
+      key={`${user.user_id}:${user.role}`}
       height="auto"
       variant="surface"
       sideNav={<Sidebar role={user.role} pathname={pathname} collapsed={collapsed} onCollapsedChange={setCollapsed} />}
@@ -407,7 +411,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
     >
       <div id="main" className="mx-auto w-full max-w-(--container-content) px-4 pb-10 pt-6 md:px-6 xl:px-8">
-        {allowed ? children : <ForbiddenState />}
+        {redirecting ? <LoadingBlock rows={2} /> : allowed ? children : <ForbiddenState />}
       </div>
     </AstryxAppShell>
   );

@@ -27,8 +27,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
   ],
   investor: [
-    { label: "Overview", href: "/dashboard", icon: "home" },
-    { label: "Recommendations", href: "/dashboard/recommendations", icon: "target", group: "Deal flow" },
+    { label: "Discovery Feed", href: "/dashboard/recommendations", icon: "target", group: "Deal flow" },
     { label: "Discover Businesses", href: "/dashboard/discover", icon: "search", group: "Deal flow" },
     { label: "Rankings", href: "/dashboard/rankings", icon: "trophy", group: "Deal flow" },
     { label: "Compare Businesses", href: "/dashboard/compare", icon: "columns", group: "Deal flow" },

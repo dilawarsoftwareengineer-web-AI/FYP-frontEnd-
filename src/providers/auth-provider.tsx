@@ -2,9 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, onUnauthorized } from "@/lib/api/client";
+import { ApiError, onUnauthorized, resetCsrfCache } from "@/lib/api/client";
 import { authApi } from "@/lib/api/endpoints";
 import { deviceKeys } from "@/lib/e2e";
+import { announceAuthChange, ME_KEY, onAuthChange, switchIdentity } from "@/lib/session";
+import { canAccess } from "@/lib/navigation";
 import type { CurrentUser, Role } from "@/lib/api/types";
 
 export type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
@@ -20,28 +22,44 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-export const ME_KEY = ["auth", "me"] as const;
+export { ME_KEY };
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
   const me = useQuery({
     queryKey: ME_KEY,
     queryFn: async () => {
+      let next: CurrentUser | null;
       try {
-        return await authApi.me();
+        next = await authApi.me();
       } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
+        if (!(e instanceof ApiError && e.status === 401)) throw e;
+        next = null;
       }
+      // A different account than the one on screen: drop its data before anything renders it.
+      switchIdentity(qc, next);
+      return next;
     },
     staleTime: 5 * 60_000,
+    refetchOnWindowFocus: "always",
     retry: 1,
   });
 
   useEffect(
     () =>
       onUnauthorized(() => {
+        switchIdentity(qc, null);
         qc.setQueryData(ME_KEY, null);
+      }),
+    [qc],
+  );
+
+  // Another tab signed in or out. The cookie is shared, so show a neutral state and ask who we are now.
+  useEffect(
+    () =>
+      onAuthChange(() => {
+        resetCsrfCache();
+        void qc.resetQueries({ queryKey: ME_KEY });
       }),
     [qc],
   );
@@ -49,8 +67,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       await authApi.login(email, password);
+      // A slow identity request started before this sign-in must not overwrite it.
+      await qc.cancelQueries();
+      resetCsrfCache();
       const user = await authApi.me();
+      switchIdentity(qc, user);
       qc.setQueryData(ME_KEY, user);
+      announceAuthChange();
       return user;
     },
     [qc],
@@ -61,8 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
     } finally {
       await deviceKeys.clear();
-      qc.clear();
+      await qc.cancelQueries();
+      resetCsrfCache();
+      // Never qc.clear(): it detaches the identity query and the header keeps the old account.
+      switchIdentity(qc, null);
       qc.setQueryData(ME_KEY, null);
+      announceAuthChange();
     }
   }, [qc]);
 
@@ -99,4 +126,11 @@ export function useAuth() {
 
 export function homeForRole(role: Role): string {
   return role === "admin" ? "/dashboard/admin" : role === "investor" ? "/dashboard/recommendations" : "/dashboard";
+}
+
+/** Where to go after sign-in: the requested page only if this role may open it. */
+export function landingPath(role: Role, next: string | null): string {
+  if (!next || !next.startsWith("/dashboard")) return homeForRole(role);
+  const path = next.split(/[?#]/)[0];
+  return path === "/dashboard" || !canAccess(role, path) ? homeForRole(role) : next;
 }

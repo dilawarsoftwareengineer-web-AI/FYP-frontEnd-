@@ -8,12 +8,11 @@ import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/shared/states";
 import { PasswordField } from "../_components/password-field";
 import { ApiError } from "@/lib/api/client";
-import { homeForRole, useAuth } from "@/providers/auth-provider";
+import { landingPath, useAuth } from "@/providers/auth-provider";
 
-function safeNext(): string | null {
+function requestedNext(): string | null {
   if (typeof window === "undefined") return null;
-  const n = new URLSearchParams(window.location.search).get("next");
-  return n && n.startsWith("/dashboard") ? n : null;
+  return new URLSearchParams(window.location.search).get("next");
 }
 
 // Only the address is kept, never the password; the session itself is an HttpOnly cookie set by the server.
@@ -51,7 +50,7 @@ export default function LoginPage() {
       const user = await login(email.trim(), password);
       if (rememberRef.current?.checked) window.localStorage.setItem(REMEMBER_KEY, email.trim());
       else window.localStorage.removeItem(REMEMBER_KEY);
-      router.replace(safeNext() ?? homeForRole(user.role));
+      router.replace(landingPath(user.role, requestedNext()));
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) setError("Incorrect email or password.");
       else if (err instanceof ApiError && err.status === 429) setError("Too many attempts. Please wait 15 minutes and try again.");
