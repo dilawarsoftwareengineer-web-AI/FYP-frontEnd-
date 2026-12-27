@@ -100,6 +100,8 @@ const STATUS_TONE: Record<string, BadgeTone> = {
   in_review: "warning",
   open: "warning",
   needs_review: "warning",
+  under_review: "warning",
+  resubmission_required: "danger",
   degraded: "warning",
   failed: "danger",
   rejected: "danger",

@@ -93,6 +93,8 @@ If you created `.env` before 2026-12-25, rename `JWT_SECRET` to `SECRET_KEY` (se
 
 The funding model is trained on **synthetic** data (`python -m ml.train`). `python -m ml.sec_download` fetches SEC filings for a planned real dataset; it needs `SEC_CONTACT_EMAIL`. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
 
+Document verification has separate sections for the NTN certificate, income tax return, bank certificate, address proof, business activity evidence and CNIC, plus the registration certificate. It is document-based only. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
+
 ### Demo data
 
 Synthetic, `[DEMO]`-prefixed data. Passwords come from the environment; none are hard-coded.

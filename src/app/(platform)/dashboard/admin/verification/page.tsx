@@ -43,6 +43,17 @@ function Evidence({ businessId }: { businessId: number }) {
     },
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const [review, setReview] = useState<{ id: number; label: string; decision: "approve" | "reject" } | null>(null);
+  const reviewDocument = useMutation({
+    mutationFn: ({ id, decision, reason }: { id: number; decision: "approve" | "reject"; reason: string }) => adminExtraApi.reviewDocument(id, decision, reason),
+    onSuccess: () => {
+      toast.success("Decision recorded for this document. The business has been notified.");
+      setReview(null);
+      qc.invalidateQueries({ queryKey: ["admin", "evidence-detail", businessId] });
+      qc.invalidateQueries({ queryKey: ["admin", "verifications"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const q = useQuery({ queryKey: ["admin", "evidence-detail", businessId], queryFn: () => adminExtraApi.evidenceDetail(businessId) });
   const [busy, setBusy] = useState<number | null>(null);
   const preview = async (docId: number) => {
@@ -81,6 +92,8 @@ function Evidence({ businessId }: { businessId: number }) {
             </ul>
           </div>
         )}
+        <p className="mb-2 text-sm text-ink">NTN entered by the business: {d.ntn_number ?? "not entered"}</p>
+        {d.income_tax_exception && <p className="mb-2 text-sm text-ink">Why no tax return applies (stated by the business): {d.income_tax_exception}</p>}
         <Table head={["Document", "Status", "OCR confidence", "Extracted field match", ""]} caption="Uploaded verification documents with OCR results" bordered>
           {d.documents.map((doc) => {
             const r = d.results.find((x) => x.document_id === doc.document_id);
@@ -90,6 +103,10 @@ function Evidence({ businessId }: { businessId: number }) {
                   <div className="font-medium text-ink">{humanize(doc.doc_type)}</div>
                   <div className="text-xs text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</div>
                   {doc.message && <div className="mt-1 text-xs text-muted">{doc.message}</div>}
+                  {r?.extracted && Object.keys(r.extracted).length > 0 && (
+                    <div className="mt-1 text-xs text-ink">{Object.entries(r.extracted).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ")}</div>
+                  )}
+                  {r?.findings?.map((f) => <div key={f.code} className="mt-1 text-xs text-danger">{f.message}</div>)}
                 </Td>
                 <Td className="align-top"><StatusBadge dot status={doc.status} /></Td>
                 <Td className="align-top tabular">
@@ -99,9 +116,11 @@ function Evidence({ businessId }: { businessId: number }) {
                 </Td>
                 <Td className="align-top text-sm">{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</Td>
                 <Td className="align-top">
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-col items-start gap-1">
                     <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${humanize(doc.doc_type)}`}>Preview</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label: humanize(doc.doc_type) })} aria-label={`Request re-upload of ${humanize(doc.doc_type)}`}>Request re-upload</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label: humanize(doc.doc_type), decision: "approve" })} aria-label={`Approve ${humanize(doc.doc_type)}`}>Approve</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label: humanize(doc.doc_type), decision: "reject" })} aria-label={`Reject ${humanize(doc.doc_type)}`}>Reject</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label: humanize(doc.doc_type) })} aria-label={`Request re-upload of ${humanize(doc.doc_type)}`}>Re-upload</Button>
                   </div>
                 </Td>
               </tr>
@@ -111,6 +130,16 @@ function Evidence({ businessId }: { businessId: number }) {
         </>
       )}
     </QueryState>
+    <ReasonDialog
+      open={!!review}
+      title={review ? `${review.decision === "approve" ? "Approve" : "Reject"} ${review.label}` : ""}
+      description="This decides one document. The business badge is decided with the Approve and Reject buttons below."
+      confirmLabel={review?.decision === "approve" ? "Approve document" : "Reject document"}
+      destructive={review?.decision === "reject"}
+      loading={reviewDocument.isPending}
+      onClose={() => setReview(null)}
+      onConfirm={(reason) => review && reviewDocument.mutate({ id: review.id, decision: review.decision, reason })}
+    />
     <ReasonDialog
       open={!!reupload}
       title={reupload ? `Request a new ${reupload.label} document` : ""}

@@ -30,8 +30,10 @@ class BusinessProfileIn(BaseModel):
     year_established: int
     funding_sought: Decimal = Field(gt=0, max_digits=18, decimal_places=2)
     business_type: Literal["startup", "established"]
+    ntn_number: str | None = Field(default=None, max_length=16, pattern=r"^$|^\d{7}-?\d?$")
+    business_address: str | None = Field(default=None, max_length=300)
 
-    @field_validator("name", "sector", "owner_name", "registration_number", "city", "description")
+    @field_validator("name", "sector", "owner_name", "registration_number", "city", "description", "business_address")
     @classmethod
     def _strip(cls, v):
         return v.strip() if isinstance(v, str) else v

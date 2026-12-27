@@ -26,6 +26,7 @@ from app.reviews.models import ProfileReport
 from app.database.models import InvestorProfile
 from app.security.deps import require_role
 from app.storage import service as storage
+from app.verification import engine
 from app.verification import service as verification
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -46,6 +47,10 @@ class Reasoned(BaseModel):
 
 class OverrideIn(Reasoned):
     decision: Literal["approve", "reject"]
+
+
+class DocumentReviewIn(Reasoned):
+    decision: Literal["approve", "reject", "resubmission"]
 
 
 class ModerationIn(Reasoned):
@@ -107,7 +112,8 @@ def _details(reason: str, batch: str | None, **extra) -> dict:
 
 
 def _doc_out(d: VerificationDocument) -> dict:
-    return {"id": d.id, "doc_type": d.doc_type, "original_filename": d.original_filename, "content_type": d.content_type,
+    return {"review_status": d.review_status, "review_reason": d.review_reason, "removed_at": _iso(d.removed_at),
+            "id": d.id, "doc_type": d.doc_type, "original_filename": d.original_filename, "content_type": d.content_type,
             "size_bytes": d.size_bytes, "status": d.status, "status_message": d.status_message, "uploaded_at": _iso(d.uploaded_at),
             "processed_at": _iso(d.processed_at)}
 
@@ -132,11 +138,13 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
     history = db.scalars(select(TrustScoreRecord).where(TrustScoreRecord.business_id == bp.id).order_by(TrustScoreRecord.id.desc())).all()
     return {
         "business": business_out(bp, full=True),
+        "income_tax_exception": bp.income_tax_exception,
         "fraud_indicators": verification.latest_computed_details(db, bp.id).get("fraud_indicators", []),
         "documents": [_doc_out(d) for d in docs],
         "results": [{"id": r.id, "document_id": r.document_id, "ocr_engine": r.ocr_engine, "field_similarities": r.field_similarities,
                      "similarity": r.similarity, "rules_passed": r.rules_passed, "rules_total": r.rules_total,
-                     "rule_details": r.rule_details, "created_at": _iso(r.created_at)} for r in results],
+                     "rule_details": r.rule_details, "extracted": r.extracted or {},
+                     "findings": (r.findings or {}).get("items", []), "created_at": _iso(r.created_at)} for r in results],
         "trust_history": [{"id": t.id, "score": t.score, "badge": t.badge, "source": t.source, "reason": t.reason, "actor_id": t.actor_id,
                            "created_at": _iso(t.created_at)} for t in history],
     }
@@ -169,7 +177,10 @@ def _apply_override(db: Session, admin: User, business_id: int, decision: str, r
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     # The Trust Score itself is left as computed; the override sets the badge and is recorded with its reason.
     bp.badge = "verified" if decision == "approve" else "not_verified"
-    document_set = verification.document_set_key(verification.latest_documents(db, bp.id), verification.profile_dict(bp))
+    for d in verification.latest_documents(db, bp.id).values():
+        _mark_reviewed(db, admin, d, "approved" if decision == "approve" else "rejected", reason)
+    db.flush()
+    document_set = verification.review_key(db, bp)
     db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge=bp.badge, source="override", reason=reason, actor_id=admin.id,
                             details={"document_set": document_set}))
     audit(db, admin.id, "admin.verification_override", "business_profile", bp.id,
@@ -195,6 +206,7 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     bp.badge = "pending"
     d.status_message = f"Re-upload requested by an administrator: {body.reason}"[:500]
+    _mark_reviewed(db, admin, d, "resubmission_required", body.reason)
     db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge="pending", source="reupload", reason=body.reason,
                             actor_id=admin.id, details={"document_id": d.id, "doc_type": d.doc_type}))
     audit(db, admin.id, "admin.reupload_requested", "verification_document", d.id,
@@ -204,6 +216,37 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     intelligence.recompute_tier(db, bp.id)
     db.refresh(bp)
     return {"business_id": bp.id, "document_id": d.id, "badge": bp.badge, "status_message": d.status_message}
+
+
+def _mark_reviewed(db: Session, admin: User, d: VerificationDocument, decision: str, reason: str) -> None:
+    d.review_status, d.review_reason, d.reviewed_by = decision, reason, admin.id
+    d.reviewed_at = datetime.now(timezone.utc)
+    verification.add_event(db, d, decision, reason, admin.id)
+
+
+@router.post("/documents/{document_id}/review", responses=errors(401, 403, 404, 409, 422))
+def review_document(document_id: int, body: DocumentReviewIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Approve, reject or ask again for one document. The business badge is decided separately (override)."""
+    d = db.get(VerificationDocument, document_id)
+    if not d or d.removed_at is not None:
+        raise not_found("Document")
+    bp = db.get(BusinessProfile, d.business_id)
+    decision = {"approve": "approved", "reject": "rejected", "resubmission": "resubmission_required"}[body.decision]
+    _mark_reviewed(db, admin, d, decision, body.reason)
+    badge_change = decision != "approved" and d.doc_type in engine.DOC_TYPES
+    if badge_change:  # a refused scored document cannot keep the business Verified
+        bp.badge = "pending"
+        db.add(TrustScoreRecord(business_id=bp.id, score=bp.trust_score, badge="pending", source="reupload",
+                                reason=body.reason, actor_id=admin.id, details={"document_id": d.id, "doc_type": d.doc_type}))
+    audit(db, admin.id, "admin.document_reviewed", "verification_document", d.id,
+          {"reason": body.reason, "business_id": bp.id, "doc_type": d.doc_type, "decision": decision})
+    title = {"approved": "approved", "rejected": "rejected", "resubmission_required": "needs to be submitted again"}[decision]
+    notify(db, bp.user_id, "verification", f"Your {d.doc_type.replace('_', ' ')} document {title}", body.reason,
+           "/dashboard/verification")
+    db.commit()
+    if badge_change:
+        intelligence.recompute_tier(db, bp.id)
+    return {"document_id": d.id, "review_status": d.review_status, "badge": bp.badge}
 
 
 def _alert_out(a: FraudAlert) -> dict:

@@ -37,6 +37,9 @@ def get_my_profile(user: User = Depends(business_only), db: Session = Depends(ge
 def upsert_my_profile(body: BusinessProfileIn, user: User = Depends(business_only), db: Session = Depends(get_db)):
     bp = db.scalar(select(BusinessProfile).where(BusinessProfile.user_id == user.id))
     data = body.model_dump()
+    for optional in ("ntn_number", "business_address"):  # clients that do not send them must not erase them
+        if optional not in body.model_fields_set:
+            data[optional] = getattr(bp, optional) if bp is not None else None
     created = bp is None
     if created:
         bp = BusinessProfile(user_id=user.id, badge="not_verified", **data)

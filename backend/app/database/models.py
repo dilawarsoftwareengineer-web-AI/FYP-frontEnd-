@@ -27,7 +27,7 @@ BADGES = ("verified", "pending", "not_verified")
 TIERS = ("tier_1", "tier_2", "tier_3")
 BUSINESS_TYPES = ("startup", "established")
 STAGES = ("early", "growth", "established")
-DOC_TYPES = ("registration", "tax", "cnic")
+DOC_TYPES = ("registration", "tax", "cnic", "income_tax", "bank", "address", "activity", "cnic_back")
 DOC_STATUSES = ("uploaded", "processing", "processed", "unreadable", "failed")
 REVIEW_STATUSES = ("pending", "approved", "rejected", "removed")
 INTRO_STATUSES = ("pending", "accepted", "declined")
@@ -96,6 +96,9 @@ class BusinessProfile(TimestampMixin, Base):
     tier_score: Mapped[float | None] = mapped_column(Float, index=True)  # ranking score 0-1; NULL = not rankable
     average_rating: Mapped[float | None] = mapped_column(Float)
     rating_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    ntn_number: Mapped[str | None] = mapped_column(String(16))
+    business_address: Mapped[str | None] = mapped_column(String(300))
+    income_tax_exception: Mapped[str | None] = mapped_column(Text)  # why no return applies, for admin review
 
     user: Mapped[User] = relationship(back_populates="business_profile")
     financial_records: Mapped[list["FinancialRecord"]] = relationship(back_populates="business", cascade="all, delete-orphan", order_by="FinancialRecord.year")
@@ -200,6 +203,23 @@ class VerificationDocument(Base):
     status_message: Mapped[str | None] = mapped_column(String(500))
     uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    review_status: Mapped[str | None] = mapped_column(String(24))  # approved | rejected | resubmission_required
+    review_reason: Mapped[str | None] = mapped_column(Text)
+    reviewed_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL", name="fk_vd_reviewer"))
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DocumentEvent(Base):
+    """Verification history of one document: upload, processing outcome, review, removal."""
+    __tablename__ = "document_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("verification_documents.id", ondelete="CASCADE"), index=True, nullable=False)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class VerificationResult(Base):
@@ -213,6 +233,8 @@ class VerificationResult(Base):
     rules_passed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     rules_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     rule_details: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    extracted: Mapped[dict | None] = mapped_column(JSON)  # sensitive numbers masked
+    findings: Mapped[dict | None] = mapped_column(JSON)  # {"matched": n, "items": [...]}
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 

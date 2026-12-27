@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from app.database.models import BusinessProfile, BusinessProfileVersion, FinancialRecord
 
 PROFILE_FIELDS = ("name", "owner_name", "owner_cnic", "registration_number", "sector", "description", "city",
-                  "year_established", "funding_sought", "business_type")
-IDENTITY_FIELDS = ("name", "owner_name", "owner_cnic", "registration_number")
+                  "year_established", "funding_sought", "business_type", "ntn_number", "business_address")
+IDENTITY_FIELDS = ("name", "owner_name", "owner_cnic", "registration_number", "ntn_number", "business_address")
 
 
 def money(v: Decimal | None) -> str | None:
@@ -69,7 +69,8 @@ def business_out(bp: BusinessProfile, *, full: bool, include_financials: bool = 
         "owner_cnic": bp.owner_cnic if full else mask_cnic(bp.owner_cnic),
     }
     if full:
-        out.update({"owner_name": bp.owner_name, "registration_number": bp.registration_number})
+        out.update({"owner_name": bp.owner_name, "registration_number": bp.registration_number,
+                    "ntn_number": bp.ntn_number, "business_address": bp.business_address})
     if include_financials:
         out["financials"] = [financial_out(r, bp.business_type) for r in sorted(bp.financial_records, key=lambda r: r.year)]
     return out

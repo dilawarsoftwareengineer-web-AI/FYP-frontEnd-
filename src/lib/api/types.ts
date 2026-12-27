@@ -99,7 +99,7 @@ export interface PortfolioEntry {
   year?: number | null;
 }
 
-export type DocType = "registration" | "tax" | "cnic";
+export type DocType = "registration" | "tax" | "cnic" | "income_tax" | "bank" | "address" | "activity" | "cnic_back";
 export type DocumentStatus =
   | "uploaded"
   | "processing"
@@ -124,7 +124,44 @@ export interface VerificationDocument {
   message?: string | null;
 }
 
+export type DocumentVerificationStatus = "pending" | "processing" | "under_review" | "verified" | "rejected" | "resubmission_required";
+
+export interface SectionDocument {
+  document_id: number;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  uploaded_at: string;
+  message: string | null;
+  verification_status: DocumentVerificationStatus;
+  review_reason: string | null;
+  extracted: Record<string, string>;
+  findings: { code: string; message: string }[];
+  removable: boolean;
+}
+
+export interface VerificationSection {
+  key: string;
+  title: string;
+  requirement: string;
+  description: string;
+  items: { doc_type: DocType; label: string; document: SectionDocument | null }[];
+}
+
+export interface DocumentEvent {
+  id: number;
+  doc_type: DocType;
+  filename: string;
+  status: string;
+  reason: string | null;
+  created_at: string;
+}
+
 export interface VerificationStatus {
+  sections?: VerificationSection[];
+  ntn_number?: string | null;
+  business_address?: string | null;
+  income_tax_exception?: string | null;
   under_review?: boolean;
   trust_score: number | null;
   badge: Badge | null;

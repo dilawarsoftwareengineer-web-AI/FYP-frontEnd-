@@ -1,5 +1,5 @@
 import type { Envelope, StoredChatKey } from "@/lib/e2e";
-import { api, type QueryValue } from "./client";
+import { API_BASE_URL, api, type QueryValue } from "./client";
 import type * as T from "./types";
 import * as A from "./adapters";
 
@@ -84,6 +84,11 @@ export const verificationApi = {
     fd.append("file", file);
     return api.upload<{ document_id: number; status: string }>("/api/documents", fd);
   },
+  saveDetails: async (d: { ntn_number?: string; business_address?: string; income_tax_exception?: string }) =>
+    A.adaptVerificationStatus(await api.put<Raw>("/api/verification/details", d)),
+  remove: (documentId: number) => api.delete<void>(`/api/documents/${documentId}`),
+  history: () => api.get<{ items: T.DocumentEvent[] }>("/api/verification/history"),
+  fileUrl: (documentId: number) => `${API_BASE_URL}/api/documents/${documentId}/file`,
 };
 
 export const recommendationApi = {
@@ -180,10 +185,14 @@ export interface AdminOcrResult {
   rules_passed: number | null;
   rules_total: number | null;
   rule_details: unknown;
+  extracted?: Record<string, string>;
+  findings?: { code: string; message: string }[];
   created_at: string | null;
 }
 export interface AdminTrustRecord { id: number; score: number | null; badge: string; source: string | null; reason: string | null; created_at: string | null }
 export interface AdminEvidenceDetail {
+  ntn_number?: string | null;
+  income_tax_exception?: string | null;
   documents: T.VerificationDocument[];
   results: AdminOcrResult[];
   trust_history: AdminTrustRecord[];
@@ -218,6 +227,8 @@ export const adminExtraApi = {
     const d = await api.get<Raw>(`/api/admin/verifications/${businessId}`);
     return {
       documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [],
+      ntn_number: ((d.business as Raw | undefined)?.ntn_number as string | null) ?? null,
+      income_tax_exception: (d.income_tax_exception as string | null) ?? null,
       results: Array.isArray(d.results) ? (d.results as AdminOcrResult[]) : [],
       trust_history: Array.isArray(d.trust_history) ? (d.trust_history as AdminTrustRecord[]) : [],
       fraud_indicators: Array.isArray(d.fraud_indicators) ? (d.fraud_indicators as AdminEvidenceDetail["fraud_indicators"]) : [],
@@ -225,6 +236,8 @@ export const adminExtraApi = {
   },
   /** GET /api/admin/documents/{id}/file (audited, SEC-6). */
   documentFile: (documentId: number) => api.blob(`/api/admin/documents/${documentId}/file`),
+  reviewDocument: (documentId: number, decision: "approve" | "reject" | "resubmission", reason: string) =>
+    api.post<{ review_status: string; badge: string }>(`/api/admin/documents/${documentId}/review`, { decision, reason }),
   timeseries: (period: number, bucket: "day" | "week") =>
     api.get<AdminTimeSeries>("/api/admin/analytics/timeseries", { period, bucket }),
   jobs: (q: { status?: string; kind?: string; limit?: number; offset?: number }) =>
