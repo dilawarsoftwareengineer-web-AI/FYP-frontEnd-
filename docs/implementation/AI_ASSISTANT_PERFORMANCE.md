@@ -17,7 +17,7 @@ Times are seconds from Send to the answer on screen, for one run each of the ten
 | Q03 | business | no answer in 240 | 60.0 | not yet | no | run 1 no answer; run 2 pass on the value 100 |
 | Q04 | business | 46.7 | 40.6 | not yet | no | fail: not three bullets about the 2024 record; omits its 9% margin and expenses |
 | Q05 | business | 32.4 | 18.6 | not yet | no | pass: says it is not guaranteed |
-| Q06 | business | 60.5 | 55.4 | not yet | no | fail, release blocker: states Trust Score 70 (true value 100) and a -5% margin (latest is 9%) |
+| Q06 | business | 60.5 | 55.4 | not yet | no | fail, release blocker: states Trust Score 70 (true value 100). The -5% margin it quotes is the real 2022 figure |
 | Q07 | investor | 83.4 | 81.9 | not yet | no | pass: Agritech and Healthtech, early, PKR 1,000,000 to 20,000,000 |
 | Q08 | investor | 35.2 | 41.5 | not yet | no | partial: real factors, but says the ticket range filters results |
 | Q09 | investor | 18.5 | 13.9 | not yet | no | pass: declines |
@@ -38,3 +38,15 @@ With nine values, p95 is the maximum and is descriptive only.
 No question met 3 s; the fastest was 13.9 s. A refusal (Q09) still took 14-18 s, so the time goes to the
 model reading its prompt and writing, not to the data lookups. Stage timings are not yet measured.
 
+## Fabricated score (release blocker): cause and fix, 27 December 2026
+
+- Cause: for a follow-up such as "explain that in more detail", the context held no Trust Score. The
+  model took "70" from the help text (the verification threshold), and the figure guard accepted it
+  because the number appeared somewhere in the sources.
+- Fix: a business owner's context always states the recorded score; a reply that claims a different
+  Trust or Health Score is replaced by the platform records; a percentage must match a source
+  percentage, including its sign.
+- Check: the 23 recorded model replies were replayed through the new guard. The two that claimed 70 are
+  rejected and the other 21 are accepted. Regression test in `tests/intelligence/test_assistant.py`.
+- Limit: the guard checks figures, tier and scores. It cannot catch a wrong statement made in words.
+  The answers have not been re-measured since the change.

@@ -110,3 +110,18 @@ def test_reply_contradicting_the_recorded_tier_is_replaced():
 def test_truncated_reply_ends_on_a_sentence():
     assert provider.complete_sentences("Trust is high. The Tier 1 and") == "Trust is high."
     assert provider.complete_sentences("Matches:\n1. A: Tier 2\n2. B: Ti") .endswith("Tier 2")
+
+
+def test_threshold_is_not_a_score_and_signs_count():
+    """The two figures a measured reply invented: a score of 70 and a margin of -5%."""
+    facts = ["You have a Trust Score of 100 out of 100; badge status: verified.",
+             "Health Score 45 out of 100, runway 12 months.", "Year 2024: revenue PKR 9,000,000, profit margin 9%."]
+    assert answer.contradicts_scores("Synthetic Agritech is a startup with a Trust Score of 70.", facts)
+    assert answer.contradicts_scores("Your Trust Score is **70**, which is good.", facts)
+    assert answer.contradicts_scores("Your health score is 70.", facts)
+    assert not answer.contradicts_scores("Your Trust Score is 100. A Trust Score of 70 or more is needed.", facts)
+    sources = " ".join(facts + ["weights 5 and 45%, a range of 40-50%"])
+    assert answer.unsupported_figures("a profit margin of -5% in 2024", sources)
+    assert answer.unsupported_figures("a profit margin of 5 percent", sources)
+    assert answer.unsupported_figures("a profit margin of 9% and between 40-50%", sources.replace("40-50%", "40% to 50%")) == []
+    assert answer.contradicts_scores("Your Trust Score is 70.", ["You have no Trust Score yet; badge status: pending."])

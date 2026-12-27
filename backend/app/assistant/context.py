@@ -49,9 +49,10 @@ def _business_facts(db: Session, b, want: set[str]) -> list[tuple[str, str]]:
 
     facts = [("Profile", f"Your business is {b.name}, a {b.business_type} in the {b.sector} sector, established {b.year_established}, "
                          f"seeking {_money(b.funding_sought)}.")]
+    # Always given: without it a follow-up question left the model to take the 70 threshold for the score.
+    score = "no Trust Score yet" if b.trust_score is None else f"a Trust Score of {b.trust_score} out of 100"
+    facts.append(("Verification", f"You have {score}; badge status: {b.badge.replace('_', ' ')}."))
     if "trust" in want or not want:
-        score = "no Trust Score yet" if b.trust_score is None else f"a Trust Score of {b.trust_score} out of 100"
-        facts.append(("Verification", f"You have {score}; badge status: {b.badge.replace('_', ' ')}."))
         docs = db.execute(select(m.VerificationDocument.doc_type, m.VerificationDocument.status)
                           .where(m.VerificationDocument.business_id == b.id, m.VerificationDocument.removed_at.is_(None))
                           .order_by(m.VerificationDocument.id)).all()
