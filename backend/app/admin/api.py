@@ -10,12 +10,12 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.businesses.service import business_out, mask_cnic
+from app.businesses.service import business_out, mask_cnic, version_out
 from app.core import intelligence
 from app.core.audit import audit
 from app.core.errors import AppError, not_found
 from app.core.pagination import PageParams, paginate
-from app.database.models import (AuditLog, BusinessProfile, Conversation, FraudAlert, Introduction, ModerationRecord, Recommendation,
+from app.database.models import (AuditLog, BusinessProfile, BusinessProfileVersion, Conversation, FraudAlert, Introduction, ModerationRecord, Recommendation,
                                  Review, TrustScoreRecord, User, VerificationDocument, VerificationResult, utcnow)
 from app.database.session import get_db
 from app.notifications.service import notify
@@ -26,7 +26,7 @@ from app.reviews.models import ProfileReport
 from app.database.models import InvestorProfile
 from app.security.deps import require_role
 from app.storage import service as storage
-from app.verification import engine, review
+from app.verification import engine, explain, redact, review
 from app.verification import service as verification
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -49,6 +49,7 @@ class OverrideIn(Reasoned):
     decision: Literal["approve", "reject"]
     reason_code: str = Field(max_length=40)
     internal_note: str | None = Field(default=None, max_length=2000)  # never shown to the business
+    document_set: str | None = Field(default=None, max_length=64)  # what the reviewer was looking at
 
 
 class DocumentReviewIn(Reasoned):
@@ -102,6 +103,8 @@ def _apply_user_update(db: Session, admin: User, user_id: int, is_active: bool, 
         raise not_found("User")
     if u.id == admin.id:
         raise AppError(400, "self_action", "Administrators cannot deactivate themselves")
+    if u.role == "admin":
+        raise AppError(403, "forbidden", "Administrator accounts cannot be changed from the console")
     u.is_active = is_active
     u.token_version += 1  # revoke sessions
     audit(db, admin.id, "admin.user_activated" if is_active else "admin.user_deactivated", "user", u.id, _details(reason, batch))
@@ -115,21 +118,61 @@ def _details(reason: str, batch: str | None, **extra) -> dict:
     return d
 
 
-def _doc_out(d: VerificationDocument) -> dict:
+def _doc_out(d: VerificationDocument) -> dict:  # filenames are user text and may hold identifiers
     return {"review_status": d.review_status, "review_reason": d.review_reason, "removed_at": _iso(d.removed_at),
-            "id": d.id, "doc_type": d.doc_type, "original_filename": d.original_filename, "content_type": d.content_type,
+            "id": d.id, "doc_type": d.doc_type, "original_filename": redact.mask_numbers(d.original_filename), "content_type": d.content_type,
             "size_bytes": d.size_bytes, "status": d.status, "status_message": d.status_message, "uploaded_at": _iso(d.uploaded_at),
             "processed_at": _iso(d.processed_at)}
 
 
+@router.get("/businesses/{business_id}/versions", summary="Read-only profile version history")
+def business_versions(business_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    bp = db.get(BusinessProfile, business_id)
+    if not bp:
+        raise not_found("Business")
+    rows = db.scalars(select(BusinessProfileVersion).where(BusinessProfileVersion.business_id == bp.id)
+                      .order_by(BusinessProfileVersion.version_number.desc())).all()
+    items = []
+    for v in rows:
+        out = version_out(v, include_snapshot=True)
+        if out.get("snapshot", {}).get("owner_cnic"):
+            out["snapshot"]["owner_cnic"] = mask_cnic(out["snapshot"]["owner_cnic"])
+        items.append(out)
+    audit(db, admin.id, "admin.versions_viewed", "business_profile", bp.id, {}, commit=True)
+    return {"items": items}
+
+
+def _awaiting_review(db: Session) -> dict[int, list]:
+    """Business id -> its current documents that wait for a reviewer, whatever the badge says."""
+    ids = db.scalars(select(VerificationDocument.business_id).where(
+        VerificationDocument.removed_at.is_(None), VerificationDocument.review_status.is_(None)).distinct()).all()
+    out = {}
+    for business_id in ids:
+        docs = verification.latest_documents(db, business_id)
+        results = verification.latest_results(db, [d.id for d in docs.values()])
+        waiting = [d for d in docs.values() if explain.needs_admin(d, results.get(d.id))]
+        if waiting:
+            out[business_id] = waiting
+    return out
+
+
 @router.get("/verifications")
-def verification_queue(badge: Literal["pending", "verified", "not_verified"] | None = "pending", params: PageParams = Depends(),
-                       admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+def verification_queue(badge: Literal["awaiting", "pending", "verified", "not_verified"] | None = "pending",
+                       params: PageParams = Depends(), admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """``awaiting`` lists every business with an undecided submission, including already Verified ones."""
+    waiting = _awaiting_review(db)
     stmt = select(BusinessProfile)
-    if badge:
+    if badge == "awaiting":
+        stmt = stmt.where(BusinessProfile.id.in_(list(waiting) or [-1]))
+    elif badge:
         stmt = stmt.where(BusinessProfile.badge == badge)
-    return paginate(db, stmt.order_by(BusinessProfile.updated_at.desc()), params,
-                    lambda bp: business_out(bp, full=False, include_financials=False))
+
+    def row(bp: BusinessProfile) -> dict:
+        docs = waiting.get(bp.id, [])
+        return {**business_out(bp, full=False, include_financials=False), "documents_awaiting": len(docs),
+                "submitted_at": _iso(max((d.uploaded_at for d in docs), default=None))}
+
+    return paginate(db, stmt.order_by(BusinessProfile.updated_at.desc()), params, row)
 
 
 @router.get("/verifications/{business_id}")
@@ -141,8 +184,16 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
     results = db.scalars(select(VerificationResult).where(VerificationResult.business_id == bp.id).order_by(VerificationResult.id.desc())).all()
     history = db.scalars(select(TrustScoreRecord).where(TrustScoreRecord.business_id == bp.id).order_by(TrustScoreRecord.id.desc())).all()
     audit(db, admin.id, "admin.verification_viewed", "business_profile", bp.id, {}, commit=True)
+    current = verification.latest_documents(db, bp.id)
+    by_document = {}
+    for r in results:  # newest first
+        by_document.setdefault(r.document_id, r)
+    profile = verification.profile_dict(bp)
     return {
         "business": {**business_out(bp, full=True), "owner_cnic": mask_cnic(bp.owner_cnic)},
+        "document_set": verification.review_key(db, bp),
+        "current": [{"document_id": d.id, **explain.document_state(d, by_document.get(d.id)),
+                     "comparison": explain.comparison(d, by_document.get(d.id), profile)} for d in current.values()],
         "income_tax_exception": bp.income_tax_exception,
         "fraud_indicators": verification.latest_computed_details(db, bp.id).get("fraud_indicators", []),
         "documents": [_doc_out(d) for d in docs],
@@ -157,17 +208,30 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
 
 @router.get("/documents/{document_id}/file")
 def download_document(document_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """A redacted image of the document. The stored file is never sent to an administrator."""
     d = db.get(VerificationDocument, document_id)
     if not d:
         raise not_found("Document")
-    data = storage.read_bytes(d.storage_key)
-    audit(db, admin.id, "admin.document_accessed", "verification_document", d.id, {"business_id": d.business_id}, commit=True)  # SEC-6
-    return Response(content=data, media_type=d.content_type, headers={
-        "Content-Disposition": f'attachment; filename="document-{d.id}"', "Cache-Control": "no-store"})
+    try:
+        data = redact.redacted_png(storage.read_bytes(d.storage_key), d.content_type, d.doc_type)
+    except redact.RedactionUnavailable as exc:
+        audit(db, admin.id, "admin.document_withheld", "verification_document", d.id,
+              {"business_id": d.business_id, "outcome": "withheld", "cause": str(exc)}, commit=True)
+        raise AppError(409, "redaction_unavailable",
+                       f"{exc}. Use the fields read from the document, or ask for a clearer copy.") from exc
+    # SEC-6: written before the file leaves; if this fails, nothing is disclosed.
+    audit(db, admin.id, "admin.document_accessed", "verification_document", d.id,
+          {"business_id": d.business_id, "rendition": "redacted", "outcome": "shown"}, commit=True)
+    return Response(content=data, media_type="image/png", headers={
+        "Content-Disposition": f'inline; filename="document-{d.id}-redacted.png"', "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"})
 
 
 @router.post("/verifications/{business_id}/override")
 def override_verification(business_id: int, body: OverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    if body.document_set and db.get(BusinessProfile, business_id) is not None:
+        if body.document_set != verification.review_key(db, db.get(BusinessProfile, business_id)):
+            raise AppError(409, "stale_document", "The submission changed while you were reviewing it. Refresh and check again.")
     bp = _apply_override(db, admin, business_id, body.decision, body.reason, code=body.reason_code, internal=body.internal_note)
     db.commit()
     intelligence.recompute_tier(db, bp.id)
@@ -213,6 +277,9 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     d = db.get(VerificationDocument, document_id)
     if not d or d.business_id != bp.id:
         raise not_found("Document")
+    _require_current(db, d)
+    if d.review_status == "resubmission_required":
+        raise AppError(409, "already_decided", "A new copy has already been requested")
     review.add_decision(db, bp.id, "resubmission", body.reason_code, body.reason, admin.id, body.internal_note, d.id)
     before = {"badge": bp.badge, "trust_score": bp.trust_score}
     bp.badge = "pending"
@@ -229,6 +296,12 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     return {"business_id": bp.id, "document_id": d.id, "badge": bp.badge, "status_message": d.status_message}
 
 
+def _require_current(db: Session, d: VerificationDocument) -> None:
+    latest = verification.latest_documents(db, d.business_id).get(d.doc_type)
+    if latest is None or latest.id != d.id:
+        raise AppError(409, "stale_document", "A newer version was submitted. Refresh and review that one.")
+
+
 def _mark_reviewed(db: Session, admin: User, d: VerificationDocument, decision: str, reason: str) -> None:
     d.review_status, d.review_reason, d.reviewed_by = decision, reason, admin.id
     d.reviewed_at = datetime.now(timezone.utc)
@@ -243,6 +316,9 @@ def review_document(document_id: int, body: DocumentReviewIn, admin: User = Depe
         raise not_found("Document")
     bp = db.get(BusinessProfile, d.business_id)
     decision = {"approve": "approved", "reject": "rejected", "resubmission": "resubmission_required"}[body.decision]
+    _require_current(db, d)
+    if d.review_status == decision:
+        raise AppError(409, "already_decided", "This decision is already recorded")
     review.add_decision(db, bp.id, body.decision, body.reason_code, body.reason, admin.id, body.internal_note, d.id)
     _mark_reviewed(db, admin, d, decision, body.reason)
     badge_change = decision != "approved" and d.doc_type in engine.DOC_TYPES

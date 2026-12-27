@@ -142,7 +142,7 @@ function NotificationBell() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, setOpen);
-  const enabled = !!user && user.role !== "admin";
+  const enabled = !!user;
   const q = useQuery({
     queryKey: ["notifications", "bell"],
     queryFn: async () => toPage(await notificationApi.list(1, 20)),
@@ -318,7 +318,7 @@ function useAutoCrumbs(role: Role, pathname: string): Crumb[] {
     href += "/" + seg;
     const nav = NAV[role].find((n) => n.href === href)?.label;
     const parentAlias: Record<string, { label: string; href: string }> = {
-      businesses: role === "investor" ? { label: "Discover Businesses", href: "/dashboard/discover" } : { label: "Businesses", href: "/dashboard/admin/businesses" },
+      businesses: role === "investor" ? { label: "Browse Businesses", href: "/dashboard/discover" } : { label: "Businesses", href: "/dashboard/admin/businesses" },
     };
     if (!nav && parentAlias[seg] && i === 0) {
       crumbs.push(parentAlias[seg]);

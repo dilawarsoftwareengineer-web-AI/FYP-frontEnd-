@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { FileCheck2, FileText } from "lucide-react";
@@ -17,8 +18,9 @@ import { formatDateTime, formatPercentage, humanize, NOT_AVAILABLE } from "@/lib
 import { DecisionDialog, type DecisionValues } from "@/components/verification/decision-dialog";
 import { ReviewPanel } from "@/components/verification/review-panel";
 import { WarningLists } from "@/components/verification/warning-lists";
+import { ComparisonTable, stateLine } from "@/components/verification/comparison";
 
-type BadgeTab = "pending" | "not_verified" | "verified" | "all";
+type BadgeTab = "awaiting" | "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
 
 function OcrFields({ fields }: { fields: Record<string, number> | null }) {
@@ -33,7 +35,7 @@ function OcrFields({ fields }: { fields: Record<string, number> | null }) {
   );
 }
 
-function Evidence({ businessId }: { businessId: number }) {
+function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumentSet: (key?: string) => void }) {
   const qc = useQueryClient();
   const [reupload, setReupload] = useState<{ id: number; label: string } | null>(null);
   const requestReupload = useMutation({
@@ -58,6 +60,8 @@ function Evidence({ businessId }: { businessId: number }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const q = useQuery({ queryKey: ["admin", "evidence-detail", businessId], queryFn: () => adminExtraApi.evidenceDetail(businessId) });
+  const documentSet = q.data?.document_set;
+  useEffect(() => onDocumentSet(documentSet), [documentSet, onDocumentSet]);
   const [busy, setBusy] = useState<number | null>(null);
   const preview = async (docId: number) => {
     setBusy(docId);
@@ -101,6 +105,7 @@ function Evidence({ businessId }: { businessId: number }) {
           {d.documents.map((doc) => {
             const r = d.results.find((x) => x.document_id === doc.document_id);
             const label = humanize(doc.doc_type);
+            const state = d.current.find((c) => c.document_id === doc.document_id);
             return (
               <li key={doc.document_id} className="space-y-3 px-4 py-3">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -108,6 +113,7 @@ function Evidence({ businessId }: { businessId: number }) {
                     <p className="font-medium text-ink">{label}</p>
                     <p className="text-xs wrap-anywhere text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</p>
                     {doc.message && <p className="mt-1 text-xs text-muted">{doc.message}</p>}
+                    <p className="mt-1 text-xs font-medium text-ink">{state ? stateLine(state) : "Replaced by a newer version"}</p>
                   </div>
                   <StatusBadge dot status={doc.status} />
                 </div>
@@ -116,9 +122,10 @@ function Evidence({ businessId }: { businessId: number }) {
                     {r.findings.map((x) => <li key={x.code}>{x.message}</li>)}
                   </ul>
                 ) : null}
+                {state && <ComparisonTable rows={state.comparison} label={label} />}
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-muted">OCR confidence</dt>
+                    <dt className="text-muted">Average field similarity</dt>
                     <dd className="tabular text-ink">
                       {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
                       {r?.rules_total ? <span className="block text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</span> : null}
@@ -137,10 +144,14 @@ function Evidence({ businessId }: { businessId: number }) {
                   )}
                 </dl>
                 <div className="flex flex-wrap gap-1">
-                  <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${label}`}>Preview</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "approve" })} aria-label={`Approve ${label}`}>Approve</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "reject" })} aria-label={`Reject ${label}`}>Reject</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label })} aria-label={`Request re-upload of ${label}`}>Re-upload</Button>
+                  <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${label}`}>Redacted preview</Button>
+                  {state && (
+                    <>
+                      <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "approve" })} aria-label={`Approve ${label}`}>Approve</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "reject" })} aria-label={`Reject ${label}`}>Reject</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label })} aria-label={`Request re-upload of ${label}`}>Re-upload</Button>
+                    </>
+                  )}
                 </div>
               </li>
             );
@@ -171,7 +182,7 @@ function Evidence({ businessId }: { businessId: number }) {
   );
 }
 
-function Detail({ b, onDecide }: { b: BusinessProfile; onDecide: (d: Decision) => void }) {
+function Detail({ b, onDecide, onDocumentSet }: { b: BusinessProfile; onDecide: (d: Decision) => void; onDocumentSet: (key?: string) => void }) {
   return (
     <Card as="section" aria-labelledby="ver-detail">
       <CardHeader
@@ -188,7 +199,7 @@ function Detail({ b, onDecide }: { b: BusinessProfile; onDecide: (d: Decision) =
         </dl>
         <div>
           <h3 className="mb-2 text-sm font-medium text-ink">Documents and OCR results</h3>
-          <Evidence businessId={b.business_id} />
+          <Evidence key={b.business_id} businessId={b.business_id} onDocumentSet={onDocumentSet} />
         </div>
       </CardContent>
       <CardFooter className="flex flex-wrap justify-end gap-2">
@@ -200,11 +211,22 @@ function Detail({ b, onDecide }: { b: BusinessProfile; onDecide: (d: Decision) =
 }
 
 export default function AdminVerificationPage() {
+  return (
+    <Suspense fallback={<TableSkeleton rows={3} columns={2} label="Loading the queue" />}>
+      <VerificationQueue />
+    </Suspense>
+  );
+}
+
+function VerificationQueue() {
   const qc = useQueryClient();
-  const [badge, setBadge] = useState<BadgeTab>("pending");
+  // A notification links here with the business it is about.
+  const linked = Number(useSearchParams().get("business")) || null;
+  const [badge, setBadge] = useState<BadgeTab>("awaiting");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
-  const [activeId, setActiveId] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(linked);
+  const [documentSet, setDocumentSet] = useState<string | undefined>();
   const [action, setAction] = useState<{ b: BusinessProfile; decision: Decision } | null>(null);
   const [selected, setSelected] = useState<(string | number)[]>([]);
   const [batch, setBatch] = useState<Decision | null>(null);
@@ -215,7 +237,7 @@ export default function AdminVerificationPage() {
     placeholderData: keepPreviousData,
   });
   const override = useMutation({
-    mutationFn: ({ b, decision, v }: { b: BusinessProfile; decision: Decision; v: DecisionValues }) => adminApi.override(b.business_id, decision, v),
+    mutationFn: ({ b, decision, v }: { b: BusinessProfile; decision: Decision; v: DecisionValues }) => adminApi.override(b.business_id, decision, { ...v, document_set: documentSet }),
     onSuccess: (r) => {
       toast.success(`Decision recorded. Badge: ${humanize(r.badge)}.`);
       setAction(null);
@@ -236,7 +258,14 @@ export default function AdminVerificationPage() {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const items = useMemo(() => q.data?.items ?? [], [q.data]);
-  const active = items.find((b) => b.business_id === activeId) ?? null;
+  const listed = items.find((b) => b.business_id === activeId) ?? null;
+  // A linked business may sit on another tab or page by now (already decided, for example).
+  const linkedDetail = useQuery({
+    queryKey: ["admin", "evidence-detail", activeId],
+    queryFn: () => adminExtraApi.evidenceDetail(activeId as number),
+    enabled: activeId !== null && activeId === linked && !listed && !q.isPending,
+  });
+  const active = listed ?? (activeId === linked ? (linkedDetail.data?.business ?? null) : null);
 
   const open = (b: BusinessProfile) => {
     setActiveId(b.business_id);
@@ -287,7 +316,8 @@ export default function AdminVerificationPage() {
             value={badge}
             onChange={(v) => { setBadge(v); setPage(1); setActiveId(null); setSelected([]); }}
             items={[
-              { value: "pending", label: "Pending", count: badge === "pending" ? q.data?.total : undefined },
+              { value: "awaiting", label: "Awaiting review", count: badge === "awaiting" ? q.data?.total : undefined },
+              { value: "pending", label: "Badge pending" },
               { value: "not_verified", label: "Not verified" },
               { value: "verified", label: "Verified" },
               { value: "all", label: "All" },
@@ -317,7 +347,7 @@ export default function AdminVerificationPage() {
               <Button size="sm" variant="danger" onClick={() => setBatch("reject")}>Reject selected</Button>
             </>
           }
-          empty={<EmptyState bordered={false} icon={FileCheck2} title={badge === "pending" ? "Queue is clear" : "No businesses here"} description={badge === "pending" ? "There are no verifications waiting for review." : undefined} />}
+          empty={<EmptyState bordered={false} icon={FileCheck2} title={badge === "awaiting" ? "Queue is clear" : "No businesses here"} description={badge === "awaiting" ? "There are no verifications waiting for review." : undefined} />}
           rowActions={(b) => (
             <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); open(b); }} aria-label={`Review ${b.name}`}>Review</Button>
           )}
@@ -325,7 +355,7 @@ export default function AdminVerificationPage() {
         />
         <div ref={detailRef} className="scroll-mt-20 xl:sticky xl:top-20 xl:self-start">
           {active ? (
-            <Detail b={active} onDecide={(decision) => setAction({ b: active, decision })} />
+            <Detail b={active} onDocumentSet={setDocumentSet} onDecide={(decision) => setAction({ b: active, decision })} />
           ) : items.length > 0 ? (
             <EmptyState icon={FileText} title="Select a business to review" description="Choose an item from the queue. Press J and K to move between items." />
           ) : null}

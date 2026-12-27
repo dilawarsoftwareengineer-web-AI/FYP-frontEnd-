@@ -18,6 +18,7 @@ import { Tabs, tabId, tabPanelId } from "@/components/ui/tabs";
 import { Dialog } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { AnalyticsPanel } from "@/components/business/analytics-panel";
+import { AdminVersionHistory } from "@/components/business/admin-version-history";
 import { VerificationSummaryCard } from "@/components/verification/labels";
 import { formatCurrency, formatDate, humanize, NOT_AVAILABLE } from "@/lib/utils";
 
@@ -76,7 +77,7 @@ function ReviewDialog({ businessId, onClose }: { businessId: number; onClose: ()
   );
 }
 
-type TabKey = "overview" | "financials" | "verification" | "predictions" | "reviews";
+type TabKey = "overview" | "financials" | "verification" | "predictions" | "reviews" | "history";
 
 export default function BusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -147,11 +148,13 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
   const reviewCount = reviews.data?.reviews.length;
   const meta = [b.sector, humanize(b.business_type), b.year_established ? `Established ${b.year_established}` : null].filter(Boolean).join(" · ");
   const investor = user?.role === "investor";
+  const admin = user?.role === "admin";
+  const directory = admin ? { label: "Businesses", href: "/dashboard/admin/businesses" } : { label: "Discovery", href: "/dashboard/discover" };
 
   return (
     <>
       <PageHeader
-        breadcrumbs={[{ label: "Discover", href: "/dashboard/discover" }, { label: b.name }]}
+        breadcrumbs={[directory, { label: b.name }]}
         title={b.name}
         badge={<VerificationBadge badge={b.badge} />}
         meta={meta || NOT_AVAILABLE}
@@ -167,6 +170,8 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
               <Button variant="secondary" onClick={() => intro.mutate()} loading={intro.isPending} loadingLabel="Requesting">Request introduction</Button>
               <Button icon={<MessageSquare className="size-4" aria-hidden />} onClick={() => chat.mutate()} loading={chat.isPending} loadingLabel="Opening">Message</Button>
             </>
+          ) : admin ? (
+            <Link href={`/dashboard/admin/verification?business=${businessId}`} className={buttonClasses("secondary")}>Review documents</Link>
           ) : undefined
         }
         tabs={
@@ -182,6 +187,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
               { value: "verification", label: "Verification" },
               { value: "predictions", label: "Predictions" },
               { value: "reviews", label: "Reviews", count: reviewCount ?? null },
+              ...(admin ? [{ value: "history" as const, label: "Version history" }] : []),
             ]}
           />
         }
@@ -214,6 +220,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
         )}
         {tab === "financials" && <AnalyticsPanel businessId={businessId} show="financials" />}
         {tab === "verification" && <VerificationSummaryCard businessId={businessId} />}
+        {tab === "history" && admin && <AdminVersionHistory businessId={businessId} />}
         {tab === "predictions" && <AnalyticsPanel businessId={businessId} show="predictions" />}
         {tab === "reviews" && (
           <Card aria-labelledby="biz-reviews">

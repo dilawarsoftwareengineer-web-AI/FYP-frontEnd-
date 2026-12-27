@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.businesses.schemas import BusinessProfileIn, FinancialCreateIn, FinancialIn
-from app.businesses.service import IDENTITY_FIELDS, PROFILE_FIELDS, add_version, business_out, financial_out, version_out
+from app.businesses.service import IDENTITY_FIELDS, PROFILE_FIELDS, add_version, business_out, financial_out, version_out, mask_cnic
 from app.core import intelligence
 from app.core.audit import audit
 from app.core.errors import AppError, forbidden, not_found
@@ -178,4 +178,11 @@ def get_business(business_id: int, user: User = Depends(get_current_user), db: S
     is_owner = bp.user_id == user.id
     if user.role == "business" and not is_owner:
         raise forbidden("Businesses can only view their own profile")
-    return business_out(bp, full=is_owner or user.role == "admin")
+    out = business_out(bp, full=is_owner or user.role == "admin")
+    if not is_owner:
+        # An administrator sees the last digit only; an investor does not receive the CNIC at all.
+        if user.role == "admin":
+            out["owner_cnic"] = mask_cnic(bp.owner_cnic)
+        else:
+            out.pop("owner_cnic", None)
+    return out
