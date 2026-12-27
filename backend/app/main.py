@@ -22,7 +22,7 @@ logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s 
 logger = logging.getLogger("venturebridge")
 
 MODULES = ["auth", "businesses", "investors", "search", "messaging", "notifications", "reviews", "admin",
-           "verification", "recommendation", "ranking", "analytics", "assessment", "visualization", "assistant", "jobs", "engagement"]
+           "verification", "recommendation", "ranking", "analytics", "assessment", "visualization", "assistant", "jobs", "engagement", "trust"]
 
 
 def create_app() -> FastAPI:

@@ -40,8 +40,14 @@ async function open(browser, role) {
 async function ask(page, question, followUp) {
   if (!followUp) await page.getByRole("button", { name: "New conversation" }).click();
   await page.locator("#assistant-q").fill(question);
-  const before = await page.locator("ol li.items-start").count();
-  await page.evaluate((count) => {
+  // A follow-up must be counted only once the previous answer is back on screen and the list has settled.
+  if (followUp) {
+    await page.locator("ol li.items-start").first().waitFor({ timeout: 60000 });
+    await page.waitForTimeout(3000);
+  }
+  await page.evaluate(() => {
+    const count = document.querySelectorAll("ol li.items-start").length;
+    window.__count = count;
     window.__bench = { start: 0, first: 0, done: 0 };
     const answer = () => {
       const bubbles = document.querySelectorAll("ol li.items-start");
@@ -60,7 +66,7 @@ async function ask(page, question, followUp) {
     new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     window.__bench.start = performance.now();
     document.querySelector("#assistant-q").closest("form").requestSubmit();
-  }, before);
+  });
   try {
     await page.waitForFunction(() => window.__bench.done, null, { timeout: 240000 });
   } catch {
@@ -68,6 +74,7 @@ async function ask(page, question, followUp) {
   }
   const t = await page.evaluate(() => window.__bench);
   const bubble = page.locator("ol li.items-start").last();
+  const earlier = await page.evaluate(() => window.__count);
   const answer = (await bubble.innerText()).replace(/^Assistant:\s*/, "");
   const fallback = /platform records|took too long|unavailable/i.test(answer);
   return {
@@ -75,6 +82,7 @@ async function ask(page, question, followUp) {
     total: Math.round(t.done - t.start) / 1000,
     ok: Boolean(t.first),
     source: fallback ? "platform fallback" : "model",
+    answersBefore: earlier,
     answer,
   };
 }

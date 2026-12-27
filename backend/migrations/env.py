@@ -3,6 +3,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
 from app.database import models  # noqa: F401
+from app.trust import models as trust_models  # noqa: F401
 from app.database.session import Base
 
 config = context.config

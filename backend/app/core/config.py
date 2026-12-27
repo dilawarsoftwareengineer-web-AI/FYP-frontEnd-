@@ -27,6 +27,9 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     app_name: str = "VentureBridge API"
+    # TS-2 is a preview of a proposed score (docs/implementation/TRUST_SCORE_TS2.md). It never replaces the live one.
+    trust_policy_ts2: Literal["off", "preview"] = "off"
+    ts2_check_validity_days: int = 365  # suggested; how long an official confirmation is relied on
     log_level: str = "INFO"
 
     secret_key: str = _DEV_SECRET
@@ -114,6 +117,8 @@ class Settings(BaseSettings):
                 problems.append("MESSAGE_ENCRYPTION_KEY is required")
             if not self.storage_encryption_key:
                 problems.append("STORAGE_ENCRYPTION_KEY is required")
+            if self.trust_policy_ts2 != "off":
+                problems.append("TRUST_POLICY_TS2 must be off until the policy is approved for release")
             if not self.cookie_secure:
                 problems.append("COOKIE_SECURE must be true")
             if "*" in self.cors_origin_list:
