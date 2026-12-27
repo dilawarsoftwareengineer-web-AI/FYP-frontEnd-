@@ -1,4 +1,5 @@
 // Ten-question assistant benchmark through the normal browser route (specification sections 8 and 9).
+// BENCH_ONLY (e.g. "Q05,Q06") runs a subset.
 // Env: FRONTEND_URL, E2E_BUSINESS_EMAIL/PASSWORD, E2E_INVESTOR_EMAIL/PASSWORD, BENCH_OUT, BENCH_PASSES,
 //      CHROMIUM (optional browser path), PLAYWRIGHT (optional path to the playwright package).
 const fs = require("fs");
@@ -63,7 +64,9 @@ async function ask(page, question, followUp) {
       const busy = bubble.querySelector("[data-streaming], [role=status]");
       if (!window.__bench.done && ((body && !busy) || failed)) window.__bench.done = performance.now();
     };
-    new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    window.__observer?.disconnect();  // an earlier question's observer would report its answer
+    window.__observer = new MutationObserver(look);
+    window.__observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     window.__bench.start = performance.now();
     document.querySelector("#assistant-q").closest("form").requestSubmit();
   });
@@ -93,7 +96,8 @@ async function ask(page, question, followUp) {
   const passes = Number(process.env.BENCH_PASSES || 1);
   const results = [];
   for (let pass = 1; pass <= passes; pass++) {
-    for (const [id, role, question, followUp] of QUESTIONS) {
+    const only = process.env.BENCH_ONLY?.split(",");
+    for (const [id, role, question, followUp] of QUESTIONS.filter((q) => !only || only.includes(q[0]))) {
       const r = await ask(pages[role], question, followUp);
       results.push({ pass, id, role, question, ...r });
       console.log(pass, id, "first", r.first, "total", r.total, r.source);
