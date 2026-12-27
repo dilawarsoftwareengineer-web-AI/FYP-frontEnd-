@@ -32,17 +32,17 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | P02 | 1, 3.2 | SRS, SDS, scope read; conflict and decision register | doing | SRS read. Scope document v1.1 (cover says 1.0) still to compare for 7.5 B |
 | P03 | 3 | Baseline, service health, existing failures | verified | Base: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser |
 | P04 | 3.1 | Model fingerprints; earlier reports checked | doing | `MODEL_BASELINE.md` done; report claims to check |
-| P05 | 4 | Before and after access tables | todo | |
+| P05 | 4 | Before and after access tables | verified | `ADMIN_ACCESS_REVIEW.md`: 144 routes |
 | P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | doing | Warm baseline measured; cold start pending |
 | A01 | 7.1 | Account bar identity | doing | Fixed and tested (`08-account-switch.spec.ts`); narrow-screen capture and login table pending |
 | A02 | 7.2 A | Upload reproduced and traced | verified | `DOCUMENT_VERIFICATION_FLOW.md` |
 | A03 | 7.2 B | States, admin queue, one alert, retries, stalled jobs | verified | `09-verification-flow.spec.ts` 4/4 with real OCR, also after a stopped worker |
 | A04 | 7.2 C | Score and prediction triggers documented and shown | doing | Score breakdown on screen; document to finish |
 | A05 | 7.2 D | Recovery dry run, run twice; replacement during processing | verified | `recover_verification.py` on an isolated copy; `test_admin_access.py`. Not run on the user's database |
-| A06 | 7.3 A, B | Screenshot case; seven-category rule table | doing | Legacy 100 explained for demo.fin; rule table to write |
+| A06 | 7.3 A, B | Screenshot case; seven-category rule table | verified | `BUSINESS_VERIFICATION_AND_TRUST_SCORE.md` |
 | A07 | 7.3 C, D | Three results, seven cards, history, explanation | doing | Built; narrow-screen check pending |
-| A08 | 7.3 E | Cross-business cases, worked examples | todo | |
-| A09 | 5.1, 5.2 | Admin allowed and prohibited actions | doing | Server rules and tests; full access matrix pending |
+| A08 | 7.3 E | Cross-business cases, worked examples | doing | Documented and computed; duplicate rules covered by existing tests |
+| A09 | 5.1, 5.2 | Admin allowed and prohibited actions | doing | Documented; full matrix run pending |
 | A10 | 5.3 | Ownership, stale decisions, reasons, suspension, concurrency | doing | Stale and repeated decisions covered |
 | A11 | 6 | Masking incl. files; view and decision audit | verified | Real-OCR redaction on synthetic images; limit: depends on OCR |
 | A12 | 7 | Admin screens, route guards and states | doing | Queue, version history, review link |
@@ -52,7 +52,7 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | A16 | 7.4 E | Investor business view | todo | |
 | A17 | 7.4 F | Compare, ratings, matched chat | todo | |
 | A18 | 7.4 G, H | API mapping, journey, timings | todo | |
-| S01 | 7.5 A-B | Legacy baseline for three-document 100; policy comparison | todo | |
+| S01 | 7.5 A-B | Legacy baseline for three-document 100; policy comparison | doing | Explained and compared; scope document v1.1 not yet compared |
 | S02 | 7.5 C-D | TS-2 category weights, mandatory set, exemption, per-file checks | verified | `app/trust/ts2.py`; `test_ts2_policy.py` |
 | S03 | 7.5 E, 7.7 D | SECP official-portal review path | doing | Built and demonstrated (`10-official-checks.spec.ts`); second review for disputes missing |
 | S04 | 7.5 F | Investor feedback points and eligibility | verified | `test_ts2_policy.py`, `test_ts2_workflow.py` |
@@ -62,8 +62,8 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | S08 | 7.6 C-D | Automatic and portal-review modes; independent results | verified | Portal review live in preview; automatic mode answers `provider_unavailable`, no provider exists |
 | S09 | 7.6 E-F | Case records, provider doubles, internal APIs, registry demo | verified | Tests with doubles; demo 5/5 on synthetic records |
 | S10 | 7.6 G | Provider capability table with observed facts | todo | |
-| S11 | 7.7 A-B | Versioned policy, storage, jobs, comparison command, switch off by default | doing | Policy, storage and switch done; jobs and comparison command missing |
-| S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | todo | |
+| S11 | 7.7 A-B | Versioned policy, storage, jobs, comparison command, switch off by default | doing | Comparison command done and tested; background job triggers not built |
+| S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | verified | No labelled data; screens say detector unavailable |
 | S13 | 7.7 E | Owner, admin and investor screens for TS-2 | doing | Owner and admin screens shown; investors get nothing from the preview |
 | S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | doing | Policy and journey tests; delivery notes pending |
 | A19 | 10 | Assistant improvements | doing | Direct answers, checked streaming, score and status guard. Stop button missing |
