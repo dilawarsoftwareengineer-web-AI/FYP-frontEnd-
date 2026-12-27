@@ -17,7 +17,7 @@ This repository contains the full platform: a Next.js 16 frontend (`src/`) and a
 - **AI recommendations** — intelligent matching against investor preferences
 - **Tier-based ranking** — three-tier classification for quick assessment
 - **Search and discovery** — filters to find businesses and opportunities
-- **Messaging** — in-platform conversations
+- **Messaging** — end-to-end encrypted conversations between matched parties ([limits](#chat-encryption-limits))
 - **Predictive analytics** — funding success probability and risk assessment
 - **Reviews and ratings** — community feedback
 - **AI assistant** — context-aware in-app help
@@ -28,7 +28,7 @@ This repository contains the full platform: a Next.js 16 frontend (`src/`) and a
 | Area | Tools |
 | --- | --- |
 | Framework | Next.js 16, React 19, TypeScript |
-| Styling | Tailwind CSS 4 |
+| Styling | Tailwind CSS 4, Astryx (`@astryxdesign/core`) with the neutral theme and one brand colour |
 | Forms | React Hook Form, Zod |
 | Charts | Chart.js, react-chartjs-2 |
 | UI | Lucide React, Sonner |
@@ -111,6 +111,14 @@ sh scripts/init-demo.sh                                  # Docker stack
 
 Chat is end-to-end encrypted. With `--pipeline`, each demo account's chat passphrase is its sign-in password (demo only).
 
+### Chat encryption limits
+
+Messages are encrypted and decrypted in the browser; the server stores only ciphertext. The limits:
+
+- **A forgotten chat passphrase cannot be recovered.** Creating a new key means earlier messages can no longer be read.
+- **There is no forward secrecy.** Each account uses one long-lived key, so anyone who obtains it can read that account's past messages.
+- The server hands out public keys. Compare the security code shown in the chat to check you are talking to the right person.
+
 Create an admin: `ADMIN_PASSWORD=... python -m scripts.create_admin admin@example.com` (from `backend/`).
 
 ### Tests
@@ -122,7 +130,11 @@ Create an admin: `ADMIN_PASSWORD=... python -m scripts.create_admin admin@exampl
 | `npx playwright test` | E2E (chromium, firefox, webkit; needs running backend + frontend) |
 | `npm run lint` | ESLint |
 
-Unit tests need Node 24 (the version CI and the Docker image use).
+Unit tests need Node 24 (the version CI and the Docker image use). Latest run, with commands, dates and what was not run: [docs/TEST_RESULTS_2026-12-27.md](./docs/TEST_RESULTS_2026-12-27.md).
+
+### Models
+
+V1 is the **Production** funding model. V2 and V3 are **Experimental** and do not replace V1's result.
 
 ### CI/CD
 

@@ -102,7 +102,7 @@ Checked 2026-12-26 against *VentureBridge SRS/SDS FYP-II*. Evidence: **BT** = ba
 | NFR-P1 | 95% of pages within 3 s, 100 users | COMPLETE | 100 concurrent users for 3 min: 0 failures in 7,456 requests, 95th percentile 1.3 s. Landing page and API calls, one laptop |
 | NFR-P2 | Recommendations within 5 s for 1,000 businesses | COMPLETE | Backend test with 1,000 synthetic profiles on SQLite: 0.35 s |
 | NFR-P3 | Three documents verified within 60 s | COMPLETE | Upload and verify of three synthetic images: 13 s (was 138 to 195 s before the fix) |
-| NFR-P4 | Chat delivery within 2 s | COMPLETE | Measured 65 to 157 ms between two local browser sessions (not under load) |
+| NFR-P4 | Chat delivery within 2 s | COMPLETE | Measured 65 to 157 ms between two local browser sessions (not under load). 2026-12-27: see [TEST_RESULTS_2026-12-27.md](TEST_RESULTS_2026-12-27.md); localhost only |
 | NFR-P5 | Assistant answers or times out within 10 s | COMPLETE | Timeout covered by backend tests with a mock provider |
 | NFR-R1 | 99% availability | NEEDS VERIFICATION | Requires a deployment |
 | NFR-R2 | Daily backups, 24 h recovery point | NEEDS VERIFICATION | Backup and restore of PostgreSQL, MongoDB and files passed; the daily schedule must be set up on the deployment host |

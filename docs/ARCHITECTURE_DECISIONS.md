@@ -28,6 +28,8 @@ All SQLAlchemy models in `backend/app/database/models.py`; intelligence services
 ### VB-ADR-5 Honest degradation
 No random or placeholder scores. OCR without Tesseract installed -> document status `ocr_unavailable`, badge stays Pending. Prediction without an accepted model -> "not available". Assistant without an API key -> 503 with friendly message (NFR-R3).
 
+> **Update 2026-12-27:** TBD-5 below is out of date. Chat is now end-to-end encrypted in the browser (ECDH P-256, HKDF, AES-256-GCM; code in `src/lib/e2e.ts` and `backend/app/messaging`) and the server refuses plaintext. A forgotten passphrase loses earlier messages, and there is no forward secrecy.
+
 ## SRS open decisions (Appendix B TBD list) with provisional defaults
 | TBD | Topic | Provisional default adopted | Config key (proposed) | Revisit |
 |---|---|---|---|---|

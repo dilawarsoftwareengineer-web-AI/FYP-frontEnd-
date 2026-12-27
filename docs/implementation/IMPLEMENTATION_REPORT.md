@@ -208,3 +208,7 @@ docker compose -f docker-compose.yml -f docker-compose.free-services.yml up -d -
 ```
 
 Put the chat model file in `./models/` first. Open https://localhost. To retrain the funding model, from `backend/`: `python -m ml.sec_download` (needs `SEC_CONTACT_EMAIL`), `python -m ml.sec_dataset`, `python -m ml.train_sec`, then rebuild the backend image.
+
+## Update 2026-12-27
+
+Chat screens redesigned on `feature/ui-redesign`. Test results: [TEST_RESULTS_2026-12-27.md](../TEST_RESULTS_2026-12-27.md). The sections above are unchanged.
