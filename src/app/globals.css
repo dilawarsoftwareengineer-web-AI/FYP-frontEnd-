@@ -69,15 +69,6 @@
   --color-navy-text: #cbcee0;
   --color-navy-label: #9a9db8;
 
-  /* Chart palette */
-  --color-chart-1: #5824a8;
-  --color-chart-2: #0f766e;
-  --color-chart-3: #b45309;
-  --color-chart-4: #be185d;
-  --color-chart-5: #475569;
-  --color-chart-grid: #efebf3;
-  --color-chart-axis: #d4cddd;
-
   /* Typography */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --text-xs: 0.75rem;    --text-xs--line-height: 1rem;        /* 12/16 meta, badges */
@@ -104,7 +95,6 @@
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --duration-fast: 120ms;   /* hover, colour */
   --duration-base: 180ms;   /* menus, tabs, sidebar collapse */
   --duration-slow: 240ms;   /* dialogs, drawers */
@@ -112,9 +102,6 @@
   /* Layout */
   --container-content: 1280px;
   --container-prose: 720px;
-  --sidebar-w: 248px;
-  --sidebar-w-collapsed: 64px;
-  --topbar-h: 56px;
 }
 
 @layer base {
@@ -154,10 +141,6 @@
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
 }
-@keyframes vb-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
 @keyframes vb-skeleton-delay {
   from { visibility: hidden; }
   to { visibility: visible; }
@@ -168,14 +151,6 @@
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
-}
-
-/* Native <dialog> overlay and entrance motion (spec 3.8). */
-dialog.vb-dialog::backdrop { background: rgb(16 19 35 / 0.55); backdrop-filter: blur(4px); }
-dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease-standard); }
-@keyframes vb-dialog-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* ---------------------------------------------------------------- Brand surfaces */
@@ -213,15 +188,6 @@ dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease
   }
 }
 
-/* Full-page backdrop behind the sign-in and registration panels. */
-@utility vb-aurora {
-  background:
-    radial-gradient(70% 55% at 0% 0%, #f4d8b9 0%, rgb(244 216 185 / 0.55) 35%, transparent 70%),
-    radial-gradient(60% 60% at 62% 12%, #b58aef 0%, transparent 70%),
-    radial-gradient(70% 70% at 100% 45%, #7026c8 0%, transparent 70%),
-    linear-gradient(160deg, #c9a7ea 0%, #5824a8 45%, #24134b 78%, #101323 100%);
-}
-
 /* Soft wash behind the title of inner public pages. */
 @utility vb-wash {
   background:
@@ -250,14 +216,6 @@ dialog.vb-dialog[open] { animation: vb-dialog-in var(--duration-slow) var(--ease
   to { opacity: 1; transform: translateY(0); }
 }
 @utility vb-rise { animation: vb-rise 480ms var(--ease-standard) both; }
-
-/* Dashboard navigation: midnight navy with a quiet violet glow at the top and foot. */
-@utility vb-sidebar {
-  background:
-    radial-gradient(120% 32% at 0% 0%, rgb(112 38 200 / 0.38), transparent 70%),
-    radial-gradient(120% 30% at 100% 100%, rgb(112 38 200 / 0.24), transparent 70%),
-    var(--color-navy);
-}
 
 /* Below 768px every control is at least 44px tall. Unlayered so it wins over component sizes. */
 @media (max-width: 47.999rem) {

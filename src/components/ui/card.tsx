@@ -43,14 +43,11 @@ export function CardHeader({
     </div>
   );
 }
-export const PanelHeader = CardHeader;
 
 export function CardContent({ children, className }: Props) {
   return <div className={cn("p-4 sm:p-5", className)}>{children}</div>;
 }
-export const PanelBody = CardContent;
 
 export function CardFooter({ children, className }: Props) {
   return <div className={cn("rounded-b-lg border-t border-border bg-subtle px-4 py-3 sm:px-5", className)}>{children}</div>;
 }
-export const PanelFooter = CardFooter;

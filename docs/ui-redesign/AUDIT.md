@@ -14,15 +14,14 @@ Baseline: 76 frontend tests, 823 backend tests (2 skipped) and the production bu
 | Business verification | No summary of completion | "N of 7 documents uploaded" | Medium | Done |
 | Mobile menu, 390px | Menu button and navigation rows were 32px tall; the brief asks for 44px | 44px minimum below 768px for the menu, navigation rows, header buttons and buttons | High | Done |
 | Business overview, 390px | Revenue chart looked blank in captures | Not an app fault: the capture script photographed the chart mid-redraw. Script now waits | Medium | Closed |
-| Admin verification, 1440px | Document table scrolls sideways inside the detail panel | Table-inbox layout | High | Open (admin group) |
+| Admin verification, 1440px | Document table scrolls sideways inside the detail panel | Documents, checks and decisions are stacked lists; queue has two columns | High | Done |
 | Business investor pages | 403 for businesses that are not verified (rule BR-7); the list showed a generic error | Say why and link to verification. The browser still logs the 403 | Medium | Done |
-| Admin, investor and remaining business screens | Old component styling on the new tokens | Screen-group passes | Medium | Open |
-| Sign-in and public pages | Gradient brand backgrounds; light only | Sign-in group | Medium | Open |
+| Admin, investor and remaining business screens | Old component styling on the new tokens | Screen-group passes | Medium | Done |
+| Sign-in pages | Gradient brand backgrounds; light only | Plain split screen, light and dark | Medium | Done |
+| Public marketing pages | Gradient brand backgrounds; light only | Not part of this pass | Low | Open |
 
 ## Where the existing design spec differs
 
 `docs/design/DESIGN_SPEC.md` describes a navy sidebar, a second display typeface and pill buttons. The redesign brief asks for a neutral theme, one typeface and one radius. The pilot follows the brief.
 
-## Elements built with Astryx so far
-
-AppShell, SideNav, TopNav, Banner, EmptyState, Badge and the theme. Buttons, cards, inputs, dialogs, tables and the account and notification menus keep their existing code, restyled through theme tokens.
+See [REPORT.md](REPORT.md) for what uses Astryx and what stays native.
