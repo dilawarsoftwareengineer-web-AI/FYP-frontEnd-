@@ -35,7 +35,7 @@ footer{color:var(--muted);font-size:12px;margin-top:48px;border-top:1px solid va
 <li><b>Financial records</b> (<code>/dashboard/financials</code>): yearly revenue, margin, growth, customers. Saving re-computes the tier and runs the fraud scan.</li>
 <li><b>Verification</b> (<code>/dashboard/verification</code>): upload CNIC, registration certificate and tax document (PDF/PNG/JPEG, max 10 MB). OCR compares them with your profile and produces a Trust Score; 70+ with 3 readable documents gives the Verified badge.</li>
 <li><b>Analytics</b> (<code>/dashboard/analytics</code>): charts, tier explanation and funding probability (model trained on synthetic data; treat as indicative).</li>
-<li><b>Messages</b>: conversations open only with matched investors (BR-8). Messages are encrypted at rest on the server (not end-to-end).</li>
+<li><b>Messages</b>: conversations open only with matched investors (BR-8). Messages are end-to-end encrypted in your browser; you unlock them with a chat passphrase. A forgotten passphrase cannot be recovered and earlier messages are then unreadable. There is no forward secrecy.</li>
 <li><b>Assistant</b>: asks about your own data; personal identifiers are redacted before any provider call.</li></ol>
 <h2>Investor users</h2><ol><li><b>Profile</b>: sectors, stages, ticket size range. These drive recommendations.</li>
 <li><b>Discover</b> (<code>/dashboard/discover</code>): search and filter verified businesses; filters stay in the URL.</li>

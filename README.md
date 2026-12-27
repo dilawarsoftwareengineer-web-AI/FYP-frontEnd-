@@ -97,7 +97,7 @@ Predictive Analytics also shows a **dual-model assessment**: v1 and v2 run separ
 
 A separate, **experimental V3 assessment** built on Pakistani data reads an uploaded financial statement and reports business credibility, funding potential and document reliability without a combined score; funding prediction is not trainable on the available data. See [the architecture](./docs/architecture/V3_ARCHITECTURE.md), [the assessment rules and API](./docs/architecture/UNIFIED_BUSINESS_ASSESSMENT.md), [the datasets](./docs/data/PAKISTAN_DATASET_INVENTORY.md) and [the evaluation](./reports/model_evaluation/V3_EVALUATION_REPORT.md).
 
-Document verification has separate sections for the NTN certificate, income tax return, bank certificate, address proof, business activity evidence and CNIC, plus the registration certificate. It is document-based only. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
+Document verification has separate sections for the NTN certificate, income tax return, bank certificate, address proof, business activity evidence and CNIC, plus the registration certificate. The automatic Verified badge is scored on the registration certificate, NTN certificate and CNIC (front); a set with any flag stays Pending for an administrator. It is document-based only. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
 
 ### Demo data
 

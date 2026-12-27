@@ -1,6 +1,6 @@
 # Redesign report
 
-Branch `feature/ui-redesign`. Presentation only. Not merged into `main`.
+Branch `feature/ui-redesign`, merged into `main` on 2026-12-27. Presentation changes, plus: chat times read as UTC, each chat message decrypted once, and the Verified-badge wording.
 
 ## Screens changed
 - Shell: side and top navigation, account menu, light and dark themes.
@@ -37,9 +37,7 @@ Still native, restyled with the same tokens:
 See [TEST_RESULTS_2026-12-27.md](../TEST_RESULTS_2026-12-27.md) for commands, dates, message delivery times and what was not run.
 
 ## Open issues
-1. The overview checklist ticks "Upload at least three verification documents" for any three document
-   types. The Verified badge needs the registration certificate, NTN certificate and CNIC specifically,
-   while the CNIC card reads "Required where applicable". Needs a decision; logic unchanged.
+1. The overview checklist and verification page now name the three documents the Verified badge reads: registration certificate, NTN certificate and CNIC (front).
 2. The sector list in the frontend does not match the values already stored or the model's list
    (for example "Healthcare" against "healthtech"). The stored value now displays; the list is unchanged.
 3. Businesses that are not verified get a 403 from the investor directory (rule BR-7). The screen now says
