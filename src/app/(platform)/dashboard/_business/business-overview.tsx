@@ -99,13 +99,13 @@ export function BusinessOverview() {
         )}
         <KpiGrid cols={4}>
           <KpiTile label="Trust score" value={b.trust_score ?? null} suffix={b.trust_score != null ? "/ 100" : undefined} hint={b.trust_score == null ? "Upload verification documents" : undefined} href="/dashboard/verification" />
-          <KpiTile label="Tier" value={b.tier ? <TierBadge tier={b.tier} /> : null} hint="Fundability tier" />
           <KpiTile
             label="Success probability"
             value={analytics.isPending ? "…" : a?.success_prob == null ? null : formatRatio(a.success_prob)}
             hint={analytics.isError && notFound(analytics.error) ? "Add financial records" : a?.risk ? `Risk: ${humanize(a.risk)}` : undefined}
             href="/dashboard/analytics"
           />
+          <KpiTile label="Tier" value={b.tier ? <TierBadge tier={b.tier} /> : null} hint="Fundability tier" />
           <KpiTile label="Funding sought" value={b.funding_sought == null ? null : formatCompactCurrency(b.funding_sought)} href="/dashboard/business-profile" />
         </KpiGrid>
         <div className="grid gap-4 xl:grid-cols-12">

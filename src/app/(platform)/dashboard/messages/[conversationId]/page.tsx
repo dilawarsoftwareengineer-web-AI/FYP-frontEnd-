@@ -258,14 +258,14 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
                           <div
                             className={cn(
                               "max-w-[85%] rounded-lg px-3 py-2 text-sm sm:max-w-[70%]",
-                              mine ? "rounded-br-sm bg-primary text-white" : "rounded-bl-sm bg-hover text-ink",
+                              mine ? "rounded-br-sm bg-primary text-on-primary" : "rounded-bl-sm bg-hover text-ink",
                             )}
                           >
                             <span className="sr-only">{mine ? "You" : title}: </span>
                             <p className="whitespace-pre-wrap break-words">
                               {m.e2e ? (plain[m.msg_id] === null ? "This message cannot be read with your current chat key." : (plain[m.msg_id] ?? "Decrypting…")) : messageText(m)}
                             </p>
-                            <p className={cn("tabular mt-1 text-right text-[11px]", mine ? "text-white/80" : "text-muted")}>
+                            <p className={cn("tabular mt-1 text-right text-[11px]", mine ? "text-on-primary/80" : "text-muted")}>
                               <time dateTime={m.sent_at}>{timeOf(m.sent_at)}</time>
                             </p>
                           </div>

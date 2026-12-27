@@ -40,7 +40,7 @@ export default function MessagesPage() {
                     <span className="flex items-center justify-between gap-2 text-sm text-muted">
                       <span className="truncate">{c.last_message ? truncate(c.last_message, 80) : "No messages yet"}</span>
                       {!!c.unread_count && (
-                        <span className="tabular rounded-full bg-primary px-2 text-xs font-semibold text-white" aria-label={`${c.unread_count} unread`}>
+                        <span className="tabular rounded-full bg-primary px-2 text-xs font-semibold text-on-primary" aria-label={`${c.unread_count} unread`}>
                           {c.unread_count}
                         </span>
                       )}

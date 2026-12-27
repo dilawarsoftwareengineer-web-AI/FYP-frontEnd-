@@ -7,7 +7,7 @@ import { verificationApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { DocType, VerificationSection, VerificationStatus } from "@/lib/api/types";
 import { PageHeader, StatusBadge, Table, Td, VerificationBadge } from "@/components/shared/misc";
-import { ErrorState, KpiSkeleton, TableSkeleton } from "@/components/shared/states";
+import { ErrorState, InlineAlert, KpiSkeleton, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatDateTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
@@ -228,12 +228,15 @@ export default function VerificationPage() {
               {s.trust_score != null && <span className="text-muted"> / 100</span>}
             </p>
             <VerificationBadge badge={s.badge} />
+            {!!s.sections?.length && (
+              <p className="text-sm text-muted">
+                <span className="tabular">{s.sections.filter((x) => x.items.some((i) => i.document)).length} of {s.sections.length}</span> documents uploaded
+              </p>
+            )}
             <p className="w-full text-xs text-muted">The score uses the registration certificate, NTN certificate and CNIC front. The other documents are supporting evidence: a mismatch sends your submission to an administrator.</p>
           </div>
           {s.under_review && (
-            <p role="status" className="rounded-lg border border-border bg-sunken px-4 py-3 text-sm text-ink">
-              Your documents are waiting for an administrator to review them. The badge stays Pending until then.
-            </p>
+            <InlineAlert tone="info" title="Your documents are waiting for an administrator to review them. The badge stays Pending until then." />
           )}
           {s.sections?.length ? (
             <div className="grid gap-4 lg:grid-cols-2">

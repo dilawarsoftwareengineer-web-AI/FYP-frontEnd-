@@ -23,19 +23,19 @@ export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSi
   const v = variant === "danger" ? "destructive-secondary" : variant;
   const destructive = v === "destructive" || v === "destructive-secondary";
   return cn(
-    "inline-flex shrink-0 items-center justify-center rounded-full font-semibold whitespace-nowrap select-none",
+    "inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap select-none",
     "transition-[background-color,border-color,color,box-shadow,translate] duration-(--duration-fast) ease-(--ease-standard)",
     "focus-visible:outline-2 focus-visible:outline-offset-2",
     destructive ? "focus-visible:outline-danger" : "focus-visible:outline-primary",
     "disabled:cursor-not-allowed [&_svg]:size-4 [&_svg]:shrink-0",
     {
-      "bg-primary text-white shadow-[0_6px_18px_rgb(88_36_168/0.28)] hover:bg-primary-hover active:bg-primary-active disabled:bg-[#a78fcf] disabled:text-white disabled:shadow-none":
+      "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active disabled:opacity-50":
         v === "primary",
-      "border border-border-strong bg-surface text-ink hover:bg-hover active:bg-[#e8e3ee] disabled:bg-surface disabled:text-faint":
+      "border border-border-strong bg-surface text-ink hover:bg-hover active:bg-pressed disabled:bg-surface disabled:text-faint":
         v === "secondary",
-      "bg-transparent text-ink-2 hover:bg-hover hover:text-ink active:bg-[#e8e3ee] disabled:bg-transparent disabled:text-faint":
+      "bg-transparent text-ink-2 hover:bg-hover hover:text-ink active:bg-pressed disabled:bg-transparent disabled:text-faint":
         v === "ghost",
-      "bg-danger text-white hover:bg-danger-hover active:bg-danger-hover disabled:opacity-50": v === "destructive",
+      "bg-danger text-on-danger hover:bg-danger-hover active:bg-danger-hover disabled:opacity-50": v === "destructive",
       "border border-danger-border bg-surface text-danger hover:bg-danger-bg active:bg-danger-bg disabled:opacity-50":
         v === "destructive-secondary",
       "h-auto rounded-sm px-0 text-primary underline-offset-4 hover:underline disabled:text-faint disabled:no-underline":
@@ -49,6 +49,8 @@ export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSi
       "size-8 p-0": size === "icon-sm",
     },
     v === "link" && "gap-1.5 text-base",
+    v !== "link" && "max-md:min-h-11",
+    (size === "icon" || size === "icon-sm") && "max-md:min-w-11",
     className,
   );
 }

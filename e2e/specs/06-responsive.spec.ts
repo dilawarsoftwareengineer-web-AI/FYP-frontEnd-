@@ -23,7 +23,7 @@ for (const w of widths) {
       await uiLogin(page, accounts.business.email, accounts.business.password);
       for (const p of dashPages) {
         await page.goto(p);
-        await expect(page.locator("main")).toBeVisible();
+        await expect(page.getByRole("main")).toBeVisible();
         await expectNoHorizontalOverflow(page);
         await page.screenshot({ path: info.outputPath(`dash${p.replace(/\//g, "_")}-${w}.png`), fullPage: true });
       }

@@ -185,7 +185,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
             </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute right-0 top-6 z-20 hidden w-60 rounded-md bg-ink px-2.5 py-2 text-xs text-white shadow-md group-focus-within/info:block group-hover/info:block"
+              className="pointer-events-none absolute right-0 top-6 z-20 hidden w-60 rounded-md bg-ink px-2.5 py-2 text-xs text-surface shadow-md group-focus-within/info:block group-hover/info:block"
             >
               {tooltip}
             </span>

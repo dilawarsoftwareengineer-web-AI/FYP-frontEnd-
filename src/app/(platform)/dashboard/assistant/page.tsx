@@ -151,7 +151,7 @@ export default function AssistantPage() {
                 {messages.map((m, i) =>
                   m.role === "user" ? (
                     <li key={m.id} className="flex flex-col items-end">
-                      <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-white sm:max-w-[70%]">
+                      <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-br-sm bg-primary px-3 py-2 text-sm text-on-primary sm:max-w-[70%]">
                         <span className="sr-only">You asked: </span>
                         {m.content}
                       </p>

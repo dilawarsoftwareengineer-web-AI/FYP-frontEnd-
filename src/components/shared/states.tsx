@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Banner } from "@astryxdesign/core/Banner";
+import { EmptyState as AstryxEmptyState } from "@astryxdesign/core/EmptyState";
 import { AlertCircle, Inbox, Lock, WifiOff, type LucideIcon } from "lucide-react";
 import { ApiError } from "@/lib/api/client";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -54,10 +56,7 @@ export function KpiSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-/**
- * DESIGN_SPEC 3.10 empty state: centred, max-w 360, 20px outline icon in faint, title, one sentence, one action.
- * `bordered` (default) wraps it in a panel; pass `bordered={false}` inside a table body or panel.
- */
+/** Empty state: icon, title, one sentence, one action. `bordered` (default) wraps it in a panel. */
 export function EmptyState({
   title,
   description,
@@ -67,35 +66,31 @@ export function EmptyState({
   className,
 }: {
   title: string;
-  description?: React.ReactNode;
+  description?: string;
   action?: React.ReactNode;
   icon?: LucideIcon;
   bordered?: boolean;
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "flex flex-col items-center justify-center px-6 py-12 text-center",
-        bordered && "rounded-lg border border-border bg-surface",
-        className,
-      )}
-    >
-      <Icon className="mb-3 size-5 text-faint" strokeWidth={1.75} aria-hidden />
-      <h3 className="max-w-[360px] text-base font-medium text-ink">{title}</h3>
-      {description && <p className="mt-1 max-w-[360px] text-sm text-muted">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className={cn("flex justify-center px-6 py-12", bordered && "rounded-lg border border-border bg-surface", className)}>
+      <AstryxEmptyState
+        title={title}
+        description={description}
+        icon={<Icon className="size-5 text-muted" strokeWidth={1.75} />}
+        actions={action}
+      />
     </div>
   );
 }
 
-/** Inline alert (spec 3.10). tone danger | warning | info | success. */
+/** Inline alert. tone danger | warning | info | success. */
 export function InlineAlert({
   tone = "danger",
   title,
   children,
   action,
-  icon: Icon = AlertCircle,
+  icon: Icon,
   className,
   role,
 }: {
@@ -107,21 +102,16 @@ export function InlineAlert({
   className?: string;
   role?: "alert" | "status";
 }) {
-  const toneCls = {
-    danger: "border-danger-border bg-danger-bg [&_.vb-ic]:text-danger",
-    warning: "border-warning-border bg-warning-bg [&_.vb-ic]:text-warning-fill",
-    info: "border-info/25 bg-info-bg [&_.vb-ic]:text-info",
-    success: "border-success-border bg-success-bg [&_.vb-ic]:text-success",
-  }[tone];
   return (
-    <div role={role ?? (tone === "danger" ? "alert" : "status")} className={cn("flex items-start gap-3 rounded-lg border px-4 py-3", toneCls, className)}>
-      <Icon className="vb-ic mt-0.5 size-4 shrink-0" strokeWidth={1.75} aria-hidden />
-      <div className="min-w-0 flex-1 text-sm">
-        {title && <p className="font-medium text-ink">{title}</p>}
-        {children && <div className={cn("text-ink-2", title && "mt-0.5")}>{children}</div>}
-      </div>
-      {action && <div className="shrink-0">{action}</div>}
-    </div>
+    <Banner
+      role={role ?? (tone === "danger" ? "alert" : "status")}
+      className={className}
+      status={tone === "danger" ? "error" : tone}
+      title={title ?? children}
+      description={title ? children : undefined}
+      icon={Icon ? <Icon className="size-4" strokeWidth={1.75} aria-hidden /> : undefined}
+      endContent={action}
+    />
   );
 }
 

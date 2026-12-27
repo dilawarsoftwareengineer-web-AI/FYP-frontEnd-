@@ -27,10 +27,15 @@ const reduce =
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+const dark =
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-color-scheme: dark)").matches;
+
 Chart.defaults.font.family = "Inter, ui-sans-serif, system-ui, sans-serif";
 Chart.defaults.font.size = 12;
-Chart.defaults.color = "#5F6177"; // ticks and legend text, 6:1
-Chart.defaults.borderColor = "#EFEBF3"; // gridlines
+Chart.defaults.color = dark ? "#C6C6C6" : "#474747"; // ticks and legend text, 6:1
+Chart.defaults.borderColor = dark ? "#FFFFFF1A" : "#00000014"; // gridlines
 Chart.defaults.maintainAspectRatio = false; // parent sets height: 240-320 desktop, 200 mobile
 Chart.defaults.animation = reduce ? false : { duration: 250 };
 Chart.defaults.plugins.legend.position = "bottom";
@@ -49,11 +54,14 @@ Object.assign(Chart.defaults.plugins.tooltip, {
   intersect: false,
 });
 
-export const SERIES = ["#5824A8", "#0F766E", "#B45309", "#BE185D", "#475569"] as const;
+// canvas cannot read CSS tokens, so each mode has its own series colours
+export const SERIES: readonly string[] = dark
+  ? ["#B79AF0", "#5EC4B6", "#E0A458", "#F08AB4", "#9DB0C9"]
+  : ["#5824A8", "#0F766E", "#B45309", "#BE185D", "#475569"];
 export const DASHES: readonly number[][] = [[], [6, 4], [2, 3], [10, 3, 2, 3], [1, 2]];
-export const NEGATIVE = "#C24141";
-export const AXIS = "#D4CDDD";
-export const GRID = "#EFEBF3";
+export const NEGATIVE = dark ? "#F08A8A" : "#C24141";
+export const AXIS = dark ? "#525252" : "#D4D4D4";
+export const GRID = dark ? "#FFFFFF1A" : "#00000014";
 
 export const pkr = (v: number, compact = false) =>
   "PKR " +
