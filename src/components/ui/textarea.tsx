@@ -1,4 +1,5 @@
 import { forwardRef, useId, type TextareaHTMLAttributes } from "react";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { cn } from "@/lib/utils";
 import { FieldError, FieldHint, FieldLabel, fieldClasses } from "./input";
 
@@ -15,6 +16,27 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, wrapperClassName, label, error, hint, optional, id, ...props }, ref) => {
     const auto = useId();
     const tid = id ?? auto;
+    if (label && props.value !== undefined && props.onChange) {
+      return (
+        <TextArea
+          ref={ref}
+          label={label}
+          value={String(props.value)}
+          onChange={(_, e) => props.onChange?.(e)}
+          htmlName={props.name}
+          htmlMaxLength={props.maxLength}
+          rows={props.rows}
+          placeholder={props.placeholder}
+          description={hint}
+          isOptional={optional}
+          isDisabled={props.disabled}
+          status={error ? { type: "error", message: error } : undefined}
+          width="100%"
+          containerClassName={wrapperClassName}
+          controlClassName={className}
+        />
+      );
+    }
     return (
       <div className={cn("w-full", wrapperClassName)}>
         {label && <FieldLabel htmlFor={tid} optional={optional}>{label}</FieldLabel>}

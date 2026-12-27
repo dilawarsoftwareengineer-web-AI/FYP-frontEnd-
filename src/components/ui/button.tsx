@@ -1,5 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 import { Loader2 } from "lucide-react";
+import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { textOf } from "@/lib/text-of";
 import { cn } from "@/lib/utils";
 
 /**
@@ -55,19 +57,28 @@ export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSi
   );
 }
 
+/** Astryx Button with this app's variants and sizes. Links styled as buttons use `buttonClasses`. */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", loading, loadingLabel, icon, disabled, children, type = "button", ...props }, ref) => (
-    <button
-      ref={ref}
-      type={type}
-      className={buttonClasses(variant, size, className)}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      {...props}
-    >
-      {loading ? <Loader2 className="animate-spin" aria-hidden strokeWidth={1.75} /> : icon}
-      {loading && loadingLabel ? loadingLabel : children}
-    </button>
-  ),
+  ({ className, variant = "primary", size = "md", loading, loadingLabel, icon, disabled, children, type = "button", ...props }, ref) => {
+    const content = loading && loadingLabel ? loadingLabel : children;
+    const ariaLabel = props["aria-label"];
+    const astryxVariant = variant === "primary" || variant === "destructive" ? variant : variant === "secondary" || variant === "danger" || variant === "destructive-secondary" ? "secondary" : "ghost";
+    return (
+      <AstryxButton
+        ref={ref}
+        type={type}
+        {...props}
+        label={ariaLabel ?? textOf(content).trim()}
+        variant={astryxVariant}
+        className={buttonClasses(variant, size, className)}
+        isDisabled={disabled || loading}
+        {...{ disabled: disabled || loading }} // the native attribute as well as aria-disabled
+        aria-busy={loading || undefined}
+        icon={loading ? <Loader2 className="animate-spin" aria-hidden strokeWidth={1.75} /> : icon}
+      >
+        {content}
+      </AstryxButton>
+    );
+  },
 );
 Button.displayName = "Button";

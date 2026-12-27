@@ -1,5 +1,6 @@
 "use client";
 
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -101,67 +102,38 @@ function useDismiss(open: boolean, setOpen: (o: boolean) => void) {
 function UserMenu() {
   const { user, logout } = useAuth();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, setOpen);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (open) menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-  }, [open]);
   if (!user) return null;
   const name = user.display_name || user.email;
   const profileHref = user.role === "business" ? "/dashboard/business-profile" : user.role === "investor" ? "/dashboard/investor-profile" : "/dashboard/settings";
-  const onMenuKey = (e: React.KeyboardEvent) => {
-    const items = Array.from(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
-    const i = items.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
-    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
-    if (e.key === "Tab") setOpen(false);
-  };
-  const item = "flex w-full items-center gap-2 px-3 h-9 text-left text-base text-ink-2 hover:bg-hover hover:text-ink focus:bg-hover focus:outline-none [&_svg]:size-4";
+  const icon = "size-4";
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Account menu for ${name}`}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => e.key === "ArrowDown" && (e.preventDefault(), setOpen(true))}
-        className="flex items-center gap-2 rounded-md p-1 hover:bg-hover sm:pr-2"
-      >
-        <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">{getInitials(name)}</span>
-        <span className="hidden text-left sm:block">
-          <span className="block max-w-40 truncate text-sm font-medium text-ink">{name}</span>
-          <span className="block text-xs text-muted">{humanize(user.role)}</span>
-        </span>
-      </button>
-      {open && (
-        <div ref={menuRef} role="menu" aria-label="Account" onKeyDown={onMenuKey} className="absolute right-0 z-30 mt-1 w-52 rounded-lg border border-border bg-surface py-1 shadow-md">
-          <Link role="menuitem" href={profileHref} onClick={() => setOpen(false)} className={item}>
-            <User strokeWidth={1.75} aria-hidden /> Profile
-          </Link>
-          <Link role="menuitem" href="/dashboard/settings" onClick={() => setOpen(false)} className={item}>
-            <Settings strokeWidth={1.75} aria-hidden /> Settings
-          </Link>
-          <Link role="menuitem" href="/faq" onClick={() => setOpen(false)} className={item}>
-            <FileText strokeWidth={1.75} aria-hidden /> Help
-          </Link>
-          <div className="my-1 h-px bg-border" role="separator" />
-          <button
-            role="menuitem"
-            type="button"
-            className={item}
-            onClick={async () => {
-              setOpen(false);
-              await logout();
-              router.replace("/login");
-            }}
-          >
-            <LogOut strokeWidth={1.75} aria-hidden /> Log out
-          </button>
-        </div>
+    <DropdownMenu
+      alignment="end"
+      menuWidth={208}
+      items={[
+        { label: "Profile", href: profileHref, icon: <User className={icon} strokeWidth={1.75} aria-hidden /> },
+        { label: "Settings", href: "/dashboard/settings", icon: <Settings className={icon} strokeWidth={1.75} aria-hidden /> },
+        { label: "Help", href: "/faq", icon: <FileText className={icon} strokeWidth={1.75} aria-hidden /> },
+        { type: "divider" },
+        {
+          label: "Log out",
+          icon: <LogOut className={icon} strokeWidth={1.75} aria-hidden />,
+          onClick: async () => {
+            await logout();
+            router.replace("/login");
+          },
+        },
+      ]}
+      renderTrigger={(trigger) => (
+        <button type="button" {...trigger} aria-label={`Account menu for ${name}`} className="flex min-h-11 items-center gap-2 rounded-md p-1 hover:bg-hover sm:pr-2">
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-on-primary">{getInitials(name)}</span>
+          <span className="hidden text-left sm:block">
+            <span className="block max-w-40 truncate text-sm font-medium text-ink">{name}</span>
+            <span className="block text-xs text-muted">{humanize(user.role)}</span>
+          </span>
+        </button>
       )}
-    </div>
+    />
   );
 }
 
