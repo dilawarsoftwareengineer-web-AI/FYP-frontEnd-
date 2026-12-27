@@ -155,7 +155,13 @@ def generate_reply(bind, message_id: int) -> None:
             history = [{"role": m.role, "content": _open(m)[:400]} for m in earlier[:-1]]
             previous = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
             ctx, used = context.build(db, user, question, previous)
-            res = answering.answer(question, ctx, history)
+
+            def show(partial: str) -> None:
+                sealed = _seal(msg.conversation_id, partial)
+                msg.nonce, msg.ciphertext, msg.data_used = sealed["nonce"], sealed["ciphertext"], used
+                db.commit()
+
+            res = answering.answer(question, ctx, history, show)
             text, msg.status, msg.source, msg.notice, msg.data_used = res["text"], "complete", res["source"], res["notice"], used
         except Exception:  # noqa: BLE001 - never leave the message pending
             logger.exception("assistant reply failed")

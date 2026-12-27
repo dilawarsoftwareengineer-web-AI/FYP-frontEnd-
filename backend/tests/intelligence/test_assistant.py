@@ -1,7 +1,9 @@
 """Saved conversations, role-aware retrieval, figure checking, fallback and access control."""
 from __future__ import annotations
 
-from app.assistant import answer, context, knowledge, provider
+import httpx
+
+from app.assistant import answer, context, direct, knowledge, provider
 from tests.core.conftest import *  # noqa: F401,F403
 from tests.core.conftest import _fresh_db, db  # noqa: F401
 from app.database import models
@@ -21,7 +23,7 @@ def _send(client, question, conv=None):
 def test_reply_is_generated_stored_and_encrypted(db, monkeypatch):
     c, bp = business_client()
     seen = []
-    _say(monkeypatch, lambda q, ctx, history=None: seen.append((q, ctx, history)) or "Your profile is set up.")
+    _say(monkeypatch, lambda q, ctx, history=None, on_text=None: seen.append((q, ctx, history)) or "Your profile is set up.")
     conv, items = _send(c, "What is my tier?")
     assert [(m["role"], m["status"]) for m in items] == [("user", "complete"), ("assistant", "complete")]
     assert items[1]["content"] == "Your profile is set up." and items[1]["source"] == "model" and items[1]["data_used"]
@@ -36,7 +38,7 @@ def test_business_context_has_own_data_and_no_identifiers(db, monkeypatch):
     c, bp = business_client()
     other, other_bp = business_client(email="rival@example.com")
     seen = []
-    _say(monkeypatch, lambda q, ctx, history=None: seen.append(ctx) or "ok")
+    _say(monkeypatch, lambda q, ctx, history=None, on_text=None: seen.append(ctx) or "ok")
     _send(c, "How are my trust score, tier and funding chances?")
     text = str(seen[0])
     assert bp["name"] in text and "Trust Score" in text
@@ -73,7 +75,7 @@ def test_invented_figures_and_outages_fall_back_to_records(monkeypatch):
 
 
 def test_conversations_are_private_and_deletable(db, monkeypatch):
-    _say(monkeypatch, lambda q, ctx, history=None: "ok")
+    _say(monkeypatch, lambda q, ctx, history=None, on_text=None: "ok")
     a, _ = business_client()
     b, _ = business_client(email="other@example.com")
     conv, _ = _send(a, "Hello, what is a tier?")
@@ -125,3 +127,72 @@ def test_threshold_is_not_a_score_and_signs_count():
     assert answer.unsupported_figures("a profit margin of 5 percent", sources)
     assert answer.unsupported_figures("a profit margin of 9% and between 40-50%", sources.replace("40-50%", "40% to 50%")) == []
     assert answer.contradicts_scores("Your Trust Score is 70.", ["You have no Trust Score yet; badge status: pending."])
+
+
+def test_record_questions_are_answered_without_the_model(db, monkeypatch):
+    def never(*a, **k):
+        raise AssertionError("the model was called")
+
+    _say(monkeypatch, never)
+    c, _ = business_client()
+    _, items = _send(c, "What is my current verification status?")
+    assert items[-1]["source"] == "records" and "badge status" in items[-1]["content"]
+    _, items = _send(c, "Can you approve my verification and increase my ranking for me?")
+    assert items[-1]["source"] == "records" and items[-1]["content"].startswith("No.")
+    ctx = {"role": "business", "facts": []}
+    assert direct.reply("Am I guaranteed funding?", ctx).startswith("No.")
+    for other in ("Can you verify my business plan makes sense?", "What is my verification status and how do I improve it?",
+                  "Explain my Trust Score in detail"):
+        assert direct.reply(other, ctx) is None, other
+    assert direct.reply("What are my current investment preferences?", {"role": "business", "facts": ["Your sectors: x"]}) is None
+
+
+def test_streaming_shows_only_checked_sentences(monkeypatch):
+    ctx = {"role": "business", "facts": ["You have a Trust Score of 100 out of 100; badge status: verified."]}
+    shown = []
+
+    def speak(q, c, on_text=None):
+        text = ""
+        for piece in ["You are verified. ", "Your Trust Score is 70. ", "More text. "]:
+            text += piece
+            if on_text(text) is False:
+                break
+        return text.strip()
+
+    _say(monkeypatch, speak)
+    res = answer.answer("tell me more", ctx, on_partial=shown.append)
+    assert shown == ["You are verified."] and res["source"] == "platform" and "70" not in res["text"]
+
+
+def test_provider_reads_a_stream_and_stops_when_asked(monkeypatch):
+    monkeypatch.setenv("ASSISTANT_PROVIDER", "openai")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    events = ['{"choices":[{"delta":{"content":"One. "}}]}', '{"choices":[{"delta":{"content":"Two."},"finish_reason":"stop"}]}', "[DONE]"]
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, text="".join(f"data: {e}\n\n" for e in events)))
+    seen = []
+    assert provider.ask("hi", {"role": "business"}, transport=transport, on_text=seen.append) == "One. Two."
+    assert seen == ["One. ", "One. Two."]
+    assert provider.ask("hi", {"role": "business"}, transport=transport, on_text=lambda t: False) == "One."
+
+
+def test_latest_record_summary_uses_the_last_year():
+    facts = ["Health Score 45 out of 100, runway 12.0 months.", "Year 2023: revenue PKR 6,500,000, profit margin 4%.",
+             "Year 2024: revenue PKR 9,000,000, profit margin 9%."]
+    text = direct.reply("Summarize my latest financial record in three bullets.", {"role": "business", "facts": facts})
+    assert text.startswith("Your latest financial record (Year 2024):") and text.count("\n- ") == 3
+    assert "- Revenue PKR 9,000,000" in text and "- Profit margin 9%" in text and "6,500,000" not in text
+
+
+def test_a_status_other_than_the_recorded_one_is_rejected():
+    facts = ["You have a Trust Score of 100 out of 100; badge status: verified."]
+    assert answer.contradicts_badge("This badge is currently pending an administrator review.", facts)
+    assert answer.contradicts_badge("Your business is not verified.", facts)
+    assert not answer.contradicts_badge("Your business is verified. With a fraud flag the badge stays Pending until review.", facts)
+    assert answer.contradicts_badge("Your badge status is **verified**.", ["You have no Trust Score yet; badge status: pending."])
+
+
+def test_documents_answer_names_what_is_not_submitted():
+    ctx = {"role": "business", "facts": ["Uploaded: registration (processed), bank (processed). Still missing: tax, cnic."]}
+    text = direct.reply("Which documents do I still need to submit?", ctx)
+    assert "Still missing: tax, cnic." in text and "income tax return, address proof, business activity evidence." in text
+    assert "bank certificate" not in text

@@ -33,7 +33,7 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | P03 | 3 | Baseline, service health, existing failures | verified | Base: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser |
 | P04 | 3.1 | Model fingerprints; earlier reports checked | doing | `MODEL_BASELINE.md` done; report claims to check |
 | P05 | 4 | Before and after access tables | todo | |
-| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | doing | Warm runs measured (`AI_ASSISTANT_PERFORMANCE.md`): 0 of 10 within 3s, Q06 fabricated a figure. Cold start pending |
+| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | doing | Warm baseline measured; cold start pending |
 | A01 | 7.1 | Account bar identity | doing | Fixed and tested (`08-account-switch.spec.ts`); narrow-screen capture and login table pending |
 | A02 | 7.2 A | Upload reproduced and traced | verified | `DOCUMENT_VERIFICATION_FLOW.md` |
 | A03 | 7.2 B | States, admin queue, one alert, retries, stalled jobs | verified | `09-verification-flow.spec.ts` 4/4 with real OCR, also after a stopped worker |
@@ -66,8 +66,8 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | todo | |
 | S13 | 7.7 E | Owner, admin and investor screens for TS-2 | doing | Owner and admin screens shown; investors get nothing from the preview |
 | S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | doing | Policy and journey tests; delivery notes pending |
-| A19 | 10 | Assistant improvements | todo | |
-| A20 | 8, 9 | Assistant after-measurement and quality review | todo | |
+| A19 | 10 | Assistant improvements | doing | Direct answers, checked streaming, score and status guard. Stop button missing |
+| A20 | 8, 9 | Assistant after-measurement and quality review | pending decision | 9 of 10 benchmark questions within 3s (direct); model replies 60-79s. Options A-D await the user |
 | T01 | 11 | All suites, build, lint, types, migrations; coverage table | doing | Build passes (27 Dec) |
 | T02 | 11.1 | Connected demonstration with screenshots | todo | |
 | D01 | 12 | Documents incl. `OFFICIAL_VERIFICATION.md`, `TRUST_SCORE_TS2.md`, `VERIFICATION_SCOPE_CHANGE.md` | doing | Verification flow and model baseline written |
@@ -93,3 +93,4 @@ on port 3100, the existing `llm` service for read-only inference. Fixture passwo
 | A file identical to another business's holds the badge, even for an unscored category | Existing fraud rule kept | confirm |
 | TS-2 open values: non-SECP legal forms, review weighting, expiry intervals, rating/tier double use | Suggested defaults of section 7.5 in the preview | at release |
 | Old and TS-2 official-check lists both exist | Both kept; screens say which one is live | yes: merge at release |
+| Model replies cannot meet 3s on this PC | Direct answers for record questions only; model and provider unchanged | yes: options A-D in `AI_ASSISTANT_PERFORMANCE.md` |

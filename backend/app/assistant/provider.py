@@ -7,9 +7,10 @@ ASSISTANT_MAX_TOKENS (default 600) caps the answer length, which slow local mode
 """
 from __future__ import annotations
 
+import json
 import os
-
 import re
+import time
 
 import httpx
 
@@ -78,7 +79,30 @@ def complete_sentences(text: str) -> str:
     return text[:cut].rstrip() if cut > 0 else text
 
 
-def ask(question: str, context: dict, transport: httpx.BaseTransport | None = None, history: list[dict] | None = None) -> str:
+def _stream(client: httpx.Client, url: str, headers: dict, body: dict, limit: float, on_text) -> str:
+    """Chat Completions with stream=true. `on_text` gets the reply so far and returns False to stop early."""
+    text, finish, deadline = "", None, time.monotonic() + limit
+    with client.stream("POST", url, headers=headers, json={**body, "stream": True}) as r:
+        r.raise_for_status()
+        for line in r.iter_lines():
+            if time.monotonic() > deadline:
+                raise httpx.ReadTimeout("reply took longer than the limit")
+            if not line.startswith("data:") or line.endswith("[DONE]"):
+                continue
+            choice = (json.loads(line[5:]).get("choices") or [{}])[0]
+            finish = choice.get("finish_reason") or finish
+            piece = (choice.get("delta") or {}).get("content")
+            if piece:
+                text += piece
+                if on_text(text) is False:
+                    break
+    if finish is None and not text:
+        raise ValueError("empty stream")
+    return complete_sentences(text.strip()) if finish == "length" else text.strip()
+
+
+def ask(question: str, context: dict, transport: httpx.BaseTransport | None = None, history: list[dict] | None = None,
+        on_text=None) -> str:
     cfg = config()
     if not cfg["provider"] or not cfg["key"]:
         raise ProviderUnavailable("no provider configured")
@@ -98,9 +122,12 @@ def ask(question: str, context: dict, transport: httpx.BaseTransport | None = No
                 body = r.json()
                 text = "".join(b.get("text", "") for b in body.get("content", []) if b.get("type") == "text").strip()
                 return complete_sentences(text) if body.get("stop_reason") == "max_tokens" else text
-            r = client.post(f"{cfg['base_url']}/chat/completions", headers={"Authorization": f"Bearer {cfg['key']}"},
-                            json={"model": cfg["model"], "max_tokens": cfg["max_tokens"], "temperature": 0.2,
-                                  "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *turns, {"role": "user", "content": user_msg}]})
+            url, headers = f"{cfg['base_url']}/chat/completions", {"Authorization": f"Bearer {cfg['key']}"}
+            payload = {"model": cfg["model"], "max_tokens": cfg["max_tokens"], "temperature": 0.2,
+                       "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *turns, {"role": "user", "content": user_msg}]}
+            if on_text:
+                return _stream(client, url, headers, payload, cfg["timeout"], on_text)
+            r = client.post(url, headers=headers, json=payload)
             r.raise_for_status()
             choice = r.json()["choices"][0]
             text = choice["message"]["content"].strip()

@@ -40,7 +40,7 @@ export default function AssistantPage() {
     queryFn: () => assistantApi.messages(activeId as number),
     enabled: activeId != null,
     // poll only while a reply is being written
-    refetchInterval: (query) => (query.state.data?.items.some((m) => m.status === "pending") ? 1500 : false),
+    refetchInterval: (query) => (query.state.data?.items.some((m) => m.status === "pending") ? 1000 : false),
   });
   const messages: AssistantMessage[] = activeId == null ? [] : thread.data?.items ?? [];
   const waiting = messages.some((m) => m.status === "pending");
@@ -168,7 +168,14 @@ export default function AssistantPage() {
                       <div className="max-w-[85%] rounded-lg rounded-bl-sm bg-hover px-3 py-2 text-sm text-ink sm:max-w-[70%]">
                         <span className="sr-only">Assistant: </span>
                         {m.status === "pending" ? (
-                          <p className="text-muted" role="status">Writing a reply. A local model can take up to a minute...</p>
+                          <>
+                            {m.content && (
+                              <div className="wrap-anywhere">
+                                <Markdown density="compact" headingLevelStart={3} components={{ image: ReplyImage }}>{m.content}</Markdown>
+                              </div>
+                            )}
+                            <p className="text-muted" role="status">{m.content ? "Still writing..." : "Writing a reply. A local model can take up to a minute..."}</p>
+                          </>
                         ) : m.status === "failed" ? (
                           <p className="text-danger" role="alert">{m.notice}</p>
                         ) : (
@@ -177,6 +184,7 @@ export default function AssistantPage() {
                               <Markdown density="compact" headingLevelStart={3} components={{ image: ReplyImage }}>{m.content}</Markdown>
                             </div>
                             {m.notice && <p className="mt-2 text-xs text-warning">{m.notice}</p>}
+                            {m.source === "records" && <p className="mt-2 text-xs text-muted">Answered from your records, without the language model.</p>}
                             {m.data_used.length > 0 && <p className="mt-2 text-xs text-muted">Based on: {m.data_used.join(", ")}</p>}
                           </>
                         )}

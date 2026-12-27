@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 
-from app.assistant import privacy, provider
+from app.assistant import direct, privacy, provider
 
 logger = logging.getLogger("venturebridge.assistant")
 
@@ -69,6 +69,21 @@ def contradicts_scores(answer: str, facts: list[str]) -> bool:
     return False
 
 
+# "This badge is currently pending" is about the user's record; "the badge stays Pending until" is the rule.
+_OWN_BADGE = re.compile(r"\b(?:(?:your|this) (?:business(?:'s)? )?(?:verification )?(?:badge(?: status)?|status|business)"
+                        r"(?: status)? (?:is|remains)|you are|your business has been)"
+                        r"(?: currently| now| still)?[ *]+(not[ -]verified|unverified|verified|pending)", re.IGNORECASE)
+
+
+def contradicts_badge(answer: str, facts: list[str]) -> bool:
+    """True if the reply gives the user a verification status other than the recorded one."""
+    current = re.search(r"badge status: (not verified|verified|pending)", " ".join(facts))
+    if not current:
+        return False
+    said = {"unverified": "not verified", "not-verified": "not verified"}
+    return any(said.get(v.lower(), v.lower()) != current.group(1) for v in _OWN_BADGE.findall(answer))
+
+
 def platform_answer(ctx: dict) -> str:
     lines = []
     facts, help_ = ctx.get("facts") or [], ctx.get("platform_help") or []
@@ -82,13 +97,40 @@ def platform_answer(ctx: dict) -> str:
     return "\n\n".join(lines)
 
 
-def answer(question: str, ctx: dict, history: list[dict] | None = None) -> dict:
-    """Return {"text", "source": "model"|"platform", "notice", "failure"}; never raises provider errors."""
+def answer(question: str, ctx: dict, history: list[dict] | None = None, on_partial=None) -> dict:
+    """Return {"text", "source": "records"|"model"|"platform", "notice", "failure"}; never raises provider errors.
+
+    `on_partial` receives the finished sentences of a reply still being written, only while they pass the checks.
+    """
     failure = notice = None
+    direct_text = direct.reply(question, ctx)
+    if direct_text:
+        return {"text": direct_text, "source": "records", "notice": None, "failure": None}
+    facts = ctx.get("facts", [])
+    sources = " ".join([provider.PLATFORM_FACTS, question, *facts, *ctx.get("platform_help", [])])
+    shown = ""
+
+    def wrong(text: str) -> bool:
+        return (bool(unsupported_figures(text, sources)) or contradicts_tier(text, facts)
+                or contradicts_scores(text, facts) or contradicts_badge(text, facts))
+
+    def partial(text: str) -> bool:
+        nonlocal shown
+        done = provider.complete_sentences(text)
+        if done == text or done == shown:  # no sentence finished since the last one shown
+            return True
+        safe = privacy.redact(done)
+        if wrong(safe):
+            return False  # stop generating; the whole reply is replaced below
+        shown = done
+        on_partial(safe)
+        return True
+
     try:
-        text = provider.ask(question, ctx, history=history) if history else provider.ask(question, ctx)
-        text = privacy.redact((text or "").strip())
-        sources = " ".join([provider.PLATFORM_FACTS, question, *ctx.get("facts", []), *ctx.get("platform_help", [])])
+        extra = {"history": history} if history else {}
+        if on_partial:
+            extra["on_text"] = partial
+        text = privacy.redact((provider.ask(question, ctx, **extra) or "").strip())
         invented = unsupported_figures(text, sources)
         if not text:
             failure, notice = "assistant_error", "The language model returned an empty reply, so this answer comes from platform records."
@@ -96,8 +138,8 @@ def answer(question: str, ctx: dict, history: list[dict] | None = None) -> dict:
             logger.warning("model answer contained unsupported figures; replaced")
             failure, notice = "unsupported_figures", ("The language model quoted figures that are not in your records, "
                                                       "so this answer comes from platform records instead.")
-        elif contradicts_tier(text, ctx.get("facts", [])) or contradicts_scores(text, ctx.get("facts", [])):
-            logger.warning("model answer contradicted a recorded tier or score; replaced")
+        elif contradicts_tier(text, facts) or contradicts_scores(text, facts) or contradicts_badge(text, facts):
+            logger.warning("model answer contradicted a recorded tier, score or status; replaced")
             failure, notice = "contradiction", ("The language model contradicted your records, "
                                                 "so this answer comes from platform records instead.")
         else:

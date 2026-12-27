@@ -33,13 +33,13 @@ async function open(browser, role) {
   await page.getByRole("button", { name: /log ?in/i }).click();
   await page.waitForURL(/dashboard/, { timeout: 180000 });
   await page.goto(`${BASE}/dashboard/assistant`, { timeout: 180000 });
-  await page.getByRole("button", { name: "New conversation" }).waitFor({ timeout: 180000 });
+  await page.getByRole("button", { name: "New conversation", exact: true }).waitFor({ timeout: 180000 });
   return page;
 }
 
 // Timed with the page's own monotonic clock. "First word" is the first real answer text on screen.
 async function ask(page, question, followUp) {
-  if (!followUp) await page.getByRole("button", { name: "New conversation" }).click();
+  if (!followUp) await page.getByRole("button", { name: "New conversation", exact: true }).click();
   await page.locator("#assistant-q").fill(question);
   // A follow-up must be counted only once the previous answer is back on screen and the list has settled.
   if (followUp) {
@@ -61,7 +61,7 @@ async function ask(page, question, followUp) {
       const body = bubble.querySelector("[data-answer], .wrap-anywhere");
       const failed = bubble.querySelector("[role=alert]");
       if (!window.__bench.first && body && body.textContent.trim()) window.__bench.first = performance.now();
-      const busy = bubble.querySelector("[data-streaming], [role=status]");
+      const busy = bubble.querySelector("p[role=status]");
       if (!window.__bench.done && ((body && !busy) || failed)) window.__bench.done = performance.now();
     };
     window.__observer?.disconnect();  // an earlier question's observer would report its answer
@@ -84,7 +84,7 @@ async function ask(page, question, followUp) {
     first: t.first ? Math.round(t.first - t.start) / 1000 : null,
     total: Math.round(t.done - t.start) / 1000,
     ok: Boolean(t.first),
-    source: fallback ? "platform fallback" : "model",
+    source: fallback ? "platform fallback" : /without the language model/.test(answer) ? "records" : "model",
     answersBefore: earlier,
     answer,
   };

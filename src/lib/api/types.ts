@@ -494,8 +494,8 @@ export interface AssistantMessage {
   role: "user" | "assistant";
   status: "pending" | "complete" | "failed";
   content: string;
-  /** "model" = written by the language model; "platform" = composed from platform records. */
-  source: "model" | "platform" | null;
+  /** "model" = written by the language model; "records" = a direct lookup, no model; "platform" = the fallback. */
+  source: "model" | "platform" | "records" | null;
   notice: string | null;
   data_used: string[];
   created_at: string;

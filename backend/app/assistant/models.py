@@ -32,7 +32,7 @@ class AssistantMessage(Base):
     status: Mapped[str] = mapped_column(String(16), default="complete", nullable=False)
     ciphertext: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     nonce: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
-    source: Mapped[str | None] = mapped_column(String(16))  # model | platform
+    source: Mapped[str | None] = mapped_column(String(16))  # model | platform | records
     notice: Mapped[str | None] = mapped_column(String(300))
     data_used: Mapped[list] = mapped_column(JSON, default=list, nullable=False)  # labels only
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
