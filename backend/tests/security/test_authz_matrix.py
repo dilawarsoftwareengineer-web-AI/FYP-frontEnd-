@@ -149,6 +149,7 @@ POLICY: dict[tuple[str, str], object] = {
     ("GET", "/api/assistant/conversations/{conversation_id}/messages"): ANY,
     ("POST", "/api/assistant/conversations/{conversation_id}/messages"): ANY,
     ("POST", "/api/assistant/messages/{message_id}/retry"): ANY,
+    ("POST", "/api/assistant/messages/{message_id}/stop"): ANY,
     ("GET", "/api/rankings"): I | A,
     ("GET", "/api/businesses/me/jobs"): B,
     ("POST", "/api/admin/jobs/run/{kind}"): A,

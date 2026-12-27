@@ -46,3 +46,14 @@ test("W24 data persistence after refresh", async ({ page }) => {
   // Restart persistence: integrator restarts backend between runs; set E2E_EXPECT_NAME to the name seen before restart.
   if (process.env.E2E_EXPECT_NAME) expect(prof.name).toBe(process.env.E2E_EXPECT_NAME);
 });
+
+test("W21b a reply being written can be stopped and retried", async ({ page }) => {
+  await uiLogin(page, accounts.business.email, accounts.business.password);
+  await page.goto("/dashboard/assistant");
+  await page.getByRole("button", { name: "New conversation", exact: true }).click();
+  await page.locator("#assistant-q").fill("Describe in several sentences how a small business could prepare for investors.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByText("Stopped.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
+});

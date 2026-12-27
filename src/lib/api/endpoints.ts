@@ -156,6 +156,7 @@ export const assistantApi = {
   send: (id: number, question: string) =>
     api.post<{ user_message: T.AssistantMessage; reply: T.AssistantMessage; redacted_question: boolean }>(`/api/assistant/conversations/${id}/messages`, { question }),
   retry: (messageId: number) => api.post<{ reply: T.AssistantMessage }>(`/api/assistant/messages/${messageId}/retry`),
+  stop: (messageId: number) => api.post<{ reply: T.AssistantMessage }>(`/api/assistant/messages/${messageId}/stop`),
 };
 
 export const rankingApi = {

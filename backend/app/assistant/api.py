@@ -161,13 +161,22 @@ def generate_reply(bind, message_id: int) -> None:
                 msg.nonce, msg.ciphertext, msg.data_used = sealed["nonce"], sealed["ciphertext"], used
                 db.commit()
 
-            res = answering.answer(question, ctx, history, show)
+            def stopped() -> bool:
+                db.refresh(msg)
+                return msg.status != "pending"
+
+            res = answering.answer(question, ctx, history, show, stopped)
             text, msg.status, msg.source, msg.notice, msg.data_used = res["text"], "complete", res["source"], res["notice"], used
         except Exception:  # noqa: BLE001 - never leave the message pending
             logger.exception("assistant reply failed")
             db.rollback()
             msg = db.get(AssistantMessage, message_id)
             text, msg.status, msg.notice = "", "failed", "Something went wrong while preparing the reply. Please retry."
+        with db.no_autoflush:  # what the user stopped meanwhile wins over this reply
+            current = db.scalar(select(AssistantMessage.status).where(AssistantMessage.id == message_id))
+        if current != "pending":
+            db.rollback()
+            return
         sealed = _seal(msg.conversation_id, text)
         msg.nonce, msg.ciphertext, msg.completed_at = sealed["nonce"], sealed["ciphertext"], _now()
         db.commit()
@@ -234,6 +243,18 @@ def send(conversation_id: int, body: AskIn, tasks: BackgroundTasks, user: User =
     tasks.add_task(generate_reply, db.get_bind(), reply.id)
     return {"conversation": _conv_out(conv), "user_message": _msg_out(asked), "reply": _msg_out(reply),
             "redacted_question": question != body.question.strip()}
+
+
+@router.post("/messages/{message_id}/stop", summary="Stop a reply that is being written")
+def stop(message_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    msg = db.get(AssistantMessage, message_id)
+    if msg is None or msg.role != "assistant":
+        raise not_found("Message")
+    _own_conversation(db, msg.conversation_id, user)
+    if msg.status == "pending":  # sentences already shown stay; a finished reply is left alone
+        msg.status, msg.notice, msg.completed_at = "failed", "Stopped.", _now()
+        db.commit()
+    return {"reply": _msg_out(msg)}
 
 
 @router.post("/messages/{message_id}/retry", status_code=202, summary="Generate the latest reply again")

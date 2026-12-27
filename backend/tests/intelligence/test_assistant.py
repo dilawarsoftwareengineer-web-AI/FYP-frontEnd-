@@ -196,3 +196,22 @@ def test_documents_answer_names_what_is_not_submitted():
     text = direct.reply("Which documents do I still need to submit?", ctx)
     assert "Still missing: tax, cnic." in text and "income tax return, address proof, business activity evidence." in text
     assert "bank certificate" not in text
+
+
+def test_a_stopped_reply_keeps_what_was_shown_and_is_not_overwritten(db, monkeypatch):
+    a, _ = business_client()
+    b, _ = business_client(email="other@example.com")
+
+    def speak(q, ctx, history=None, on_text=None):
+        on_text("First sentence. Sec")
+        reply = db.query(models._assistant_models.AssistantMessage).order_by(models._assistant_models.AssistantMessage.id.desc()).first()
+        assert b.post(f"/api/assistant/messages/{reply.id}/stop").status_code == 404
+        assert a.post(f"/api/assistant/messages/{reply.id}/stop").status_code == 200
+        assert on_text("First sentence. Second sentence. Thi") is False
+        return "First sentence. Second sentence."
+
+    _say(monkeypatch, speak)
+    conv, items = _send(a, "Tell me something about the platform")
+    last = items[-1]
+    assert (last["status"], last["notice"], last["content"]) == ("failed", "Stopped.", "First sentence.")
+    assert a.post(f"/api/assistant/messages/{last['id']}/stop").json()["reply"]["status"] == "failed"

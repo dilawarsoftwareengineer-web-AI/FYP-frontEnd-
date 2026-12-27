@@ -70,6 +70,11 @@ export default function AssistantPage() {
     onSuccess: () => activeId != null && refresh(activeId),
     onError: (e) => toast.error(errorMessage(e)),
   });
+  const stop = useMutation({
+    mutationFn: (messageId: number) => assistantApi.stop(messageId),
+    onSuccess: () => activeId != null && refresh(activeId),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const remove = useMutation({
     mutationFn: (id: number) => assistantApi.remove(id),
     onSuccess: (_, id) => {
@@ -175,9 +180,17 @@ export default function AssistantPage() {
                               </div>
                             )}
                             <p className="text-muted" role="status">{m.content ? "Still writing..." : "Writing a reply. A local model can take up to a minute..."}</p>
+                            <Button className="mt-2" variant="secondary" size="sm" loading={stop.isPending} onClick={() => stop.mutate(m.id)}>Stop</Button>
                           </>
                         ) : m.status === "failed" ? (
-                          <p className="text-danger" role="alert">{m.notice}</p>
+                          <>
+                            {m.content && (
+                              <div className="wrap-anywhere">
+                                <Markdown density="compact" headingLevelStart={3} components={{ image: ReplyImage }}>{m.content}</Markdown>
+                              </div>
+                            )}
+                            <p className="text-danger" role="alert">{m.notice}</p>
+                          </>
                         ) : (
                           <>
                             <div className="wrap-anywhere">

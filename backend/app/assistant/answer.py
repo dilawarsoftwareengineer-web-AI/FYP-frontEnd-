@@ -97,7 +97,7 @@ def platform_answer(ctx: dict) -> str:
     return "\n\n".join(lines)
 
 
-def answer(question: str, ctx: dict, history: list[dict] | None = None, on_partial=None) -> dict:
+def answer(question: str, ctx: dict, history: list[dict] | None = None, on_partial=None, stopped=None) -> dict:
     """Return {"text", "source": "records"|"model"|"platform", "notice", "failure"}; never raises provider errors.
 
     `on_partial` receives the finished sentences of a reply still being written, only while they pass the checks.
@@ -116,6 +116,8 @@ def answer(question: str, ctx: dict, history: list[dict] | None = None, on_parti
 
     def partial(text: str) -> bool:
         nonlocal shown
+        if stopped and stopped():
+            return False
         done = provider.complete_sentences(text)
         if done == text or done == shown:  # no sentence finished since the last one shown
             return True
