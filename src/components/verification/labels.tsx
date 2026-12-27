@@ -35,6 +35,7 @@ export function VerificationLabels({ labels }: { labels: Labels }) {
           </dd>
         </div>
       </dl>
+      <p className="text-xs text-muted">Authenticity detector unavailable: whether a document is genuine needs manual evidence review.</p>
       <p className="text-xs text-muted">{labels.disclaimer}</p>
     </div>
   );

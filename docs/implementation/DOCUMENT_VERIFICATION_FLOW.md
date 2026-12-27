@@ -70,3 +70,20 @@ Backend started with no worker (`E2E_STOPPED_WORKER=1`). The CNIC upload was acc
 stayed `queued` with 0 attempts; after two minutes the page showed the delayed message and **Read it
 again**. The worker was then started: the job succeeded on the first attempt and the rest of the flow
 passed (4 of 4).
+
+## Document authenticity (specification 7.7 C)
+
+**Status: detector unavailable; manual evidence review required.** Nothing in the system says a document
+is genuine.
+
+| Data looked for | Found (27 December 2026) | Use for a detector |
+|---|---|---|
+| Genuine Pakistani CNIC, registration, NTN, bank, tax or address documents, with permission | none | required, missing |
+| Altered or forged examples with labels | none | required, missing |
+| Test images made by the end-to-end tests | synthetic text on a blank page | tests OCR and rules only; training on them would be meaningless |
+| Company and financial datasets used for the funding model | not document images | unrelated |
+
+No model was trained and no accuracy is claimed. What does run are rule checks: values against the
+profile, formats, dates, and the same file or identifier on another business. None of them detects
+alteration. To build a detector the project needs documents collected with consent, labelled by someone
+able to judge forgery, split by issuer and business, and a measured false-accept rate before any use.

@@ -14,6 +14,7 @@ describe("verification labels", () => {
     render(<VerificationLabels labels={labels} />);
     expect(screen.getByText("Documents checked: not yet")).toBeInTheDocument();
     expect(screen.getByText("No SECP or FBR confirmation is recorded for the live result.")).toBeInTheDocument();
+    expect(screen.getByText(/Authenticity detector unavailable/)).toBeInTheDocument();
     expect(screen.getByText(labels.disclaimer)).toBeInTheDocument();
   });
 });
