@@ -195,7 +195,7 @@ export function KpiTile({ label, value, suffix, delta, trend, invertTrend, perio
       {unknown ? (
         <p className="mt-1.5 text-base text-muted">{NOT_AVAILABLE}</p>
       ) : (
-        <p className="tabular mt-1.5 font-display text-xl font-extrabold text-ink">
+        <p className="tabular mt-1.5 font-display text-lg font-bold wrap-anywhere text-ink sm:text-xl">
           {value}
           {suffix && <span className="ml-1 text-base font-normal text-muted">{suffix}</span>}
         </p>

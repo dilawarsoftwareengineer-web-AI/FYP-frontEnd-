@@ -76,7 +76,7 @@ function ReviewDialog({ businessId, onClose }: { businessId: number; onClose: ()
   );
 }
 
-type TabKey = "overview" | "analytics" | "reviews";
+type TabKey = "overview" | "financials" | "verification" | "predictions" | "reviews";
 
 export default function BusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -178,7 +178,9 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
             onChange={setTab}
             items={[
               { value: "overview", label: "Overview" },
-              { value: "analytics", label: "Analytics" },
+              { value: "financials", label: "Financials" },
+              { value: "verification", label: "Verification" },
+              { value: "predictions", label: "Predictions" },
               { value: "reviews", label: "Reviews", count: reviewCount ?? null },
             ]}
           />
@@ -198,7 +200,6 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
                 hint={reviews.data ? `${reviews.data.reviews.length} approved reviews` : undefined}
               />
             </KpiGrid>
-            <VerificationSummaryCard businessId={businessId} />
             <Card aria-labelledby="biz-about">
               <CardHeader titleId="biz-about" title="About" />
               <CardContent>
@@ -211,7 +212,9 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
             </Card>
           </>
         )}
-        {tab === "analytics" && <AnalyticsPanel businessId={businessId} />}
+        {tab === "financials" && <AnalyticsPanel businessId={businessId} show="financials" />}
+        {tab === "verification" && <VerificationSummaryCard businessId={businessId} />}
+        {tab === "predictions" && <AnalyticsPanel businessId={businessId} show="predictions" />}
         {tab === "reviews" && (
           <Card aria-labelledby="biz-reviews">
             <CardHeader

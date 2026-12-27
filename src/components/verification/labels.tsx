@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { reviewApi, type Labels } from "@/lib/api/verification";
+import { ErrorState, LoadingBlock } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatDate } from "@/lib/utils";
 
@@ -42,7 +43,8 @@ export function VerificationLabels({ labels }: { labels: Labels }) {
 /** For investors and other viewers of a profile: names and dates only. */
 export function VerificationSummaryCard({ businessId }: { businessId: number }) {
   const q = useQuery({ queryKey: ["verification-summary", businessId], queryFn: () => reviewApi.summary(businessId), retry: 1 });
-  if (!q.data) return null;
+  if (q.isPending) return <LoadingBlock rows={3} label="Loading verification" />;
+  if (q.isError) return <ErrorState title="Could not load the verification summary" error={q.error} onRetry={() => q.refetch()} />;
   return (
     <Card aria-labelledby="verification-summary">
       <CardHeader titleId="verification-summary" title="What was verified" />
