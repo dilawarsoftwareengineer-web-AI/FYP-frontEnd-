@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { errorMessage } from "@/lib/api/client";
 import { reviewApi, type Check, type ManualCheckInput } from "@/lib/api/verification";
-import { Table, Td, ReasonDialog } from "@/components/shared/misc";
+import { ReasonDialog } from "@/components/shared/misc";
 import { ErrorState, LoadingBlock } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,26 +105,28 @@ export function ReviewPanel({ businessId, documents }: { businessId: number; doc
   const v = q.data;
   return (
     <div className="space-y-4">
-      <Table caption="Rule checks" head={["Check", "Result", "Evidence and source", "By and when", ""]} bordered>
+      <ul aria-label="Rule checks" className="divide-y divide-border rounded-lg border border-border">
         {v.checks.map((c) => (
-          <tr key={c.id}>
-            <Td className="align-top font-medium text-ink">{c.name}</Td>
-            <Td className="align-top">
+          <li key={c.id} className="space-y-1 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-ink">{c.name}</p>
               <Badge tone={c.override_reason ? "warning" : RESULT[c.result][0]}>{c.override_reason ? "Flag overridden" : RESULT[c.result][1]}</Badge>
-            </Td>
-            <Td className="align-top text-xs text-muted">
-              <div className="break-words">{evidenceText(c.evidence)}</div>
-              <div className="break-all">{c.source}</div>
-              {c.override_reason && <div className="text-ink">Override reason: {c.override_reason}</div>}
-            </Td>
-            <Td className="align-top text-xs">{c.performed_by ? `Reviewer ${c.performed_by}` : "System"}<br />{formatDateTime(c.performed_at)}</Td>
-            <Td className="align-top">
-              {MANUAL.includes(c.code) && <Button size="sm" variant="secondary" onClick={() => setManual(c)} aria-label={`Record ${c.name}`}>Record</Button>}
-              {c.result === "flag" && !c.override_reason && <Button size="sm" variant="ghost" onClick={() => setOverride(c)} aria-label={`Override ${c.name}`}>Override</Button>}
-            </Td>
-          </tr>
+            </div>
+            <div className="text-xs wrap-anywhere text-muted">
+              <p>{evidenceText(c.evidence)}</p>
+              <p>{c.source}</p>
+              {c.override_reason && <p className="text-ink">Override reason: {c.override_reason}</p>}
+              <p>{c.performed_by ? `Reviewer ${c.performed_by}` : "System"} · {formatDateTime(c.performed_at)}</p>
+            </div>
+            {(MANUAL.includes(c.code) || (c.result === "flag" && !c.override_reason)) && (
+              <div className="flex flex-wrap gap-1 pt-1">
+                {MANUAL.includes(c.code) && <Button size="sm" variant="secondary" onClick={() => setManual(c)} aria-label={`Record ${c.name}`}>Record</Button>}
+                {c.result === "flag" && !c.override_reason && <Button size="sm" variant="ghost" onClick={() => setOverride(c)} aria-label={`Override ${c.name}`}>Override</Button>}
+              </div>
+            )}
+          </li>
         ))}
-      </Table>
+      </ul>
 
       {v.appeal.status && (
         <div className="rounded-lg border border-border p-3 text-sm">
@@ -165,17 +167,16 @@ export function ReviewPanel({ businessId, documents }: { businessId: number; doc
       )}
       <details>
         <summary className="cursor-pointer text-sm font-medium text-ink">Decisions and earlier check results</summary>
-        <Table caption="Decisions" head={["When", "Decision", "Reason", "Note", "Internal note"]} bordered={false}>
+        <ul aria-label="Decisions" className="mt-2 divide-y divide-border text-sm">
           {v.decisions.map((d) => (
-            <tr key={d.id}>
-              <Td>{formatDateTime(d.created_at)}</Td>
-              <Td>{humanize(d.decision)}</Td>
-              <Td>{d.reason}</Td>
-              <Td>{d.note}</Td>
-              <Td>{d.internal_note ?? "—"}</Td>
-            </tr>
+            <li key={d.id} className="py-2 wrap-anywhere">
+              <p className="text-ink"><span className="font-medium">{humanize(d.decision)}</span> · {formatDateTime(d.created_at)}</p>
+              <p className="text-muted">Reason: {d.reason}</p>
+              {d.note && <p className="text-muted">Note: {d.note}</p>}
+              <p className="text-muted">Internal note: {d.internal_note ?? "none"}</p>
+            </li>
           ))}
-        </Table>
+        </ul>
         <ul className="mt-2 text-xs text-muted">
           {v.check_history.map((c) => (
             <li key={c.id}>{formatDateTime(c.performed_at)} · {c.name}: {RESULT[c.result][1]}</li>

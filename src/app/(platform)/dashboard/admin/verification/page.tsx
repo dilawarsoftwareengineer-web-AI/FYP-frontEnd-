@@ -8,7 +8,7 @@ import { FileCheck2, FileText } from "lucide-react";
 import { adminApi, adminBatchApi, adminExtraApi, adminReportsApi, batchSummary } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import type { BusinessProfile } from "@/lib/api/types";
-import { DataTable, PageHeader, Pagination, StatusBadge, Table, Td, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
+import { DataTable, PageHeader, Pagination, StatusBadge, TierBadge, VerificationBadge, type DataColumn } from "@/components/shared/misc";
 import { EmptyState, QueryState, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
@@ -97,39 +97,55 @@ function Evidence({ businessId }: { businessId: number }) {
         )}
         <p className="mb-2 text-sm text-ink">NTN entered by the business: {d.ntn_number ?? "not entered"}</p>
         {d.income_tax_exception && <p className="mb-2 text-sm text-ink">Why no tax return applies (stated by the business): {d.income_tax_exception}</p>}
-        <Table head={["Document", "Status", "OCR confidence", "Extracted field match", ""]} caption="Uploaded verification documents with OCR results" bordered>
+        <ul aria-label="Uploaded verification documents with OCR results" className="divide-y divide-border rounded-lg border border-border">
           {d.documents.map((doc) => {
             const r = d.results.find((x) => x.document_id === doc.document_id);
+            const label = humanize(doc.doc_type);
             return (
-              <tr key={doc.document_id}>
-                <Td className="align-top">
-                  <div className="font-medium text-ink">{humanize(doc.doc_type)}</div>
-                  <div className="text-xs text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</div>
-                  {doc.message && <div className="mt-1 text-xs text-muted">{doc.message}</div>}
-                  {r?.extracted && Object.keys(r.extracted).length > 0 && (
-                    <div className="mt-1 text-xs text-ink">{Object.entries(r.extracted).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ")}</div>
-                  )}
-                  {r?.findings?.map((f) => <div key={f.code} className="mt-1 text-xs text-danger">{f.message}</div>)}
-                </Td>
-                <Td className="align-top"><StatusBadge dot status={doc.status} /></Td>
-                <Td className="align-top tabular">
-                  {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
-                  {r?.rules_total ? <div className="text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</div> : null}
-                  {r?.ocr_engine && <div className="text-xs text-muted">{r.ocr_engine}</div>}
-                </Td>
-                <Td className="align-top text-sm">{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</Td>
-                <Td className="align-top">
-                  <div className="flex flex-col items-start gap-1">
-                    <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${humanize(doc.doc_type)}`}>Preview</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label: humanize(doc.doc_type), decision: "approve" })} aria-label={`Approve ${humanize(doc.doc_type)}`}>Approve</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label: humanize(doc.doc_type), decision: "reject" })} aria-label={`Reject ${humanize(doc.doc_type)}`}>Reject</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label: humanize(doc.doc_type) })} aria-label={`Request re-upload of ${humanize(doc.doc_type)}`}>Re-upload</Button>
+              <li key={doc.document_id} className="space-y-3 px-4 py-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-ink">{label}</p>
+                    <p className="text-xs wrap-anywhere text-muted">{doc.original_filename ?? ""} · {formatDateTime(doc.uploaded_at)}</p>
+                    {doc.message && <p className="mt-1 text-xs text-muted">{doc.message}</p>}
                   </div>
-                </Td>
-              </tr>
+                  <StatusBadge dot status={doc.status} />
+                </div>
+                {r?.findings?.length ? (
+                  <ul className="space-y-1 rounded-md bg-danger-bg px-3 py-2 text-sm text-danger">
+                    {r.findings.map((x) => <li key={x.code}>{x.message}</li>)}
+                  </ul>
+                ) : null}
+                <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-muted">OCR confidence</dt>
+                    <dd className="tabular text-ink">
+                      {r?.similarity == null ? NOT_AVAILABLE : formatPercentage(r.similarity * 100, 0)}
+                      {r?.rules_total ? <span className="block text-xs text-muted">{r.rules_passed ?? 0}/{r.rules_total} rules passed</span> : null}
+                      {r?.ocr_engine && <span className="block text-xs text-muted">{r.ocr_engine}</span>}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Extracted field match</dt>
+                    <dd>{r ? <OcrFields fields={r.field_similarities} /> : <span className="text-muted">Not processed yet</span>}</dd>
+                  </div>
+                  {r?.extracted && Object.keys(r.extracted).length > 0 && (
+                    <div className="sm:col-span-2">
+                      <dt className="text-muted">Extracted values</dt>
+                      <dd className="wrap-anywhere text-ink">{Object.entries(r.extracted).map(([k, v]) => `${humanize(k)}: ${v}`).join(" · ")}</dd>
+                    </div>
+                  )}
+                </dl>
+                <div className="flex flex-wrap gap-1">
+                  <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${label}`}>Preview</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "approve" })} aria-label={`Approve ${label}`}>Approve</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "reject" })} aria-label={`Reject ${label}`}>Reject</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setReupload({ id: doc.document_id, label })} aria-label={`Request re-upload of ${label}`}>Re-upload</Button>
+                </div>
+              </li>
             );
           })}
-        </Table>
+        </ul>
         </>
       )}
     </QueryState>
@@ -243,11 +259,20 @@ export default function AdminVerificationPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [items, activeId, action]);
 
+  // Two columns so the queue fits its narrow panel without scrolling.
   const columns: DataColumn<BusinessProfile>[] = [
-    { key: "name", header: "Business", mobile: "title", cell: (b) => <span className="font-medium text-ink">{b.name}</span> },
+    {
+      key: "name",
+      header: "Business",
+      mobile: "title",
+      cell: (b) => (
+        <span className="block min-w-0">
+          <span className="block font-medium text-ink">{b.name}</span>
+          <span className="block text-xs text-muted">{b.sector ?? NOT_AVAILABLE} · Updated {formatDateTime(b.updated_at)}</span>
+        </span>
+      ),
+    },
     { key: "badge", header: "Badge", mobile: "status", cell: (b) => <VerificationBadge dot badge={b.badge} /> },
-    { key: "sector", header: "Sector", cell: (b) => b.sector ?? NOT_AVAILABLE },
-    { key: "updated", header: "Updated", numeric: true, className: "whitespace-nowrap", cell: (b) => formatDateTime(b.updated_at) },
   ];
 
   return (
@@ -279,7 +304,7 @@ export default function AdminVerificationPage() {
           loading={q.isPending}
           error={q.isError ? q.error : undefined}
           onRetry={() => q.refetch()}
-          minWidth={520}
+          minWidth={0}
           onRowClick={open}
           isRowActive={(b) => b.business_id === activeId}
           selectable
