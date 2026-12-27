@@ -1,79 +1,94 @@
-# Final task checklist (admin access, investor, verification, assistant, V3 research)
+# Final task checklist
 
-- **Specification:** `VentureBridge_Final_Master_Execution_Prompt.md` (26 December 2026 upload), sections 1-20.
-- **Branch:** `feature/admin-access-ai`, created 27 December 2026 from `origin/main` at `d3c9fcf`.
-- **Base evidence:** `origin/feature/ui-redesign` (16d9ac6) is an ancestor of `origin/main`.
-- **Worktree:** `E:\fyp\FYP-II\verification-work`. The main folder stays on `main`.
-- **Delivery:** commit, push and verify this branch only. No merge, deployment or production data change.
-- **Resume rule:** read this file and `git status` first, then continue at the first row that is not done.
+- **Specification (current):** `VentureBridge_Master_Prompt_SECP_FBR_NTN.md` (27 December 2026), sections 1-20.
+  It replaces the earlier master prompt and adds SECP, FBR/NTN verification and the TS-2 policy.
+- **Branch:** `feature/admin-access-ai`, from `origin/main` at `d3c9fcf`. Worktree `E:\fyp\FYP-II\verification-work`.
+- **Delivery:** commit, push and verify this branch only. No merge, deployment, production data change or
+  production activation of TS-2.
+- **Resume rule:** read this file and `git status`, then continue at the first row that is not `verified`.
 
 Status values: `todo`, `doing`, `verified`, `failed`, `blocked`, `pending decision`, `unverified`, `n/a`.
 
-## Standing restrictions (sections 1, 17, 19)
+## Standing restrictions
 
-- No change to existing model artifacts, assistant model, score formulas, weights, thresholds, ranking or tiers.
+- No change to existing model artifacts or the assistant model. The legacy Trust Score, tier and ranking stay
+  the active behaviour; TS-2 is a separate, versioned evaluator that is off outside isolated environments.
 - No reset or reseed of existing data. Mutating tests use an isolated database and storage.
-- No force-push, merge, auto-merge, deploy. Stop only programs started by this work.
+- No force-push, merge or deploy. No live government query with invented identifiers, no scraping behind
+  CAPTCHA or login, no purchases, no credentials collected.
 - World Bank Enterprise Survey is excluded from all V3 work.
-- No secrets, private data, raw restricted data or new model weights in Git (repository is public).
+- Repository is public: no secrets, private data, restricted raw data or new weights.
 
 ## Isolated test environment
 
-| Item | Value |
-|---|---|
-| Backend | container `vbiso-backend` (image `venturebridge-backend`, worktree code mounted), port 8100 |
-| Database and files | Docker volume `vbiso-data` (SQLite and storage) |
-| Frontend | worktree `next` on port 3100, API `http://localhost:8100` |
-| Assistant model | existing `llm` service, reached over the compose network (read-only inference) |
-| Accounts | isolated fixtures only; passwords kept outside the repository |
+Backend container `vbiso-backend` (port 8100, volume `vbiso-data`), production build of the worktree frontend
+on port 3100, the existing `llm` service for read-only inference. Fixture passwords are kept outside the repository.
 
 ## Requirements
 
 | ID | Section | Requirement | Status | Evidence / notes |
 |---|---|---|---|---|
-| P01 | 2 | Base commit chosen and recorded, clean worktree | verified | d3c9fcf |
-| P02 | 1, 3.2 | SRS, SDS, scope read; conflict and decision register | doing | SRS read: FR, BR, Algorithms 1-6, API table, TBD list |
-| P03 | 3 | Local app baseline, service health, existing failures | verified | Base tree identical to 16d9ac6: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser (27 Dec) |
-| P04 | 3.1 | Model and artifact fingerprint inventory; earlier reports checked | todo | |
-| P05 | 3, 4 | Before-access table presented | todo | |
-| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | todo | |
-| A01 | 7.1 | Account bar shows current account; reproduced, fixed, regression tests | verified | Reproduced: header kept the first account after logout/login, and a stale tab kept its identity. Cause `qc.clear()` detaching the identity query. Fix `lib/session.ts`; `session.test.ts` (3) and `08-account-switch.spec.ts` (3, Firefox) pass. Narrow-screen capture pending |
-| A02 | 7.2 A | FinTech manual upload reproduced and traced | todo | |
-| A03 | 7.2 B | Visible processing states, admin queue, one durable alert, retries, stalled jobs | todo | |
-| A04 | 7.2 C | Score and prediction triggers documented and shown | todo | |
-| A05 | 7.2 D | Stuck-submission recovery, dry run, run twice; browser-to-worker test with image-only fixture | todo | |
-| A06 | 7.3 A, B | Screenshot case reproduced; seven-category rule table | todo | |
-| A07 | 7.3 C, D | Three separate results, seven cards, history, score explanation | todo | |
+| P01 | 2 | Base commit chosen, clean worktree | verified | d3c9fcf |
+| P02 | 1, 3.2 | SRS, SDS, scope read; conflict and decision register | doing | SRS read. Scope document v1.1 (cover says 1.0) still to compare for 7.5 B |
+| P03 | 3 | Baseline, service health, existing failures | verified | Base: backend 823 passed/2 skipped, frontend 87, e2e 80+1 skipped per browser |
+| P04 | 3.1 | Model fingerprints; earlier reports checked | doing | `MODEL_BASELINE.md` done; report claims to check |
+| P05 | 4 | Before and after access tables | todo | |
+| P06 | 8, 9 | Assistant baseline: ten questions, cold and warm | todo | Script `tests/perf/assistant_benchmark.cjs` written, not run |
+| A01 | 7.1 | Account bar identity | doing | Fixed and tested (`08-account-switch.spec.ts`); narrow-screen capture and login table pending |
+| A02 | 7.2 A | Upload reproduced and traced | verified | `DOCUMENT_VERIFICATION_FLOW.md` |
+| A03 | 7.2 B | States, admin queue, one alert, retries, stalled jobs | verified | `09-verification-flow.spec.ts` 4/4 with real OCR, also after a stopped worker |
+| A04 | 7.2 C | Score and prediction triggers documented and shown | doing | Score breakdown on screen; document to finish |
+| A05 | 7.2 D | Recovery dry run, run twice; replacement during processing | verified | `recover_verification.py` on an isolated copy; `test_admin_access.py`. Not run on the user's database |
+| A06 | 7.3 A, B | Screenshot case; seven-category rule table | doing | Legacy 100 explained for demo.fin; rule table to write |
+| A07 | 7.3 C, D | Three results, seven cards, history, explanation | doing | Built; narrow-screen check pending |
 | A08 | 7.3 E | Cross-business cases, worked examples | todo | |
-| A09 | 5.1, 5.2 | Admin allowed and prohibited actions enforced on the server | todo | |
-| A10 | 5.3 | Ownership, stale decisions, reasons, suspension, concurrency | todo | |
-| A11 | 6 | CNIC and account masking incl. files; view and decision audit; audit failure blocks disclosure | todo | |
-| A12 | 7 | Admin screens: directories, detail, queue, status, reported reviews; route guards and states | todo | |
-| A13 | 7.4 A, B | Investor landing and navigation | doing | `/dashboard` now sends investor to the feed; saved `next` page ignored when the role cannot open it |
-| A14 | 7.4 C | Preferences and portfolio | todo | |
-| A15 | 7.4 D | Feed, search, cards, filters, states | todo | |
-| A16 | 7.4 E | Investor business view: overview, growth, verification, predictions, reviews | todo | |
-| A17 | 7.4 F | Compare 2-5, ratings, moderation, matched chat | todo | |
-| A18 | 7.4 G, H | API mapping; investor journey demonstrated; timings | todo | |
-| A19 | 10 | Assistant: streaming, keep-ready, context, cache, direct answers, stop/retry, lifecycle | todo | |
+| A09 | 5.1, 5.2 | Admin allowed and prohibited actions | doing | Server rules and tests; full access matrix pending |
+| A10 | 5.3 | Ownership, stale decisions, reasons, suspension, concurrency | doing | Stale and repeated decisions covered |
+| A11 | 6 | Masking incl. files; view and decision audit | verified | Real-OCR redaction on synthetic images; limit: depends on OCR |
+| A12 | 7 | Admin screens, route guards and states | doing | Queue, version history, review link |
+| A13 | 7.4 A, B | Investor landing and navigation | doing | Built; traceability table pending |
+| A14 | 7.4 C | Preferences and portfolio | doing | |
+| A15 | 7.4 D | Feed, search, cards, states | doing | |
+| A16 | 7.4 E | Investor business view | todo | |
+| A17 | 7.4 F | Compare, ratings, matched chat | todo | |
+| A18 | 7.4 G, H | API mapping, journey, timings | todo | |
+| S01 | 7.5 A-B | Legacy baseline for three-document 100; policy comparison | todo | |
+| S02 | 7.5 C-D | TS-2 category weights, mandatory set, exemption, per-file checks | todo | |
+| S03 | 7.5 E, 7.7 D | SECP official-portal review path | todo | |
+| S04 | 7.5 F | Investor feedback points and eligibility | todo | |
+| S05 | 7.5 G | Badge, cap, tiers, worked cases | todo | |
+| S06 | 7.6 A | Official source inventory and per-service decision | todo | |
+| S07 | 7.6 B | NTN, legal form and taxpayer fields, validation, revisions | todo | |
+| S08 | 7.6 C-D | Automatic and portal-review modes; independent results | todo | |
+| S09 | 7.6 E-F | Case records, provider doubles, internal APIs, registry demo | todo | |
+| S10 | 7.6 G | Provider capability table with observed facts | todo | |
+| S11 | 7.7 A-B | Versioned policy, storage, jobs, comparison command, switch off by default | todo | |
+| S12 | 7.7 C | Document authenticity: data inventory, detector or manual-review path | todo | |
+| S13 | 7.7 E | Owner, admin and investor screens for TS-2 | todo | |
+| S14 | 7.7 F-G | Policy, property and journey tests; delivery notes | todo | |
+| A19 | 10 | Assistant improvements | todo | |
 | A20 | 8, 9 | Assistant after-measurement and quality review | todo | |
-| T01 | 11 | Full backend, frontend, e2e, build, lint, types, migrations; coverage table | todo | |
-| T02 | 11.1 | Connected end-to-end demonstration with screenshots | todo | |
-| D01 | 12 | Application documents and evidence tables | todo | |
-| V01 | 13 | Pakistani source inventory and acquisition; survey exclusion with test | todo | |
-| V02 | 14 | Three datasets, company index, preprocessing and checks | todo | |
+| T01 | 11 | All suites, build, lint, types, migrations; coverage table | doing | Build passes (27 Dec) |
+| T02 | 11.1 | Connected demonstration with screenshots | todo | |
+| D01 | 12 | Documents incl. `OFFICIAL_VERIFICATION.md`, `TRUST_SCORE_TS2.md`, `VERIFICATION_SCOPE_CHANGE.md` | doing | Verification flow and model baseline written |
+| V01 | 13 | Pakistani sources; survey exclusion with test | todo | |
+| V02 | 14 | Datasets, company index, preprocessing | todo | |
 | V03 | 15.1 | Credibility component | todo | |
-| V04 | 15.2 | Funding prediction component or documented infeasibility | todo | |
-| V05 | 15.3 | Document intelligence component | todo | |
+| V04 | 15.2 | Funding prediction or documented infeasibility | todo | |
+| V05 | 15.3 | Document intelligence | todo | |
 | V06 | 15.4 | Run records, splits, reload checks | todo | |
-| V07 | 16 | One evidence-based assessment command with partial/conflicting cases | todo | |
-| V08 | 17 | Research documents, reproducible commands, Docker context | todo | |
-| F01 | 18 | Acceptance ledger A01-A14 of the specification | todo | |
-| F02 | 19 | Change review, secret scan, commits, push, remote SHA, CI | todo | |
-| F03 | 20 | Final report | todo | |
+| V07 | 16 | Evidence-based assessment command | todo | |
+| V08 | 17 | Research documents, commands, Docker context | todo | |
+| F01 | 18 | Acceptance ledger A01-A17 of the specification | todo | |
+| F02 | 19 | Review, secret scan, commits, push, remote SHA, CI | todo | |
+| F03 | 20 | Final report, 16 items | todo | |
 
 ## Decision register
 
 | Issue | Current handling | Needs the user? |
 |---|---|---|
-| Definition of a match (BR-8, TBD-4) | to be confirmed against the code | open |
+| SRS and scope exclude SECP/FBR APIs | Added by the 27 December prompt; to record in `VERIFICATION_SCOPE_CHANGE.md` | no |
+| Definition of a match (BR-8, TBD-4) | Both SRS options (recommendation above 0, or accepted introduction) | confirm |
+| Admin corrections, warning-list import, batch decisions, job run and tier recompute exist from earlier work | Kept unchanged | yes |
+| A file identical to another business's holds the badge, even for an unscored category | Existing fraud rule kept | confirm |
+| TS-2 open values: non-SECP legal forms, review weighting, expiry intervals, rating/tier double use | Suggested defaults of section 7.5 in the preview | at release |
