@@ -72,7 +72,9 @@ def test_upload_path_traversal_filename_cannot_escape_storage(name, db):
         assert stored.startswith(os.path.realpath(STORAGE_DIR))
 
 
-def test_admin_download_does_not_echo_user_filename():
+def test_admin_download_does_not_echo_user_filename(monkeypatch):
+    from app.verification import redact
+    monkeypatch.setattr(redact, "redacted_png", lambda *a: PNG_1PX)
     c, _ = business_client()
     r = _upload(c, PNG_1PX, name='x"; filename="evil.html')
     assert r.status_code == 202

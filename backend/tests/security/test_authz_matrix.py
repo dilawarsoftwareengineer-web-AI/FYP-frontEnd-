@@ -91,6 +91,7 @@ POLICY: dict[tuple[str, str], object] = {
     ("PATCH", "/api/admin/users/{user_id}"): A,
     ("GET", "/api/admin/verifications"): A,
     ("GET", "/api/admin/verifications/{business_id}"): A,
+    ("GET", "/api/admin/businesses/{business_id}/versions"): A,
     ("GET", "/api/admin/documents/{document_id}/file"): A,
     ("POST", "/api/admin/verifications/{business_id}/override"): A,
     ("GET", "/api/admin/alerts"): A,

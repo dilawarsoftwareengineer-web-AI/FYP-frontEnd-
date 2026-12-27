@@ -84,8 +84,10 @@ def test_encrypted_storage_and_admin_download(db):
     doc_id = db.scalar(select(VerificationDocument.id))
     admin = make_admin()
     r = admin.get(f"/api/admin/documents/{doc_id}/file")
-    assert r.status_code == 200 and r.content == pdf
-    assert db.scalar(select(AuditLog).where(AuditLog.action == "admin.document_accessed"))
+    # An administrator never receives the stored file: it is redacted, or withheld when that cannot be done.
+    assert r.status_code == 409 and r.json()["error"]["code"] == "redaction_unavailable"
+    assert b"synthetic test document" not in r.content
+    assert db.scalar(select(AuditLog).where(AuditLog.action == "admin.document_withheld"))
 
 
 def test_upload_validation():

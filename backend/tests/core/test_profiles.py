@@ -1,4 +1,4 @@
-from tests.core.conftest import BUSINESS, business_client, investor_client, register, set_badge
+from tests.core.conftest import BUSINESS, business_client, investor_client, make_admin, register, set_badge
 
 
 def test_business_profile_validation():
@@ -54,7 +54,8 @@ def test_business_view_permissions_and_cnic_masking():
     assert other.get(f"/api/businesses/{bp['id']}").status_code == 403
     inv, _ = investor_client()
     view = inv.get(f"/api/businesses/{bp['id']}").json()
-    assert view["owner_cnic"] == "*****-*******-1" and "registration_number" not in view
+    assert "owner_cnic" not in view and "registration_number" not in view
+    assert make_admin().get(f"/api/businesses/{bp['id']}").json()["owner_cnic"] == "*****-*******-1"
 
 
 def test_investor_profile_validation_and_portfolio():
