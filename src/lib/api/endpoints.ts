@@ -60,6 +60,16 @@ export const businessApi = {
   chart: async (id: number | string, type: "revenue" | "profit" | "burn" | "growth") =>
     A.adaptChart(await api.get<Raw>(`/api/businesses/${id}/charts/${type}`)),
   predictions: (id: number | string) => api.get<{ items: T.PredictionRecord[] }>(`/api/businesses/${id}/predictions`),
+  assessment: (id: number | string) => api.get<T.Assessment>(`/api/businesses/${id}/assessment`),
+  assessments: (id: number | string) => api.get<{ items: T.AssessmentRecord[] }>(`/api/businesses/${id}/assessments`),
+  v3Assessment: (id: number | string) => api.get<T.V3Assessment>(`/api/businesses/${id}/v3-assessment`),
+  v3Upload: (id: number | string, fiscalYear: number, file: File) => {
+    const fd = new FormData();
+    fd.append("fiscal_year", String(fiscalYear));
+    fd.append("file", file);
+    return api.upload<T.V3Assessment>(`/api/businesses/${id}/v3-assessment`, fd);
+  },
+  v3Assessments: (id: number | string) => api.get<{ items: T.V3Record[] }>(`/api/businesses/${id}/v3-assessments`),
   fundabilityReport: () => api.blob("/api/businesses/me/fundability-report"),
   reviews: async (id: number | string) => A.adaptBusinessReviews(await api.get<Raw>(`/api/businesses/${id}/reviews`, { size: 50 })),
   myReviews: (page = 1, size = 20) => api.get<MyReviewsPage>("/api/investors/me/reviews", { page, size }),
@@ -245,6 +255,8 @@ export const adminExtraApi = {
     api.get<AdminTimeSeries>("/api/admin/analytics/timeseries", { period, bucket }),
   jobs: (q: { status?: string; kind?: string; limit?: number; offset?: number }) =>
     api.get<AdminJobPage>("/api/admin/jobs", q as Q),
+  models: () => api.get<T.ModelRegistry>("/api/admin/models"),
+  modelComparisons: (status?: string) => api.get<{ items: T.AssessmentRecord[] }>("/api/admin/model-comparisons", { status }),
   retryJob: (jobId: number) => api.post<AdminJob>(`/api/admin/jobs/${jobId}/retry`),
   runJob: (kind: string) => api.post<AdminJob>(`/api/admin/jobs/run/${kind}`),
 };

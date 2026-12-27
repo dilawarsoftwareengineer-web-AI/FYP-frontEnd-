@@ -1,0 +1,3 @@
+-r ../backend/requirements.txt
+-r ../backend/requirements-ml.txt
+openpyxl>=3.1

@@ -1,0 +1,14 @@
+file,field,meaning
+psx_panel.csv,paid_up_capital,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,equity,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,total_assets,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,sales,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,financial_charges,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,profit_before_tax,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,taxation,"Rupees (published in millions), State Bank of Pakistan definitions"
+psx_panel.csv,profit_after_tax,"Rupees (published in millions), State Bank of Pakistan definitions"
+startups.csv,name_key,Lower-cased name without legal suffixes; for matching only
+startups.csv,founded_year,Year taken from the Founded text
+funding_events.csv,event_number,Order of this startup's announced events
+funding_events.csv,previous_disclosed_usd,Disclosed amounts of earlier events only
+funding_events.csv,label_status,Prediction target: another announced event within 365 days

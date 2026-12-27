@@ -125,6 +125,13 @@ POLICY: dict[tuple[str, str], object] = {
     ("GET", "/api/businesses/{business_id}/analytics"): ANY,
     ("GET", "/api/analytics/model"): ANY,
     ("GET", "/api/businesses/{business_id}/predictions"): ANY,
+    ("GET", "/api/businesses/{business_id}/assessment"): B | A,
+    ("GET", "/api/businesses/{business_id}/assessments"): B | A,
+    ("GET", "/api/businesses/{business_id}/v3-assessment"): B | A,
+    ("POST", "/api/businesses/{business_id}/v3-assessment"): B | A,
+    ("GET", "/api/businesses/{business_id}/v3-assessments"): B | A,
+    ("GET", "/api/admin/models"): A,
+    ("GET", "/api/admin/model-comparisons"): A,
     ("GET", "/api/businesses/{business_id}/charts/{chart_type}"): ANY,
     ("GET", "/api/assistant/status"): ANY,
     ("POST", "/api/assistant/ask"): ANY,
@@ -276,7 +283,9 @@ def world():
 def test_idor_business_cannot_read_other_business(world):
     w, bid = world, world["bp_b"]["id"]
     for path in (f"/api/businesses/{bid}", f"/api/businesses/{bid}/analytics", f"/api/businesses/{bid}/charts/revenue",
-                 f"/api/businesses/{bid}/tier", f"/api/businesses/{bid}/reviews"):
+                 f"/api/businesses/{bid}/tier", f"/api/businesses/{bid}/reviews",
+                 f"/api/businesses/{bid}/assessment", f"/api/businesses/{bid}/assessments",
+                 f"/api/businesses/{bid}/v3-assessment", f"/api/businesses/{bid}/v3-assessments"):
         r = w["biz_a"].get(path)
         assert r.status_code in (403, 404), f"{path} -> {r.status_code}"
 

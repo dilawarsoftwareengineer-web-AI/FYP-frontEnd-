@@ -1,0 +1,307 @@
+{
+  "preprocessing_version": "v3-data-2",
+  "generated_utc": "2026-12-27T01:15:44+00:00",
+  "datasets": [
+    {
+      "id": "psx_panel",
+      "publisher": "Zenodo record 17429507 (compiled from State Bank of Pakistan tables)",
+      "url": "https://zenodo.org/records/17429507",
+      "license": "CC BY 4.0",
+      "used_by": "business credibility; document reference values",
+      "files": [
+        {
+          "path": "data/raw/research_datasets/zenodo_17429507__PSX Data for Thesis.xlsx",
+          "bytes": 2690721,
+          "sha256": "7ddc80b4b58eae80efea9655ff5b73ea93d484900153540722ec497e1fcd5687"
+        }
+      ],
+      "quality": {
+        "records": 2666,
+        "columns": 12,
+        "missing_percent": {
+          "paid_up_capital": 12.2,
+          "equity": 15.1,
+          "total_assets": 15.2,
+          "sales": 15.2,
+          "financial_charges": 15.2,
+          "profit_before_tax": 13.1,
+          "profit_after_tax": 13.1
+        },
+        "exact_duplicate_rows": 0,
+        "original_records": 2666,
+        "rejected_empty": 349,
+        "rejected_no_assets": 56,
+        "rejected_equity_above_assets": 7,
+        "rejected_duplicate_company_year": 1,
+        "usable_records": 2253,
+        "companies": 531,
+        "records_by_year": {
+          "2019": 468,
+          "2020": 469,
+          "2021": 461,
+          "2022": 395,
+          "2023": 460
+        },
+        "profit_identity_within_2_percent": 1.0,
+        "cross_check_with_psx_financials": {
+          "company_years_compared": 3,
+          "sales": {
+            "compared": 2,
+            "within_1_percent": 1.0,
+            "within_10_percent": 1.0
+          },
+          "profit_after_tax": {
+            "compared": 2,
+            "within_1_percent": 0.5,
+            "within_10_percent": 1.0
+          },
+          "total_assets": {
+            "compared": 1,
+            "within_1_percent": 1.0,
+            "within_10_percent": 1.0
+          },
+          "equity": {
+            "compared": 2,
+            "within_1_percent": 0.0,
+            "within_10_percent": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "psx_financials",
+      "publisher": "Wasay Ijaz, wasayijaz/psx-financials",
+      "url": "https://github.com/wasayijaz/psx-financials",
+      "license": "MIT code, CC BY 4.0 data",
+      "used_by": "document reference values; cross-check",
+      "files": [
+        {
+          "path": "data/raw/psx_financial_statements/wasayijaz_psx-financials.zip",
+          "bytes": 383355,
+          "sha256": "2b5a315d27e0ec2e431d4ebb3fd457772719879f03549c43201ade063a3c3470"
+        }
+      ],
+      "quality": {
+        "records": 2492,
+        "columns": 19,
+        "missing_percent": {},
+        "exact_duplicate_rows": 0,
+        "original_records": 2492,
+        "usable_records": 37,
+        "companies": 17,
+        "fiscal_years": [
+          2017,
+          2026
+        ]
+      }
+    },
+    {
+      "id": "dropmarkaz_funding",
+      "publisher": "DropMarkaz",
+      "url": "https://dropmarkaz.com/deals",
+      "license": "CC BY 4.0",
+      "used_by": "funding prediction",
+      "files": [
+        {
+          "path": "data/raw/dropmarkaz_funding/deals.csv",
+          "bytes": 13830,
+          "sha256": "6197e2e2d8da2bcd7161664630f9189211c24e9e6a8592cf1a8d601bb353261d"
+        }
+      ],
+      "quality": {
+        "records": 79,
+        "columns": 8,
+        "missing_percent": {
+          "sector": 6.3,
+          "city": 75.9,
+          "amount_usd": 29.1,
+          "investors": 15.2
+        },
+        "exact_duplicate_rows": 0,
+        "original_records": 79,
+        "usable_records": 79,
+        "companies": 62,
+        "startups_with_more_than_one_event": 14,
+        "labels": {
+          "no announced event within 12 months": 62,
+          "follow-up too short": 11,
+          "event within 12 months": 6
+        },
+        "disclosed_total_usd": 346390000.0,
+        "undisclosed_amount": 23,
+        "dates": [
+          "2023-01-04",
+          "2026-10-07"
+        ]
+      }
+    },
+    {
+      "id": "startup_census",
+      "publisher": "CHISEL, LUMS (via Open Data Pakistan)",
+      "url": "https://opendata.com.pk/dataset/pakistan-startup-census",
+      "license": "not stated",
+      "used_by": "funding (descriptive only)",
+      "files": [
+        {
+          "path": "data/raw/pakistan_startup_census/pakistan-startup-census.csv",
+          "bytes": 217322,
+          "sha256": "28146332822bbd206ede6c710d1cb8d86dc069dda95fe5898e5b10596541a93c"
+        }
+      ],
+      "quality": {
+        "records": 553,
+        "columns": 7,
+        "missing_percent": {
+          "Name": 21.7,
+          "Location": 21.7,
+          "Tagline": 22.1,
+          "Category": 21.7,
+          "Website": 24.4,
+          "Founded": 21.7,
+          "Description": 29.5
+        },
+        "exact_duplicate_rows": 119,
+        "original_records": 553,
+        "empty_rows": 120,
+        "duplicate_names": 1,
+        "usable_records": 432,
+        "companies": 432,
+        "founded_range": [
+          1957,
+          2018
+        ],
+        "names_also_in_funding_events": 1
+      }
+    },
+    {
+      "id": "annual_reports",
+      "publisher": "Listed companies, via OpenDoors",
+      "url": "https://opendoors.pk/annual-reports-list/year/",
+      "license": "companies' copyright; not redistributed",
+      "used_by": "document intelligence",
+      "files": [
+        {
+          "path": "data/documents/original_pdfs/ATRL_2020.pdf",
+          "bytes": 7979513,
+          "sha256": "529866d0862205a675057fd695e152e17235f026d1e3deb184c02fc116fde45c"
+        },
+        {
+          "path": "data/documents/original_pdfs/ATRL_2023.pdf",
+          "bytes": 7590142,
+          "sha256": "f0f871da1c0d1447518cf708398edfe670115c0f34c5bd038cbfe8134c679b4d"
+        },
+        {
+          "path": "data/documents/original_pdfs/ATRL_2024.pdf",
+          "bytes": 15794647,
+          "sha256": "df87cff7a2bc67b95ff39e041af55f362d939973666497f34c7dfe7d816bfd59"
+        },
+        {
+          "path": "data/documents/original_pdfs/CNERGY_2020.pdf",
+          "bytes": 6410689,
+          "sha256": "daf1f88997eee7350976d03ab624c29dd47c604447b82893668208414dd4e0ed"
+        },
+        {
+          "path": "data/documents/original_pdfs/DGKC_2020.pdf",
+          "bytes": 5545736,
+          "sha256": "afc6ec6b32c8acac68cbd2b883164499e2b5ffa8d0c241ef4a816a73fa2f93c5"
+        },
+        {
+          "path": "data/documents/original_pdfs/DGKC_2024.pdf",
+          "bytes": 12736456,
+          "sha256": "81b2956bed08225b7fb80fd561206b86bd0d68f15d76d2bd220001f943502f16"
+        },
+        {
+          "path": "data/documents/original_pdfs/FFC_2020.pdf",
+          "bytes": 8791258,
+          "sha256": "7edb4fb9129d5b85074a086335f347548e25a40f6c7badccf0a5b1d09b216c85"
+        },
+        {
+          "path": "data/documents/original_pdfs/FFC_2023.pdf",
+          "bytes": 15276737,
+          "sha256": "d7914308ee37f4948a19249fcd05519bb1830b6bfbbf9a1af63c4d068b9d6d4d"
+        },
+        {
+          "path": "data/documents/original_pdfs/FFC_2024.pdf",
+          "bytes": 10503712,
+          "sha256": "02031200f701e65c7062f7a62b7074add1ec36e5d28c9f2a7f48b7fd3a736e6a"
+        },
+        {
+          "path": "data/documents/original_pdfs/HUBC_2020.pdf",
+          "bytes": 8008570,
+          "sha256": "eb4acf6b38df89e0166e32668f6bf2f960e9333d097361fb1691be0f7c44c78b"
+        },
+        {
+          "path": "data/documents/original_pdfs/LUCK_2020.pdf",
+          "bytes": 11510908,
+          "sha256": "48ec3d6d145d72a2050bdee5882c82d06b1870e738283a1074abcca29d13263b"
+        },
+        {
+          "path": "data/documents/original_pdfs/LUCK_2023.pdf",
+          "bytes": 23493446,
+          "sha256": "fe3c8670538a672e89dd2c202e93c8068b8e3a8f86eded886fc3804f0584e55d"
+        },
+        {
+          "path": "data/documents/original_pdfs/MARI_2020.pdf",
+          "bytes": 14488917,
+          "sha256": "41498a7cffae939ad80b004e0afe82e33bd97ffe98f8d4ebc6dfd8a51f97155e"
+        },
+        {
+          "path": "data/documents/original_pdfs/MLCF_2020.pdf",
+          "bytes": 4874015,
+          "sha256": "23d3ff00133f1d3ae12eb799b135164a056b542fa616df4a433b399b121cb137"
+        },
+        {
+          "path": "data/documents/original_pdfs/MLCF_2023.pdf",
+          "bytes": 8644206,
+          "sha256": "1d3d4dc25f8c82568340c509cf202c8a424597cbe465682aaa0d6d9aa59b59a8"
+        },
+        {
+          "path": "data/documents/original_pdfs/NBP_2020.pdf",
+          "bytes": 8149171,
+          "sha256": "4bc71621568a5c78064e1286e4eaa9861431feefc561dc4260071141088a4472"
+        },
+        {
+          "path": "data/documents/original_pdfs/NBP_2023.pdf",
+          "bytes": 10095711,
+          "sha256": "060f02b1263081b20aed5367a730aecd7e6b5f30a4df60309dfb5b7b2c9c66e8"
+        },
+        {
+          "path": "data/documents/original_pdfs/NRL_2020.pdf",
+          "bytes": 9341046,
+          "sha256": "3d40d8f1649f25e1e1aa592d90467c85be811446f7fac53251b7a48f1a7e2f1b"
+        },
+        {
+          "path": "data/documents/original_pdfs/NRL_2024.pdf",
+          "bytes": 9733462,
+          "sha256": "0f6bca3a914433fe8d7e8ce9ae898b145d2406bab7014e605b92a2a482b292ae"
+        },
+        {
+          "path": "data/documents/original_pdfs/OGDC_2020.pdf",
+          "bytes": 15003762,
+          "sha256": "6f5feafbfdf71bde0ae2ceb04967c1a5ddab80bced075cac8c59fceb5b59a141"
+        },
+        {
+          "path": "data/documents/original_pdfs/OGDC_2023.pdf",
+          "bytes": 14052878,
+          "sha256": "1ad974031d7aa84eb8af9f3048125a72a2f42e6f077a3ae554b2520c0fc41dcf"
+        },
+        {
+          "path": "data/documents/original_pdfs/OGDC_2024.pdf",
+          "bytes": 13613757,
+          "sha256": "27e7b07a010a0380b92431f7b39f47d6882149fb70b999d38e0fc7574caeb23f"
+        },
+        {
+          "path": "data/documents/original_pdfs/PPL_2020.pdf",
+          "bytes": 7597983,
+          "sha256": "8903af4ac6ca418a0fcb903f8f74bf6d8e26385a95826a176056f4e3ef5edd5d"
+        },
+        {
+          "path": "data/documents/original_pdfs/PPL_2024.pdf",
+          "bytes": 8113788,
+          "sha256": "fdfdc5d80315a5b480dbcc8645c3c882119c9aa7606054ee668369bd6a32e892"
+        }
+      ],
+      "quality": null
+    }
+  ]
+}

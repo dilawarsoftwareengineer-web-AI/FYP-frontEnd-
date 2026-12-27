@@ -1,9 +1,12 @@
 import json
+import math
 
 import pytest
 
 from app.analytics import metrics as m
+from app.analytics import predictor
 from app.analytics.predictor import ARTIFACT_DIR, predict_proba
+from app.analytics.preprocessing import sec_features
 from app.assistant.privacy import redact
 
 
@@ -43,11 +46,25 @@ def test_model_artifact_and_inference():
     assert len(meta["test"]["confusion_matrix"]["matrix"]) == 2 and meta["cv"]["folds"] == 5
     base = dict(revenue_growth=0.1, profit_margin=0.05, age_years=4, trust_score=70, average_rating=3.5, ticket_fit=0.5,
                 sector="fintech", stage="growth")
-    lo, _ = predict_proba({**base, "revenue_growth": -0.3, "profit_margin": -0.2})
-    hi, _ = predict_proba({**base, "revenue_growth": 0.8, "profit_margin": 0.3})
+    lo, _ = predict_proba({**base, "revenue_growth": -0.3, "profit_margin": -0.2}, "v1")
+    hi, _ = predict_proba({**base, "revenue_growth": 0.8, "profit_margin": 0.3}, "v1")
     assert 0 <= lo < hi <= 1
-    p, _ = predict_proba({**base, "sector": "unknown-sector"})
+    p, _ = predict_proba({**base, "sector": "unknown-sector"}, "v1")
     assert 0 <= p <= 1
+
+
+def test_sec_model_artifact_handles_missing_values_and_own_risk_bands():
+    meta = json.loads((ARTIFACT_DIR / "funding_model_v2.metrics.json").read_text())
+    assert meta["synthetic"] is False and meta["split"]["kind"] == "temporal"
+    assert meta["test"]["roc_auc"] > 0.7 > meta["comparison"]["baseline_base_rate"]["test"]["roc_auc"]
+    row = sec_features(revenue=100_000, prior_revenue=None, net_income=None, age_years=4, funding_sought=20_000,
+                       cash=None, annual_costs=None, has_prior_funding=False)
+    assert math.isnan(row["revenue_growth"]) and math.isnan(row["runway_months"])
+    p, _ = predict_proba({k: (None if v != v else v) for k, v in row.items()}, "v2")
+    assert 0 < p < 1
+    bands = meta["risk_bands"]
+    assert predictor.risk(bands["low_from"], meta) == "Low" and predictor.risk(0.0, meta) == "High"
+    assert predictor.risk(0.6, {}) == "Moderate"  # BR-13 still applies without model bands
 
 
 def test_redaction():

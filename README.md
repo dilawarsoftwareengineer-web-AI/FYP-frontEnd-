@@ -91,7 +91,11 @@ If you created `.env` before 2026-12-25, rename `JWT_SECRET` to `SECRET_KEY` (se
 | `ASSISTANT_PROVIDER`, `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` | Hosted language model for the assistant | none |
 | `LLM_MODEL_FILE`, `LLM_TIMEOUT_SECONDS` | Local model (`docker-compose.free-services.yml`); put the GGUF file in `./models/` | Qwen2.5-1.5B Q4_K_M, 90 |
 
-The funding model is trained on **synthetic** data (`python -m ml.train`). `python -m ml.sec_download` fetches SEC filings for a planned real dataset; it needs `SEC_CONTACT_EMAIL`. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
+The funding model in use (v1) is trained on **synthetic** data. An experimental model (v2) trained on US SEC filings is selected with `ML_MODEL_VERSION=v2`; rebuild it with `python -m ml.sec_download` (needs `SEC_CONTACT_EMAIL`), `ml.sec_dataset` and `ml.train_sec`. `USD_PKR` (default 280) converts figures for v2.
+
+Predictive Analytics also shows a **dual-model assessment**: v1 and v2 run separately, v1 stays the primary result, and because they predict different events they are shown side by side rather than compared or averaged. See [docs/implementation/DUAL_MODEL_ASSESSMENT.md](./docs/implementation/DUAL_MODEL_ASSESSMENT.md).
+
+A separate, **experimental V3 assessment** built on Pakistani data reads an uploaded financial statement and reports business credibility, funding potential and document reliability without a combined score; funding prediction is not trainable on the available data. See [the architecture](./docs/architecture/V3_ARCHITECTURE.md), [the assessment rules and API](./docs/architecture/UNIFIED_BUSINESS_ASSESSMENT.md), [the datasets](./docs/data/PAKISTAN_DATASET_INVENTORY.md) and [the evaluation](./reports/model_evaluation/V3_EVALUATION_REPORT.md).
 
 Document verification has separate sections for the NTN certificate, income tax return, bank certificate, address proof, business activity evidence and CNIC, plus the registration certificate. It is document-based only. Details, results and limits: [docs/implementation/IMPLEMENTATION_REPORT.md](./docs/implementation/IMPLEMENTATION_REPORT.md).
 

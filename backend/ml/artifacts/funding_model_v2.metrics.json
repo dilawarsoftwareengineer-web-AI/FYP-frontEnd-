@@ -1,0 +1,272 @@
+{
+  "model_version": "v2",
+  "synthetic": false,
+  "dataset": "US SEC Regulation Crowdfunding (Form C) companies joined to later Form D notices",
+  "sources": [
+    "https://www.sec.gov/data-research/sec-markets-data/crowdfunding-offerings-data-sets",
+    "https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"
+  ],
+  "license": "US government public data",
+  "target": "filed a new Form D 61 to 730 days after the first Form C",
+  "data": {
+    "companies_with_form_c": 9166,
+    "form_d_covered_to": "2026-09-30",
+    "latest_form_c_used": "2024-09-30",
+    "rows": 7615,
+    "positive": 588,
+    "positive_rate": 0.0772,
+    "form_c_from": "2016-05-16",
+    "form_c_to": "2024-09-30",
+    "missing_share": {
+      "revenue_growth": 0.6085,
+      "profit_margin": 0.4747,
+      "log_funding_sought": 0.0198,
+      "runway_months": 0.2764
+    }
+  },
+  "split": {
+    "train": 5618,
+    "test": 1997,
+    "test_from": "2023-01-01",
+    "kind": "temporal",
+    "train_positive_rate": 0.0856,
+    "test_positive_rate": 0.0536
+  },
+  "algorithm": "gradient_boosting",
+  "selection": "lowest 5-fold CV log loss on training data",
+  "comparison": {
+    "baseline_base_rate": {
+      "best_params": {},
+      "cv_log_loss": 0.2923,
+      "threshold": 0.0854,
+      "test": {
+        "accuracy": 0.0536,
+        "precision": 0.0536,
+        "recall": 1.0,
+        "f1": 0.1017,
+        "roc_auc": 0.5,
+        "pr_auc": 0.0536,
+        "brier": 0.0517,
+        "log_loss": 0.2164,
+        "confusion_matrix": {
+          "labels": [
+            0,
+            1
+          ],
+          "matrix": [
+            [
+              0,
+              1890
+            ],
+            [
+              0,
+              107
+            ]
+          ]
+        }
+      }
+    },
+    "logistic_regression": {
+      "best_params": {
+        "clf__C": 0.1
+      },
+      "cv_log_loss": 0.2715,
+      "threshold": 0.1396,
+      "test": {
+        "accuracy": 0.8322,
+        "precision": 0.1647,
+        "recall": 0.5234,
+        "f1": 0.2506,
+        "roc_auc": 0.7858,
+        "pr_auc": 0.1549,
+        "brier": 0.0492,
+        "log_loss": 0.1915,
+        "confusion_matrix": {
+          "labels": [
+            0,
+            1
+          ],
+          "matrix": [
+            [
+              1606,
+              284
+            ],
+            [
+              51,
+              56
+            ]
+          ]
+        }
+      }
+    },
+    "random_forest": {
+      "best_params": {
+        "clf__max_depth": 7,
+        "clf__min_samples_leaf": 10
+      },
+      "cv_log_loss": 0.27,
+      "threshold": 0.1479,
+      "test": {
+        "accuracy": 0.8563,
+        "precision": 0.1786,
+        "recall": 0.4673,
+        "f1": 0.2584,
+        "roc_auc": 0.7905,
+        "pr_auc": 0.1696,
+        "brier": 0.0485,
+        "log_loss": 0.1893,
+        "confusion_matrix": {
+          "labels": [
+            0,
+            1
+          ],
+          "matrix": [
+            [
+              1660,
+              230
+            ],
+            [
+              57,
+              50
+            ]
+          ]
+        }
+      }
+    },
+    "gradient_boosting": {
+      "best_params": {
+        "clf__learning_rate": 0.05,
+        "clf__max_depth": 1,
+        "clf__n_estimators": 200
+      },
+      "cv_log_loss": 0.2698,
+      "threshold": 0.126,
+      "test": {
+        "accuracy": 0.8558,
+        "precision": 0.189,
+        "recall": 0.514,
+        "f1": 0.2764,
+        "roc_auc": 0.7895,
+        "pr_auc": 0.1857,
+        "brier": 0.0479,
+        "log_loss": 0.1877,
+        "confusion_matrix": {
+          "labels": [
+            0,
+            1
+          ],
+          "matrix": [
+            [
+              1654,
+              236
+            ],
+            [
+              52,
+              55
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "test": {
+    "accuracy": 0.8558,
+    "precision": 0.189,
+    "recall": 0.514,
+    "f1": 0.2764,
+    "roc_auc": 0.7895,
+    "pr_auc": 0.1857,
+    "brier": 0.0479,
+    "log_loss": 0.1877,
+    "confusion_matrix": {
+      "labels": [
+        0,
+        1
+      ],
+      "matrix": [
+        [
+          1654,
+          236
+        ],
+        [
+          52,
+          55
+        ]
+      ]
+    }
+  },
+  "cv": {
+    "folds": 5
+  },
+  "decision_threshold": 0.126,
+  "risk_bands": {
+    "low_from": 0.1712,
+    "moderate_from": 0.0856
+  },
+  "calibration_fifths": [
+    {
+      "n": 400,
+      "mean_predicted": 0.0203,
+      "observed_rate": 0.005
+    },
+    {
+      "n": 400,
+      "mean_predicted": 0.0435,
+      "observed_rate": 0.01
+    },
+    {
+      "n": 399,
+      "mean_predicted": 0.0684,
+      "observed_rate": 0.0501
+    },
+    {
+      "n": 399,
+      "mean_predicted": 0.0886,
+      "observed_rate": 0.0501
+    },
+    {
+      "n": 399,
+      "mean_predicted": 0.1936,
+      "observed_rate": 0.1529
+    }
+  ],
+  "permutation_importance": {
+    "log_revenue": 0.0086,
+    "revenue_growth": 0.0044,
+    "profit_margin": -0.0041,
+    "age_years": -0.0008,
+    "log_funding_sought": 0.1081,
+    "runway_months": 0.0099,
+    "has_prior_funding": 0.1136
+  },
+  "features": [
+    "log_revenue",
+    "revenue_growth",
+    "profit_margin",
+    "age_years",
+    "log_funding_sought",
+    "runway_months",
+    "has_prior_funding"
+  ],
+  "feature_labels": {
+    "log_revenue": "Revenue size",
+    "revenue_growth": "Revenue growth",
+    "profit_margin": "Profit margin",
+    "age_years": "Company age",
+    "log_funding_sought": "Amount sought",
+    "runway_months": "Cash runway",
+    "has_prior_funding": "Earlier funding"
+  },
+  "reference": {
+    "log_revenue": 0.0,
+    "revenue_growth": 0.4522,
+    "profit_margin": -0.5165,
+    "age_years": 1.7933,
+    "log_funding_sought": 13.7102,
+    "runway_months": 1.0053,
+    "has_prior_funding": 0.0
+  },
+  "trained_at": "2026-12-26T21:28:37.281307+00:00",
+  "sklearn": "1.9.0",
+  "python": "3.14.3"
+}

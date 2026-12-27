@@ -1,0 +1,25 @@
+{
+  "version": "v3.0",
+  "file": "model.joblib",
+  "sha256": "ea991f7b568e58953102c543ce0f09f99c7013acb11bcb3105e8108b43d482e0",
+  "method": "local_outlier_factor",
+  "features": [
+    "equity_ratio",
+    "return_on_assets",
+    "asset_turnover",
+    "net_margin",
+    "tax_rate",
+    "sales_growth",
+    "asset_growth"
+  ],
+  "required_features": [
+    "equity_ratio",
+    "return_on_assets",
+    "asset_turnover",
+    "net_margin"
+  ],
+  "target_flag_rate": 0.05,
+  "seed": 42,
+  "sklearn": "1.9.0",
+  "status": "experimental"
+}

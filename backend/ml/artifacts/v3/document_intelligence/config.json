@@ -1,0 +1,15 @@
+{
+  "version": "v3-doc-2",
+  "status": "experimental",
+  "trained": false,
+  "ocr": false,
+  "items": [
+    "revenue",
+    "gross_profit",
+    "profit_before_tax",
+    "profit_after_tax",
+    "total_assets",
+    "total_equity"
+  ],
+  "max_pages": 700
+}

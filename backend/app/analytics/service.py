@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.analytics import metrics, predictor
 from app.analytics.features import normalise_sector
+from app.analytics.preprocessing import sec_features
 from app.core.config import settings
 from app.recommendation.scoring import stage_of
 
@@ -40,6 +41,49 @@ def ticket_fit(db: Session, funding: float) -> float:
     return fit / total
 
 
+def figures(b, recs) -> dict:
+    """Figures derived from the financial records; shared by every model's feature builder."""
+    last, prev = recs[-1], (recs[-2] if len(recs) > 1 else None)
+    burn = _f(last.monthly_expenses)
+    return {
+        "last": last, "prev": prev, "burn": burn,
+        "rev_growth": _f(last.growth_rate) / 100 if last.growth_rate is not None else metrics.yoy(_f(last.revenue), _f(prev.revenue) if prev else None),
+        "margin": _f(last.profit_margin) / 100 if last.profit_margin is not None else None,
+        "cust_growth": metrics.yoy(_f(last.customers), _f(prev.customers)) if prev else None,
+        "age": max(0, date.today().year - int(b.year_established)),
+        "established": b.business_type == "established",
+        "runway": metrics.runway_months(_f(last.cash_balance), burn),
+        "funding_total": sum(_f(r.prior_funding) or 0 for r in recs),
+        "funding_recorded": any(r.prior_funding is not None for r in recs),
+    }
+
+
+def profile_features(db: Session, b, fig: dict) -> dict:
+    """Inputs of the v1 model (app.analytics.features.FEATURES)."""
+    n_reviews = b.rating_count or 0
+    return {"revenue_growth": fig["rev_growth"] or 0.0, "profit_margin": fig["margin"] or 0.0, "age_years": float(fig["age"]),
+            "trust_score": float(b.trust_score or 0), "average_rating": float(b.average_rating) if (b.average_rating and n_reviews >= 3) else 2.5,
+            "ticket_fit": ticket_fit(db, float(b.funding_sought)), "sector": normalise_sector(b.sector),
+            "stage": stage_of(b.business_type, fig["age"])}
+
+
+def sec_model_features(b, fig: dict) -> dict:
+    """Inputs of the SEC model (preprocessing.SEC_FEATURES); PKR amounts are converted at USD_PKR."""
+    rate = settings.usd_pkr
+    last, prev, burn = fig["last"], fig["prev"], fig["burn"]
+
+    def usd(v):
+        return None if v is None else float(v) / rate
+
+    feats = sec_features(
+        revenue=usd(last.revenue), prior_revenue=usd(prev.revenue) if prev else None, net_income=None,
+        age_years=fig["age"], funding_sought=usd(b.funding_sought), cash=usd(last.cash_balance),
+        annual_costs=None if burn is None else 12 * burn / rate, has_prior_funding=fig["funding_total"] > 0,
+        revenue_growth=float("nan") if fig["rev_growth"] is None else fig["rev_growth"],
+        profit_margin=float("nan") if fig["margin"] is None else fig["margin"])
+    return {k: (None if v != v else round(v, 6)) for k, v in feats.items()}  # JSON has no NaN
+
+
 def business_analytics(db: Session, business_id: int, store: bool = True) -> dict:
     import app.database.models as m
 
@@ -51,23 +95,14 @@ def business_analytics(db: Session, business_id: int, store: bool = True) -> dic
         return {"business_id": business_id, "business_type": b.business_type, "status": "insufficient_data",
                 "message": "Add at least one year of financial data to see analytics.", "success_prob": None,
                 "risk": None, "expected_roi": "Not available", "health_score": None, "runway": None}
-    last, prev = recs[-1], (recs[-2] if len(recs) > 1 else None)
-    rev_growth = _f(last.growth_rate) / 100 if last.growth_rate is not None else metrics.yoy(_f(last.revenue), _f(prev.revenue) if prev else None)
-    margin = _f(last.profit_margin) / 100 if last.profit_margin is not None else None
-    cust_growth = metrics.yoy(_f(last.customers), _f(prev.customers)) if prev else None
-    age = max(0, date.today().year - int(b.year_established))
-    established = b.business_type == "established"
-    burn = _f(last.monthly_expenses)
-    runway = metrics.runway_months(_f(last.cash_balance), burn)
-    funding_total = sum(_f(r.prior_funding) or 0 for r in recs)
-    health = metrics.health_score(revenue_growth=rev_growth, customer_growth=cust_growth, margin=margin, runway=runway,
+    fig = figures(b, recs)
+    last, rev_growth, margin, established = fig["last"], fig["rev_growth"], fig["margin"], fig["established"]
+    burn, runway, funding_total = fig["burn"], fig["runway"], fig["funding_total"]
+    health = metrics.health_score(revenue_growth=rev_growth, customer_growth=fig["cust_growth"], margin=margin, runway=runway,
                                   previous_funding=funding_total, established=established)
 
-    n_reviews = b.rating_count or 0
-    feats = {"revenue_growth": rev_growth or 0.0, "profit_margin": margin or 0.0, "age_years": float(age),
-             "trust_score": float(b.trust_score or 0), "average_rating": float(b.average_rating) if (b.average_rating and n_reviews >= 3) else 2.5,
-             "ticket_fit": ticket_fit(db, float(b.funding_sought)), "sector": normalise_sector(b.sector),
-             "stage": stage_of(b.business_type, age)}
+    _, meta = predictor.load()
+    feats = sec_model_features(b, fig) if "log_revenue" in ((meta or {}).get("features") or []) else profile_features(db, b, fig)
     p, meta = predictor.predict_proba(feats)
 
     rois = db.scalars(select(m.PortfolioEntry.roi).where(func.lower(m.PortfolioEntry.sector) == (b.sector or "").lower(),
@@ -76,9 +111,10 @@ def business_analytics(db: Session, business_id: int, store: bool = True) -> dic
         "business_id": business_id, "business_type": b.business_type, "status": "ok",
         "success_prob": round(p, 4) if p is not None else None,
         "success_percent": metrics.round_half_up(100 * p) if p is not None else None,
-        "risk": metrics.risk_category(p) if p is not None else None,
+        "risk": predictor.risk(p, meta) if p is not None else None,
         "model": {"version": meta.get("model_version"), "trained_on": meta.get("dataset"), "synthetic": meta.get("synthetic"),
-                  "test_f1": (meta.get("test") or {}).get("f1"), "available": p is not None, "reason": meta.get("reason")},
+                  "test_f1": (meta.get("test") or {}).get("f1"), "test_roc_auc": (meta.get("test") or {}).get("roc_auc"),
+                  "target": meta.get("target"), "risk_bands": meta.get("risk_bands"), "available": p is not None, "reason": meta.get("reason")},
         "expected_roi": metrics.expected_roi([_f(r) for r in rois]),
         "expected_roi_basis": f"median ROI of {len(rois)} portfolio entries in sector '{b.sector}'" if rois else "no sector benchmark data",
         "health_score": health["health_score"], "health_components": health["components"], "health_missing_inputs": health["missing_inputs"],

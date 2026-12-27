@@ -223,6 +223,7 @@ export function adaptAnalytics(r: Raw): T.BusinessAnalytics {
     runway_warning_months: num(r.runway_warning_months),
     model_version: str(model.version ?? r.model_version),
     model_synthetic: model.synthetic === true,
+    model_test_roc_auc: num(model.test_roc_auc),
     model_trained_on: str(model.trained_on),
     contributions: Array.isArray(r.contributions) ? (r.contributions as T.PredictionContribution[]) : [],
     computed_at: str(r.computed_at),

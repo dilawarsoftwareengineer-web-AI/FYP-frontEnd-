@@ -531,6 +531,35 @@ class VerificationAppeal(Base):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ModelComparison(Base):
+    """One dual-model assessment: both outputs, how they compare and the final assessment."""
+    __tablename__ = "model_comparisons"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    v1_version: Mapped[str | None] = mapped_column(String(64))
+    v1_probability: Mapped[float | None] = mapped_column(Float)
+    v2_version: Mapped[str | None] = mapped_column(String(64))
+    v2_probability: Mapped[float | None] = mapped_column(Float)
+    v2_status: Mapped[str] = mapped_column(String(24), nullable=False)
+    compatibility: Mapped[str] = mapped_column(String(24), nullable=False)
+    agreement: Mapped[str] = mapped_column(String(24), nullable=False)
+    final_status: Mapped[str] = mapped_column(String(32), index=True, nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class V3Assessment(Base):
+    """One experimental V3 assessment. Holds extracted figures and their source lines, never the uploaded file."""
+    __tablename__ = "v3_assessments"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("business_profiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    input_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    result: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
 DELETION_STATUSES = ("pending", "completed", "cancelled")
 
 

@@ -6,52 +6,73 @@ Verified on a local Docker stack on 27 December 2026. This report supersedes the
 
 | Module | Before | After | What is still open |
 | --- | --- | --- | --- |
-| Predictive analytics (funding model) | Prototype | **Application features complete; model still trained on synthetic data** | A real dataset has not been downloaded (section 8) |
+| Predictive analytics (funding model) | Prototype | **Complete with the original model; SEC model ready as an experiment** | Your approval is needed to switch models |
 | AI assistant | Prototype | **Working end to end; answer quality limited by the local model** | No hosted-model API key (section 8) |
 | Background jobs | Partial | **Complete** | Email or push notifications are not implemented (in-app only) |
 | M-6 ranking and tiers | Partial | **Complete** | Weights follow the SRS; they are not fitted to outcome data |
+| Business document verification | Three upload slots | **Six requested sections plus the registration certificate** | Document-based only; not confirmed with any authority |
 
 ## 2. Predictive analytics
 
-**Purpose.** Estimate a business's chance of funding and show its risk, expected ROI, Health Score and runway.
+**Purpose.** Show an estimate of funding success with risk, expected ROI, Health Score and runway.
 
-**Architecture.** `ml/train.py` trains and saves a scikit-learn pipeline and its metadata. `app/analytics/predictor.py` loads it once; nothing is retrained per request. `app/analytics/service.py` builds the inputs from the database.
+### 2.1 Production model (v1, unchanged)
 
-**Model.** Logistic regression with standard scaling and one-hot encoding, C chosen by 5-fold cross-validation on log loss. No class re-weighting, so the percentage stays calibrated.
+Logistic regression on 3,000 **synthetic** rows (`ml/synthetic.py`); not real funding data. Test results: accuracy 0.713, precision 0.741, recall 0.899, F1 0.812, ROC-AUC 0.741. Always answering "funded" gets F1 0.817, so F1 says little here. The model file is byte-identical to the one in commit `4bf5032`; only its metadata gained the typical input values used for explanations.
 
-**Data.** `ml/synthetic.py`: 3,000 generated rows, seed 42, 80/20 stratified split. **It is not real funding data.**
+Added around it: stored prediction history (a row only when inputs or model change), "What moved this estimate", model version and data notice.
 
-**Results on the synthetic test set (600 rows).**
+### 2.2 Experimental model (v2, SEC filings)
 
-| Measure | Model | Always predict "funded" |
-| --- | --- | --- |
-| Accuracy | 0.713 | 0.690 |
-| Precision | 0.741 | 0.690 |
-| Recall | 0.899 | 1.000 |
-| F1 | 0.812 | **0.817** |
-| ROC-AUC | 0.741 | 0.500 |
+Not used unless `ML_MODEL_VERSION=v2` is set. **It should not replace v1 without your approval.** The two cannot be compared by their scores: they predict different things from different data.
 
-Confusion matrix (rows actual, columns predicted): `[[56, 130], [42, 372]]`. The model passes the SRS target of F1 ≥ 0.75, but so does the trivial classifier, so F1 is not evidence of usefulness here. ROC-AUC is the better measure, and even it only reflects the rule that generated the data.
+**What was inspected.** 42 quarterly Form C ZIPs (2016 Q2 to 2026 Q3, downloaded 27 December 2026), 36,478 filings: 11,123 offering statements (C), 11,823 amendments, 5,668 progress updates, 5,370+ annual reports, 1,095 withdrawals, 1,004 terminations. No duplicate filing numbers. 9,168 companies; 1,271 filed more than one offering, so only each company's first is used.
 
-**Algorithm comparison** (`python -m ml.compare`, same split, tuned by 5-fold cross-validation on training data).
+| Table | Contents |
+| --- | --- |
+| FORM_C_SUBMISSION | Filing number, type, date, company number (CIK) |
+| FORM_C_ISSUER_INFORMATION | Name, legal form, incorporation date, address |
+| FORM_C_DISCLOSURE | Target and maximum amount, deadline, employees, two years of balance-sheet and income figures |
+| Co-issuer, jurisdiction and signature tables | Not used |
 
-| Model | CV log loss | Accuracy | F1 | ROC-AUC | PR-AUC | Brier |
-| --- | --- | --- | --- | --- | --- | --- |
-| Class prior (baseline) | 0.619 | 0.690 | 0.817 | 0.500 | 0.690 | 0.214 |
-| **Logistic regression** | **0.536** | 0.713 | 0.812 | 0.741 | 0.853 | 0.180 |
-| Random forest | 0.554 | 0.720 | 0.821 | 0.712 | 0.837 | 0.189 |
-| Gradient boosting | 0.548 | 0.705 | 0.811 | 0.719 | 0.836 | 0.186 |
+The structured fields do **not** record the amount actually raised or whether an offering succeeded (progress updates hold free text), which is why the target comes from later Form D notices. Revenue growth is missing for 61% of rows, profit margin for 47%, cash runway for 28%.
 
-Logistic regression is kept (lowest CV log loss). Its most influential inputs by permutation importance are revenue growth, Trust Score and profit margin. XGBoost was not tried. This ranking is expected, since the synthetic data was generated from a logistic rule. Calibration and sector-held-out results are in `backend/ml/artifacts/evaluation_v1.json`.
+**Suitability.** Usable for research on follow-on private funding of US crowdfunding companies. Not suitable as evidence about Pakistani businesses, and nothing in it verifies a business's legitimacy.
 
-**Added in this work.**
-- Prediction history. A row is stored only when the inputs or the model version change (`GET /api/businesses/{id}/predictions`).
-- "What moved this estimate": the change in probability when one input is replaced by the typical training value. Effects do not add up to the total.
-- Model version, data notice and computation date on the analytics page.
+**Other sources.** A Crunchbase export on Kaggle was looked at and not used (no financial figures, and the outcome leaks into the inputs). UCI, Hugging Face and World Bank were not searched in depth.
 
-**Limitations.** Synthetic training data. The comparison has to be repeated on real data before it means anything about real businesses. A probability is an estimate, not an outcome, and no actual funding outcomes are recorded to check it against.
+**Data.** US SEC Regulation Crowdfunding (Form C) data sets 2016 Q2 to 2026 Q3, joined by company number to Form D notices 2008 Q1 to 2026 Q3. US government public data. `ml/sec_download.py` fetches it (117 files); the raw files are not committed.
 
-**Planned real dataset.** SEC Regulation Crowdfunding (Form C) filings joined to later Form D filings; US government data. `ml/sec_download.py` fetches it. It is US data, so it would not describe the Pakistani market directly.
+**Target.** One row per company, from its first Form C. Positive if it filed a new Form D 61 to 730 days later. Only filings up to 30 September 2024 are used, so every outcome is fully observed. 7,615 companies, 588 positive (7.7%).
+
+**Inputs.** Revenue size, revenue growth, profit margin, company age, amount sought, cash runway, earlier funding. Unknown values are not treated as zero: they are imputed with the training median plus a "was missing" flag, after clipping outliers to the 1st and 99th percentiles (`app/analytics/preprocessing.py`). PKR figures are converted at `USD_PKR` (default 280).
+
+**Split.** Trained on 5,618 companies filing before 2023, tested on 1,997 filing from 2023. Tuning, model choice and threshold use 5-fold cross-validation on the training part only.
+
+**Comparison on the test set** (base rate 5.4%).
+
+| Model | CV log loss | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Base rate | 0.292 | 0.054 | 1.000 | 0.102 | 0.500 | 0.054 | 0.052 |
+| Logistic regression | 0.272 | 0.165 | 0.523 | 0.251 | 0.786 | 0.155 | 0.049 |
+| Random forest | 0.270 | 0.179 | 0.467 | 0.258 | 0.791 | 0.170 | 0.049 |
+| **Gradient boosting** | **0.270** | 0.189 | 0.514 | 0.276 | 0.790 | 0.186 | 0.048 |
+
+Gradient boosting (lowest CV log loss) is the experimental model. Confusion matrix at threshold 0.126: `[[1654, 236], [52, 55]]`. XGBoost was not tried.
+
+**What this means.** The model ranks companies usefully: in the fifth it scores highest, 15.3% raised again, against 0.5% in the lowest fifth. **It does not meet the SRS target of F1 ≥ 0.75**: the outcome is rare, and these inputs cannot identify it that precisely. It also predicts somewhat high on newer filings (for example 2.0% predicted against 0.5% observed in the lowest fifth).
+
+**Risk bands.** Probabilities rarely exceed 20%, so the SRS rule BR-13 (Low from 80%, Moderate from 50%) would call every business High risk. For this model: Low from 17.1% (twice the training base rate), Moderate from 8.6% (the base rate), otherwise High. **This departs from BR-13 and should be agreed with your supervisor.**
+
+**Features of the app.** Stored prediction history (a row only when inputs or model change), "What moved this estimate", model version and data notice, and `GET /api/analytics/model`.
+
+**Limitations.**
+- US crowdfunding companies, not Pakistani businesses.
+- A Form D records a private securities sale; funding by loan, grant or unfiled investment counts as "not raised".
+- Amount sought and earlier funding carry most of the signal. Revenue, growth and margin add little.
+- Asking for a larger amount raises the estimate. This is a correlation in the data, not advice, and a business could exploit it.
+- The model does not use Trust Score, ratings or sector.
+- Amounts in rupees convert to small dollar sums compared with the training companies (PKR 5,000,000 is about USD 18,000), so typical Pakistani requests score very low. The demo business scores 1.5%.
 
 ## 3. AI assistant
 
@@ -110,7 +131,31 @@ It is suitable for development only. For a demonstration or real use, configure 
 
 **Screens.** Business "Tier and Ranking" (breakdown, position, what to improve, history); investor and admin "Rankings"; a rank column and sort in Discover.
 
-## 6. Database and API changes
+## 6. Business document verification
+
+**Sections.** Each has its own upload, status and result (PDF, JPG, PNG, up to 10 MB; files encrypted).
+
+| Section | Requirement | Read and checked | Counts toward Trust Score |
+| --- | --- | --- | --- |
+| NTN registration certificate | Required | NTN, name, owner, CNIC against the profile | Yes (as before) |
+| Income tax return | Where applicable | NTN, taxpayer name, tax year, filing date; an exception reason can be given instead | No |
+| Bank account certificate | Recommended | Account title, bank, account number (last 4 kept), date | No |
+| Address proof | Recommended | Address against profile, date | No |
+| Business activity evidence | Optional | Business name present, date | No |
+| CNIC front and back | Where applicable | Number and name against profile | Front only (as before) |
+| Business registration certificate | Existing requirement | Name, registration number | Yes (as before) |
+
+Your brief lists six sections and does not include the registration certificate. It is kept as a seventh card because the Trust Score depends on it.
+
+**Trust Score.** The formula and its three inputs are unchanged. Supporting documents add evidence only: a real mismatch (NTN, taxpayer name, account holder, address, CNIC back, or one file used twice) holds the badge at Pending until an administrator decides.
+
+**Statuses.** Pending, Processing, Under Review, Verified (Document-Based), Rejected, Resubmission Required. A document is Verified only if at least one value matched your details and nothing was questioned.
+
+**Review and history.** Administrators approve, reject or request resubmission for one document (`POST /api/admin/documents/{id}/review`) or decide the business badge as before. Every upload, processing result, decision and removal is recorded. Flagged or reviewed documents cannot be removed, only replaced.
+
+**Limitations.** This checks uploaded images against what the business typed. It does not contact FBR, SECP, NADRA or a bank, and a forged but consistent document would pass. Extraction relies on labelled English text; Urdu text, handwriting and unusual layouts will often give "Under Review". Tests used generated documents, not real ones.
+
+## 7. Database and API changes
 
 | Migration | Change |
 | --- | --- |
@@ -118,47 +163,48 @@ It is suitable for development only. For a demonstration or real use, configure 
 | `0008_jobs` | New job kinds, `worker_heartbeats`, `platform_snapshots` |
 | `0009_assistant` | `assistant_conversations`, `assistant_messages` |
 | `0010_predictions` | `predictions.input_hash`, `features`, `contributions` |
+| `0011_documents` | Five new document categories, per-document review, `document_events`, NTN and address on the profile |
 
 New or extended endpoints:
 - `GET /api/businesses/{id}/predictions`
 - `GET /api/businesses/{id}/tier` (extended), `GET /api/rankings`, `GET /api/search?sort=rank`
 - `GET|POST /api/assistant/conversations`, `DELETE /api/assistant/conversations/{id}`, `GET|POST .../{id}/messages`, `POST /api/assistant/messages/{id}/retry`
+- `PUT /api/verification/details`, `GET /api/verification/history`, `GET|DELETE /api/documents/{id}[/file]`, `POST /api/admin/documents/{id}/review`
 - `GET /api/businesses/me/jobs`, `POST /api/admin/jobs/run/{kind}`, `GET /api/admin/platform-snapshots`
 
-## 7. Test evidence
+## 8. Test evidence
 
 | Check | Result |
 | --- | --- |
-| Backend tests (SQLite) | 649 passed, 2 skipped |
+| Backend tests (SQLite) | 683 passed, 2 skipped |
 | Frontend type check | No errors |
 | Frontend lint | 0 errors, 6 warnings |
 | Frontend unit tests | 73 of 73 passed |
-| Migrations on PostgreSQL 15 | Database at `0010_predictions` |
-| Live journey through HTTPS | No failed checks on the last complete run |
+| Migrations on PostgreSQL 15 | Database at `0011_documents` |
+| Live document test (real Tesseract) | 8 generated documents processed in 50 s; all checks passed |
+| Live journey through HTTPS (model v1) | 34 checks passed; 2 status requests had to be retried |
 | Six new or changed screens in Chromium | No console errors, no HTTP errors, no overflow at 390 px |
 | Worker restart | Stopped cleanly, restarted healthy |
 
 The live journey registers a business, an investor and an admin; enters three years of figures; checks prediction, explanations and history; uploads a document processed by OCR in the worker; approves it; checks tier, position, rankings, search and recommendations; asks the assistant two questions; checks access refusals; and runs platform jobs.
 
-**Intermittent fault seen.** Two of the live runs stopped partway while the local model was generating; one of them showed the connection to the local proxy being reset, the other showed no error. The host had about 600 MB of free memory. The cause has not been confirmed.
+The live document test uploads every section, checks that card and account numbers are masked, that a wrong bank account holder holds the badge without changing the Trust Score, that an administrator can ask for a resubmission and the replacement verifies, that the owner can preview a file and an anonymous request cannot, and that the history is recorded. The images were clean and generated, so it says nothing about accuracy on real scans.
 
-**Not run.** The Playwright specs in `e2e/` (the installed browser version does not match, and they need seeded demo accounts). CI has not run, because nothing has been committed. The backend suite was not run against PostgreSQL.
+**Intermittent fault seen.** Several live runs lost a connection to `https://localhost` while the server was busy with OCR or the local model. The requests did not appear in the nginx log, so they did not reach the application; Docker Desktop's port forwarding is the suspect, not confirmed. The test script now retries read-only requests. One assistant reply also exceeded the 90-second limit and was answered from platform records, as designed.
 
-Screenshots are in [screenshots/](./screenshots/).
+**Not run.** The Playwright specs in `e2e/` (the installed browser version does not match, and they need seeded demo accounts). CI passed on commit `674ba93`; it has not run on the SEC model and document verification changes made after it, which are not committed. The backend suite was not run against PostgreSQL.
 
-## 8. Remaining blockers
+Screenshots are in [screenshots/](./screenshots/). `analytics.png` was taken while the experimental v2 model was serving; production serves v1.
 
-1. **Real training data.** The SEC requires automated downloads to carry a contact address. From `backend/`:
-   ```powershell
-   $env:SEC_CONTACT_EMAIL="you@example.com"; python -m ml.sec_download
-   ```
-   The ZIP files can also be saved from a browser into `ml/data/raw/form_c` and `ml/data/raw/form_d`. Then the pipeline, model comparison and evaluation can be built.
+## 9. Remaining blockers
+
+1. **Local outcome data.** No Pakistani funding outcomes exist to train or check the model against.
 2. **Hosted language model.** `.env` has no `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` value.
 
-## 9. Running it
+## 10. Running it
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.free-services.yml up -d --build
 ```
 
-Put the chat model file in `./models/` first. Open https://localhost. Retrain the funding model with `python -m ml.train` from `backend/`, then rebuild the backend image.
+Put the chat model file in `./models/` first. Open https://localhost. To retrain the funding model, from `backend/`: `python -m ml.sec_download` (needs `SEC_CONTACT_EMAIL`), `python -m ml.sec_dataset`, `python -m ml.train_sec`, then rebuild the backend image.
