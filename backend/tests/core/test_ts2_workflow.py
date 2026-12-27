@@ -157,3 +157,17 @@ def test_switched_off_the_preview_records_nothing_and_production_refuses_it(case
         Settings(environment="production", trust_policy_ts2="preview", secret_key="x" * 40,
                  message_encryption_key=KEY, storage_encryption_key=KEY, cookie_secure=True,
                  cors_origins="https://example.test")
+
+
+def test_comparison_command_reports_the_difference_and_writes_nothing(case, db):
+    from scripts import compare_trust_policies as tool
+
+    _, _, profile, _, _, approve, _ = case
+    for t in ("registration", "cnic", "tax"):
+        approve(t)
+    stored = db.query(Ts2Assessment).count()
+    report = tool.compare(db)
+    row = next(r for r in report["businesses"] if r["business_id"] == profile["id"])
+    assert (row["live_score"] == 100 or row["live_badge"] == "verified") and row["ts2_badge"] == "pending" and row["ts2_score"] == 15
+    assert report["summary"]["would_lose_verified"] == 1 and row["reasons"]
+    assert db.query(Ts2Assessment).count() == stored and not db.new and not db.dirty

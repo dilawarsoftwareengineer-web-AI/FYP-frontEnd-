@@ -40,6 +40,19 @@ least six accepted categories, no conflicting document and no undecided fraud fl
 - An official confirmation stops applying when the identifiers change, or after
   `TS2_CHECK_VALIDITY_DAYS` (365, suggested).
 
+## Impact and rollback
+
+`python -m scripts.compare_trust_policies` (from `backend/`) lists, per business id, the live score and
+badge beside TS-2 and why they differ. It writes nothing.
+
+On the isolated copy on 27 December 2026 (22 businesses, mostly synthetic test records): 7 are Verified
+today, 0 would be under TS-2, and those 7 would lose their tier. None has a recorded SECP or FBR check
+and their files were accepted automatically rather than approved by a reviewer. Activating TS-2 without
+a re-review plan would therefore remove every current badge. This says nothing about your own database;
+run the command there before deciding.
+
+Rollback: set `TRUST_POLICY_TS2=off` and restart. Live values were never changed, so nothing is restored.
+
 ## Decisions still needed before release
 
 Weights and the 15 cap; the rule for legal forms outside SECP; how ratings count and how to stop them
