@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import ConfigDict, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -24,7 +24,7 @@ router = APIRouter(tags=["reviews"])
 
 
 class ReviewIn(BaseModel):
-    stars: int = Field(ge=1, le=5)
+    stars: int = Field(ge=1, le=5, strict=True)  # true must not count as 1 star
     text: str | None = Field(default=None, max_length=2000)
 
 
@@ -94,6 +94,8 @@ def my_reviews(params: PageParams = Depends(), user: User = Depends(require_role
 
 
 class ReportIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     target_type: Literal["business", "investor"]
     target_id: int = Field(ge=1)
     reason: str = Field(min_length=10, max_length=2000)

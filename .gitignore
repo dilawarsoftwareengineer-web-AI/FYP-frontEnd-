@@ -78,3 +78,6 @@ e2e/report/
 
 # downloaded training data (re-create with: python -m ml.sec_download)
 /backend/ml/data/
+
+# verify_all.py run logs
+/.verify/

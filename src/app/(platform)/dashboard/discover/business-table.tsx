@@ -7,7 +7,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { LayoutGrid, Rows3, SearchX, SlidersHorizontal } from "lucide-react";
 import { searchApi } from "@/lib/api/endpoints";
 import type { SearchParams, SearchResult } from "@/lib/api/types";
-import { SECTORS, TIERS } from "@/lib/validation";
+import { TIERS } from "@/lib/validation";
+import { useSectorOptions } from "@/hooks/use-sector-options";
 import {
   CompactSelect,
   DataTable,
@@ -178,6 +179,7 @@ export function BusinessTable({
   const [search, setSearch] = useState(params.q ?? "");
   const [view, setView] = useState<"table" | "cards">("table");
   const [more, setMore] = useState(false);
+  const sectors = useSectorOptions();
 
   // Keep the box in sync when the top-bar search changes ?q= while on this page.
   const urlQ = params.q ?? "";
@@ -281,7 +283,7 @@ export function BusinessTable({
       searchPlaceholder="Search businesses"
       filters={
         <>
-          <CompactSelect label="Sector" hideLabel value={params.sector ?? ""} onChange={(v) => update({ sector: v || undefined })} options={[{ value: "", label: "All sectors" }, ...SECTORS.map((s) => ({ value: s, label: s }))]} />
+          <CompactSelect label="Sector" hideLabel value={params.sector ?? ""} onChange={(v) => update({ sector: v || undefined })} options={[{ value: "", label: "All sectors" }, ...sectors]} />
           <CompactSelect label="Tier" hideLabel value={params.tier ?? ""} onChange={(v) => update({ tier: v || undefined })} options={[{ value: "", label: "Any tier" }, ...TIERS]} />
           <CompactSelect label="Verification status" hideLabel value={params.verified ?? ""} onChange={(v) => update({ verified: (v || undefined) as SearchParams["verified"] })} options={VERIFIED} />
           <Button variant="secondary" size="sm" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setMore(true)}>

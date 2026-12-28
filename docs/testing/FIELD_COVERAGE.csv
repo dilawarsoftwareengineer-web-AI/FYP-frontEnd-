@@ -1,0 +1,671 @@
+field_id,kind,schema_or_table,field,type,constraints,required,used_by,refused_cases,accepted_cases,results,status
+Q GET /api/search type,query,GET /api/search,type,string,"enum=['businesses', 'investors']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search q,query,GET /api/search,q,string|null,maxLength=100,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search sector,query,GET /api/search,sector,string|null,maxLength=100,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search tier,query,GET /api/search,tier,string|null,"enum=['tier_1', 'tier_2', 'tier_3']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search verified,query,GET /api/search,verified,string|null,"enum=['verified', 'pending', 'not_verified']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search business_type,query,GET /api/search,business_type,string|null,"enum=['startup', 'established']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search min_revenue,query,GET /api/search,min_revenue,number|string|null,minimum=0.0,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search max_revenue,query,GET /api/search,max_revenue,number|string|null,minimum=0.0,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search min_growth,query,GET /api/search,min_growth,number|string|null,,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search max_growth,query,GET /api/search,max_growth,number|string|null,,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search sort,query,GET /api/search,sort,string,"enum=['relevance', 'revenue', 'trust_score', 'date', 'growth', 'name', 'rank']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search order,query,GET /api/search,order,string,"enum=['asc', 'desc']",False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search page,query,GET /api/search,page,integer,minimum=1; maximum=1000000,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/search size,query,GET /api/search,size,integer,minimum=1; maximum=100,False,GET /api/search,0,0,,NO DIRECT FIELD TEST
+Q GET /api/conversations/{conv_id}/messages before,query,GET /api/conversations/{conv_id}/messages,before,integer|null,minimum=1,False,GET /api/conversations/{conv_id}/messages,0,0,,NO DIRECT FIELD TEST
+Q GET /api/conversations/{conv_id}/messages limit,query,GET /api/conversations/{conv_id}/messages,limit,integer,minimum=1; maximum=200,False,GET /api/conversations/{conv_id}/messages,0,0,,NO DIRECT FIELD TEST
+Q GET /api/notifications unread_only,query,GET /api/notifications,unread_only,boolean,,False,GET /api/notifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/notifications page,query,GET /api/notifications,page,integer,minimum=1; maximum=1000000,False,GET /api/notifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/notifications size,query,GET /api/notifications,size,integer,minimum=1; maximum=100,False,GET /api/notifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/businesses/{business_id}/reviews page,query,GET /api/businesses/{business_id}/reviews,page,integer,minimum=1; maximum=1000000,False,GET /api/businesses/{business_id}/reviews,0,0,,NO DIRECT FIELD TEST
+Q GET /api/businesses/{business_id}/reviews size,query,GET /api/businesses/{business_id}/reviews,size,integer,minimum=1; maximum=100,False,GET /api/businesses/{business_id}/reviews,0,0,,NO DIRECT FIELD TEST
+Q GET /api/investors/me/reviews page,query,GET /api/investors/me/reviews,page,integer,minimum=1; maximum=1000000,False,GET /api/investors/me/reviews,0,0,,NO DIRECT FIELD TEST
+Q GET /api/investors/me/reviews size,query,GET /api/investors/me/reviews,size,integer,minimum=1; maximum=100,False,GET /api/investors/me/reviews,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/users role,query,GET /api/admin/users,role,string|null,"enum=['business', 'investor', 'admin']",False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/users q,query,GET /api/admin/users,q,string|null,maxLength=100,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/users page,query,GET /api/admin/users,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/users size,query,GET /api/admin/users,size,integer,minimum=1; maximum=100,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications badge,query,GET /api/admin/verifications,badge,string|null,"enum=['awaiting', 'pending', 'verified', 'not_verified']",False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications page,query,GET /api/admin/verifications,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications size,query,GET /api/admin/verifications,size,integer,minimum=1; maximum=100,False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/alerts status,query,GET /api/admin/alerts,status,string|null,"enum=['open', 'dismissed', 'confirmed']",False,GET /api/admin/alerts,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/alerts page,query,GET /api/admin/alerts,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/alerts,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/alerts size,query,GET /api/admin/alerts,size,integer,minimum=1; maximum=100,False,GET /api/admin/alerts,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/moderation status,query,GET /api/admin/moderation,status,string,"enum=['pending', 'approved', 'rejected', 'removed']",False,GET /api/admin/moderation,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/moderation page,query,GET /api/admin/moderation,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/moderation,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/moderation size,query,GET /api/admin/moderation,size,integer,minimum=1; maximum=100,False,GET /api/admin/moderation,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs from,query,GET /api/admin/audit-logs,from,string|null,,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs to,query,GET /api/admin/audit-logs,to,string|null,,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs actor,query,GET /api/admin/audit-logs,actor,integer|null,minimum=1; maximum=9223372036854775807,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs action,query,GET /api/admin/audit-logs,action,string|null,maxLength=64,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs page,query,GET /api/admin/audit-logs,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/audit-logs size,query,GET /api/admin/audit-logs,size,integer,minimum=1; maximum=100,False,GET /api/admin/audit-logs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/analytics period,query,GET /api/admin/analytics,period,integer,minimum=1; maximum=365,False,GET /api/admin/analytics,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/reports status,query,GET /api/admin/reports,status,string|null,"enum=['open', 'upheld', 'dismissed']",False,GET /api/admin/reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/reports page,query,GET /api/admin/reports,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/reports size,query,GET /api/admin/reports,size,integer,minimum=1; maximum=100,False,GET /api/admin/reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/analytics/timeseries period,query,GET /api/admin/analytics/timeseries,period,integer,minimum=1; maximum=365,False,GET /api/admin/analytics/timeseries,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/analytics/timeseries bucket,query,GET /api/admin/analytics/timeseries,bucket,string,"enum=['day', 'week']",False,GET /api/admin/analytics/timeseries,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations page,query,GET /api/recommendations,page,integer,minimum=1; maximum=1000000,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations size,query,GET /api/recommendations,size,integer,minimum=1; maximum=100,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations limit,query,GET /api/recommendations,limit,integer|null,minimum=1; maximum=100,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations offset,query,GET /api/recommendations,offset,integer|null,minimum=0; maximum=100000000,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations include_dismissed,query,GET /api/recommendations,include_dismissed,boolean,,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations q,query,GET /api/recommendations,q,string|null,maxLength=100,False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations sort,query,GET /api/recommendations,sort,string,"enum=['match', 'trust_score', 'revenue', 'newest', 'name']",False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations order,query,GET /api/recommendations,order,string,"enum=['asc', 'desc']",False,GET /api/recommendations,0,0,,NO DIRECT FIELD TEST
+Q GET /api/rankings sector,query,GET /api/rankings,sector,string|null,maxLength=100,False,GET /api/rankings,0,0,,NO DIRECT FIELD TEST
+Q GET /api/rankings tier,query,GET /api/rankings,tier,string|null,"enum=['tier_1', 'tier_2', 'tier_3']",False,GET /api/rankings,0,0,,NO DIRECT FIELD TEST
+Q GET /api/rankings page,query,GET /api/rankings,page,integer,minimum=1; maximum=1000000,False,GET /api/rankings,0,0,,NO DIRECT FIELD TEST
+Q GET /api/rankings size,query,GET /api/rankings,size,integer,minimum=1; maximum=100,False,GET /api/rankings,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/model-comparisons status,query,GET /api/admin/model-comparisons,status,string|null,,False,GET /api/admin/model-comparisons,0,0,,NO DIRECT FIELD TEST
+Q GET /api/businesses/{business_id}/charts/{chart_type} format,query,GET /api/businesses/{business_id}/charts/{chart_type},format,string,pattern=^(json|png)$,False,GET /api/businesses/{business_id}/charts/{chart_type},0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/jobs status,query,GET /api/admin/jobs,status,string|null,,False,GET /api/admin/jobs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/jobs kind,query,GET /api/admin/jobs,kind,string|null,,False,GET /api/admin/jobs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/jobs limit,query,GET /api/admin/jobs,limit,integer,minimum=1; maximum=200,False,GET /api/admin/jobs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/jobs offset,query,GET /api/admin/jobs,offset,integer,minimum=0; maximum=100000000,False,GET /api/admin/jobs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/platform-snapshots days,query,GET /api/admin/platform-snapshots,days,integer,minimum=1; maximum=365,False,GET /api/admin/platform-snapshots,0,0,,NO DIRECT FIELD TEST
+Q GET /api/businesses/me/jobs limit,query,GET /api/businesses/me/jobs,limit,integer,minimum=1; maximum=50,False,GET /api/businesses/me/jobs,0,0,,NO DIRECT FIELD TEST
+Q GET /api/businesses/me/interested-investors min_score,query,GET /api/businesses/me/interested-investors,min_score,number,minimum=0; maximum=1,False,GET /api/businesses/me/interested-investors,0,0,,NO DIRECT FIELD TEST
+Q GET /api/investors/me/saved-businesses page,query,GET /api/investors/me/saved-businesses,page,integer,minimum=1; maximum=1000000,False,GET /api/investors/me/saved-businesses,0,0,,NO DIRECT FIELD TEST
+Q GET /api/investors/me/saved-businesses size,query,GET /api/investors/me/saved-businesses,size,integer,minimum=1; maximum=100,False,GET /api/investors/me/saved-businesses,0,0,,NO DIRECT FIELD TEST
+Q GET /api/recommendations/feedback status,query,GET /api/recommendations/feedback,status,string|null,"enum=['saved', 'dismissed']",False,GET /api/recommendations/feedback,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/review-reports status,query,GET /api/admin/review-reports,status,string|null,"enum=['open', 'upheld', 'dismissed']",False,GET /api/admin/review-reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/review-reports page,query,GET /api/admin/review-reports,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/review-reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/review-reports size,query,GET /api/admin/review-reports,size,integer,minimum=1; maximum=100,False,GET /api/admin/review-reports,0,0,,NO DIRECT FIELD TEST
+Q GET /api/compare/report ids,query,GET /api/compare/report,ids,array,maxItems=5; minItems=2,True,GET /api/compare/report,0,0,,NO DIRECT FIELD TEST
+F-AlertUpdateIn.reason,request,AlertUpdateIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/alerts/{alert_id},8,2,"10 passed, 0 failed",VERIFIED
+F-AlertUpdateIn.status,request,AlertUpdateIn,status,string,"enum=['dismissed', 'confirmed']",True,PATCH /api/admin/alerts/{alert_id},6,2,"8 passed, 0 failed",VERIFIED
+F-AppealDecisionIn.status,request,AppealDecisionIn,status,string,"enum=['granted', 'upheld']",True,POST /api/admin/verifications/{business_id}/appeal,6,2,"8 passed, 0 failed",VERIFIED
+F-AppealDecisionIn.response,request,AppealDecisionIn,response,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/{business_id}/appeal,8,2,"10 passed, 0 failed",VERIFIED
+F-AppealIn.statement,request,AppealIn,statement,string,minLength=20; maxLength=2000,True,POST /api/verification/appeal,8,2,"10 passed, 0 failed",VERIFIED
+F-AskIn.question,request,AskIn,question,string,minLength=1; maxLength=1000,True,POST /api/assistant/ask ; POST /api/assistant/conversations/{conversation_id}/messages,7,2,"9 passed, 0 failed",VERIFIED
+F-BatchAlertIn.reason,request,BatchAlertIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/alerts/batch,8,2,"10 passed, 0 failed",VERIFIED
+F-BatchAlertIn.ids,request,BatchAlertIn,ids,array,maxItems=100; minItems=1,True,POST /api/admin/alerts/batch,6,0,"6 passed, 0 failed",VERIFIED
+F-BatchAlertIn.status,request,BatchAlertIn,status,string,"enum=['dismissed', 'confirmed']",True,POST /api/admin/alerts/batch,6,2,"8 passed, 0 failed",VERIFIED
+F-BatchModerationIn.reason,request,BatchModerationIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/moderation/batch,8,2,"10 passed, 0 failed",VERIFIED
+F-BatchModerationIn.ids,request,BatchModerationIn,ids,array,maxItems=100; minItems=1,True,POST /api/admin/moderation/batch,6,0,"6 passed, 0 failed",VERIFIED
+F-BatchModerationIn.action,request,BatchModerationIn,action,string,"enum=['approve', 'reject', 'remove']",True,POST /api/admin/moderation/batch,6,3,"9 passed, 0 failed",VERIFIED
+F-BatchOverrideIn.reason,request,BatchOverrideIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/batch-override,8,2,"10 passed, 0 failed",VERIFIED
+F-BatchOverrideIn.ids,request,BatchOverrideIn,ids,array,maxItems=100; minItems=1,True,POST /api/admin/verifications/batch-override,6,0,"6 passed, 0 failed",VERIFIED
+F-BatchOverrideIn.decision,request,BatchOverrideIn,decision,string,"enum=['approve', 'reject']",True,POST /api/admin/verifications/batch-override,6,2,"8 passed, 0 failed",VERIFIED
+F-BatchOverrideIn.reason_code,request,BatchOverrideIn,reason_code,string,maxLength=40,True,POST /api/admin/verifications/batch-override,5,0,"5 passed, 0 failed",VERIFIED
+F-BatchUserIn.reason,request,BatchUserIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/users/batch,8,2,"10 passed, 0 failed",VERIFIED
+F-BatchUserIn.ids,request,BatchUserIn,ids,array,maxItems=100; minItems=1,True,POST /api/admin/users/batch,6,0,"6 passed, 0 failed",VERIFIED
+F-BatchUserIn.is_active,request,BatchUserIn,is_active,boolean,,True,POST /api/admin/users/batch,4,0,"4 passed, 0 failed",VERIFIED
+F-Body_import_warning_list_api_admin_warning_lists_post.file,request,Body_import_warning_list_api_admin_warning_lists_post,file,string,format=binary,True,POST /api/admin/warning-lists,0,0,"4 passed, 0 failed",VERIFIED
+F-Body_post_statement_api_businesses__business_id__v3_assessment_post.fiscal_year,request,Body_post_statement_api_businesses__business_id__v3_assessment_post,fiscal_year,integer,,True,POST /api/businesses/{business_id}/v3-assessment,0,0,"4 passed, 0 failed",VERIFIED
+F-Body_post_statement_api_businesses__business_id__v3_assessment_post.file,request,Body_post_statement_api_businesses__business_id__v3_assessment_post,file,string,format=binary,True,POST /api/businesses/{business_id}/v3-assessment,0,0,"3 passed, 0 failed",VERIFIED
+F-Body_upload_document_api_documents_post.doc_type,request,Body_upload_document_api_documents_post,doc_type,string,,True,POST /api/documents,0,0,"4 passed, 0 failed",VERIFIED
+F-Body_upload_document_api_documents_post.file,request,Body_upload_document_api_documents_post,file,string,format=binary,True,POST /api/documents,0,0,"4 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.name,request,BusinessProfileIn,name,string,minLength=2; maxLength=200,True,PUT /api/businesses/me,8,2,"10 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.owner_name,request,BusinessProfileIn,owner_name,string|null,maxLength=200,False,PUT /api/businesses/me,3,5,"8 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.owner_cnic,request,BusinessProfileIn,owner_cnic,string,,True,PUT /api/businesses/me,9,4,"13 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.registration_number,request,BusinessProfileIn,registration_number,string|null,maxLength=64,False,PUT /api/businesses/me,3,6,"9 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.sector,request,BusinessProfileIn,sector,string,minLength=2; maxLength=100,True,PUT /api/businesses/me,8,2,"10 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.description,request,BusinessProfileIn,description,string|null,maxLength=5000,False,PUT /api/businesses/me,3,5,"8 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.city,request,BusinessProfileIn,city,string|null,maxLength=100,False,PUT /api/businesses/me,3,5,"8 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.year_established,request,BusinessProfileIn,year_established,integer,,True,PUT /api/businesses/me,7,2,"9 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.funding_sought,request,BusinessProfileIn,funding_sought,number|string,exclusiveMinimum=0.0,True,PUT /api/businesses/me,11,2,"13 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.business_type,request,BusinessProfileIn,business_type,string,"enum=['startup', 'established']",True,PUT /api/businesses/me,6,2,"8 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.ntn_number,request,BusinessProfileIn,ntn_number,string|null,maxLength=16; pattern=^$|^\d{7}-?\d?$,False,PUT /api/businesses/me,5,6,"11 passed, 0 failed",VERIFIED
+F-BusinessProfileIn.business_address,request,BusinessProfileIn,business_address,string|null,maxLength=300,False,PUT /api/businesses/me,3,5,"8 passed, 0 failed",VERIFIED
+F-ChangePasswordIn.current_password,request,ChangePasswordIn,current_password,string,,True,POST /api/auth/change-password,5,0,"5 passed, 0 failed",VERIFIED
+F-ChangePasswordIn.new_password,request,ChangePasswordIn,new_password,string,,True,POST /api/auth/change-password,6,1,"7 passed, 0 failed",VERIFIED
+F-ChatKeyIn.public_key,request,ChatKeyIn,public_key,string,minLength=80; maxLength=200; pattern=^[A-Za-z0-9+/=]+$,True,PUT /api/chat-keys/me,6,2,"8 passed, 0 failed",VERIFIED
+F-ChatKeyIn.wrapped_key,request,ChatKeyIn,wrapped_key,string,minLength=80; maxLength=400; pattern=^[A-Za-z0-9+/=]+$,True,PUT /api/chat-keys/me,6,2,"8 passed, 0 failed",VERIFIED
+F-ChatKeyIn.wrap_iv,request,ChatKeyIn,wrap_iv,string,minLength=16; maxLength=24; pattern=^[A-Za-z0-9+/=]+$,True,PUT /api/chat-keys/me,6,2,"8 passed, 0 failed",VERIFIED
+F-ChatKeyIn.salt,request,ChatKeyIn,salt,string,minLength=16; maxLength=64; pattern=^[A-Za-z0-9+/=]+$,True,PUT /api/chat-keys/me,6,2,"8 passed, 0 failed",VERIFIED
+F-ChatKeyIn.iterations,request,ChatKeyIn,iterations,integer,minimum=600000.0; maximum=5000000.0,True,PUT /api/chat-keys/me,6,2,"8 passed, 0 failed",VERIFIED
+F-CheckIn.kind,request,CheckIn,kind,string,"enum=['secp_incorporation', 'fbr_identity', 'income_tax_atl', 'return_acknowledgment']",True,POST /api/admin/official-checks/{business_id},6,4,"10 passed, 0 failed",VERIFIED
+F-CheckIn.revision,request,CheckIn,revision,string,minLength=64; maxLength=64,True,POST /api/admin/official-checks/{business_id},6,0,"6 passed, 0 failed",VERIFIED
+F-CheckIn.outcome,request,CheckIn,outcome,string,"enum=['confirmed', 'mismatch', 'ambiguous', 'not_found', 'unavailable', 'requested', 'inactive']",True,POST /api/admin/official-checks/{business_id},6,7,"13 passed, 0 failed",VERIFIED
+F-CheckIn.reason,request,CheckIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/official-checks/{business_id},8,2,"10 passed, 0 failed",VERIFIED
+F-CheckIn.evidence_reference,request,CheckIn,evidence_reference,string|null,maxLength=200,False,POST /api/admin/official-checks/{business_id},3,5,"8 passed, 0 failed",VERIFIED
+F-CheckIn.identifier_matches,request,CheckIn,identifier_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
+F-CheckIn.name_matches,request,CheckIn,name_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
+F-CheckIn.observed_at,request,CheckIn,observed_at,string,format=date,True,POST /api/admin/official-checks/{business_id},5,0,"5 passed, 0 failed",VERIFIED
+F-ComplaintIn.note,request,ComplaintIn,note,string,minLength=10; maxLength=2000,True,POST /api/admin/verifications/{business_id}/complaint,8,2,"10 passed, 0 failed",VERIFIED
+F-ConfirmIn.password,request,ConfirmIn,password,string,minLength=1; maxLength=256,True,POST /api/account/deletion ; POST /api/account/documents/purge,5,0,"5 passed, 0 failed",VERIFIED
+F-ConversationIn.counterpart_id,request,ConversationIn,counterpart_id,integer,,True,POST /api/conversations,6,0,"6 passed, 0 failed",VERIFIED
+F-CorrectionIn.field,request,CorrectionIn,field,string,maxLength=32,True,POST /api/admin/documents/{document_id}/corrections,5,0,"5 passed, 0 failed",VERIFIED
+F-CorrectionIn.value,request,CorrectionIn,value,string,minLength=1; maxLength=300,True,POST /api/admin/documents/{document_id}/corrections,7,2,"9 passed, 0 failed",VERIFIED
+F-DeclarationsIn.former_names,request,DeclarationsIn,former_names,array,maxItems=10,False,PUT /api/verification/declarations,5,4,"9 passed, 0 failed",VERIFIED
+F-DeclarationsIn.directors,request,DeclarationsIn,directors,array,maxItems=20,False,PUT /api/verification/declarations,5,4,"9 passed, 0 failed",VERIFIED
+F-DocumentReviewIn.reason,request,DocumentReviewIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/documents/{document_id}/review,8,2,"10 passed, 0 failed",VERIFIED
+F-DocumentReviewIn.decision,request,DocumentReviewIn,decision,string,"enum=['approve', 'reject', 'resubmission']",True,POST /api/admin/documents/{document_id}/review,6,3,"9 passed, 0 failed",VERIFIED
+F-DocumentReviewIn.reason_code,request,DocumentReviewIn,reason_code,string,maxLength=40,True,POST /api/admin/documents/{document_id}/review,5,0,"5 passed, 0 failed",VERIFIED
+F-DocumentReviewIn.internal_note,request,DocumentReviewIn,internal_note,string|null,maxLength=2000,False,POST /api/admin/documents/{document_id}/review,3,5,"8 passed, 0 failed",VERIFIED
+F-Envelope.ciphertext,request,Envelope,ciphertext,string,maxLength=21400,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
+F-Envelope.iv,request,Envelope,iv,string,maxLength=24,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
+F-Envelope.sender_key,request,Envelope,sender_key,string,maxLength=200,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
+F-Envelope.recipient_key,request,Envelope,recipient_key,string,maxLength=200,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
+F-ExemptionDecisionIn.decision,request,ExemptionDecisionIn,decision,string,"enum=['approved', 'rejected']",True,POST /api/admin/official-checks/{business_id}/exemption/decision,6,2,"8 passed, 0 failed",VERIFIED
+F-ExemptionDecisionIn.reason,request,ExemptionDecisionIn,reason,string,minLength=5; maxLength=1000,True,POST /api/admin/official-checks/{business_id}/exemption/decision,8,2,"10 passed, 0 failed",VERIFIED
+F-ExemptionDecisionIn.next_check,request,ExemptionDecisionIn,next_check,string|null,format=date,False,POST /api/admin/official-checks/{business_id}/exemption/decision,3,0,"3 passed, 0 failed",VERIFIED
+F-ExemptionIn.basis,request,ExemptionIn,basis,string,minLength=20; maxLength=1000,True,POST /api/businesses/me/return-exemption,8,2,"10 passed, 0 failed",VERIFIED
+F-FeedbackIn.status,request,FeedbackIn,status,string,"enum=['saved', 'dismissed']",True,PUT /api/recommendations/{business_id}/feedback,6,2,"8 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.revenue,request,FinancialCreateIn,revenue,number|string,minimum=0.0,True,POST /api/businesses/me/financials,10,3,"13 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.profit_margin,request,FinancialCreateIn,profit_margin,number|string|null,minimum=-1000.0; maximum=1000.0,False,POST /api/businesses/me/financials,6,6,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.growth_rate,request,FinancialCreateIn,growth_rate,number|string|null,minimum=-100.0; maximum=100000.0,False,POST /api/businesses/me/financials,6,6,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.future_valuation,request,FinancialCreateIn,future_valuation,number|string|null,minimum=0.0,False,POST /api/businesses/me/financials,7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.customers,request,FinancialCreateIn,customers,integer|null,minimum=0.0; maximum=2147483647.0,False,POST /api/businesses/me/financials,4,4,"8 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.prior_funding,request,FinancialCreateIn,prior_funding,number|string|null,minimum=0.0,False,POST /api/businesses/me/financials,7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.monthly_expenses,request,FinancialCreateIn,monthly_expenses,number|string|null,minimum=0.0,False,POST /api/businesses/me/financials,7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.cash_balance,request,FinancialCreateIn,cash_balance,number|string|null,minimum=0.0,False,POST /api/businesses/me/financials,7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialCreateIn.year,request,FinancialCreateIn,year,integer,,True,POST /api/businesses/me/financials,8,2,"10 passed, 0 failed",VERIFIED
+F-FinancialIn.revenue,request,FinancialIn,revenue,number|string,minimum=0.0,True,PUT /api/businesses/me/financials/{year},10,3,"13 passed, 0 failed",VERIFIED
+F-FinancialIn.profit_margin,request,FinancialIn,profit_margin,number|string|null,minimum=-1000.0; maximum=1000.0,False,PUT /api/businesses/me/financials/{year},6,6,"12 passed, 0 failed",VERIFIED
+F-FinancialIn.growth_rate,request,FinancialIn,growth_rate,number|string|null,minimum=-100.0; maximum=100000.0,False,PUT /api/businesses/me/financials/{year},6,6,"12 passed, 0 failed",VERIFIED
+F-FinancialIn.future_valuation,request,FinancialIn,future_valuation,number|string|null,minimum=0.0,False,PUT /api/businesses/me/financials/{year},7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialIn.customers,request,FinancialIn,customers,integer|null,minimum=0.0; maximum=2147483647.0,False,PUT /api/businesses/me/financials/{year},4,4,"8 passed, 0 failed",VERIFIED
+F-FinancialIn.prior_funding,request,FinancialIn,prior_funding,number|string|null,minimum=0.0,False,PUT /api/businesses/me/financials/{year},7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialIn.monthly_expenses,request,FinancialIn,monthly_expenses,number|string|null,minimum=0.0,False,PUT /api/businesses/me/financials/{year},7,5,"12 passed, 0 failed",VERIFIED
+F-FinancialIn.cash_balance,request,FinancialIn,cash_balance,number|string|null,minimum=0.0,False,PUT /api/businesses/me/financials/{year},7,5,"12 passed, 0 failed",VERIFIED
+F-ForgotIn.email,request,ForgotIn,email,string,format=email,True,POST /api/auth/forgot-password,5,1,"6 passed, 0 failed",VERIFIED
+F-IntroductionDecision.decision,request,IntroductionDecision,decision,string,"enum=['accept', 'decline']",True,POST /api/introductions/{intro_id}/respond,6,2,"8 passed, 0 failed",VERIFIED
+F-IntroductionIn.business_id,request,IntroductionIn,business_id,integer,,True,POST /api/introductions,6,0,"6 passed, 0 failed",VERIFIED
+F-IntroductionIn.note,request,IntroductionIn,note,string|null,maxLength=1000,False,POST /api/introductions,3,5,"8 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.display_name,request,InvestorProfileIn,display_name,string,minLength=2; maxLength=200,True,PUT /api/investors/me,8,2,"10 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.organization,request,InvestorProfileIn,organization,string|null,maxLength=200,False,PUT /api/investors/me,3,5,"8 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.bio,request,InvestorProfileIn,bio,string|null,maxLength=5000,False,PUT /api/investors/me,3,5,"8 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.interest_text,request,InvestorProfileIn,interest_text,string|null,maxLength=2000,False,PUT /api/investors/me,3,5,"8 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.sectors,request,InvestorProfileIn,sectors,array,maxItems=30; minItems=1,True,PUT /api/investors/me,10,3,"13 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.stages,request,InvestorProfileIn,stages,array,minItems=1,True,PUT /api/investors/me,5,2,"7 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.ticket_min,request,InvestorProfileIn,ticket_min,number|string,minimum=0.0,True,PUT /api/investors/me,7,2,"9 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.ticket_max,request,InvestorProfileIn,ticket_max,number|string,exclusiveMinimum=0.0,True,PUT /api/investors/me,7,2,"9 passed, 0 failed",VERIFIED
+F-InvestorProfileIn.visibility,request,InvestorProfileIn,visibility,string,"enum=['verified_businesses', 'hidden']",False,PUT /api/investors/me,3,3,"6 passed, 0 failed",VERIFIED
+F-LoginIn.email,request,LoginIn,email,string,format=email,True,POST /api/auth/login,9,0,"9 passed, 0 failed",VERIFIED
+F-LoginIn.password,request,LoginIn,password,string,minLength=1; maxLength=128,True,POST /api/auth/login,5,0,"5 passed, 0 failed",VERIFIED
+F-ManualCheckIn.status,request,ManualCheckIn,status,string,maxLength=20,True,POST /api/admin/verifications/{business_id}/checks/{code},5,0,"5 passed, 0 failed",VERIFIED
+F-ManualCheckIn.source_url,request,ManualCheckIn,source_url,string,maxLength=300,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
+F-ManualCheckIn.registration_number,request,ManualCheckIn,registration_number,string|null,maxLength=64,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
+F-ManualCheckIn.list_date,request,ManualCheckIn,list_date,string|null,format=date,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
+F-ManualCheckIn.note,request,ManualCheckIn,note,string|null,maxLength=1000,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
+F-MessageIn.e2e,request,MessageIn,e2e,Envelope,,True,POST /api/conversations/{conv_id}/messages,4,0,"4 passed, 0 failed",VERIFIED
+F-MessageIn.client_msg_id,request,MessageIn,client_msg_id,string|null,maxLength=64,False,POST /api/conversations/{conv_id}/messages,3,0,"3 passed, 0 failed",VERIFIED
+F-ModerationIn.reason,request,ModerationIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/moderation/{review_id},8,2,"10 passed, 0 failed",VERIFIED
+F-ModerationIn.action,request,ModerationIn,action,string,"enum=['approve', 'reject', 'remove']",True,PATCH /api/admin/moderation/{review_id},6,3,"9 passed, 0 failed",VERIFIED
+F-OverrideIn.reason,request,OverrideIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/{business_id}/override,8,2,"10 passed, 0 failed",VERIFIED
+F-OverrideIn.decision,request,OverrideIn,decision,string,"enum=['approve', 'reject']",True,POST /api/admin/verifications/{business_id}/override,6,2,"8 passed, 0 failed",VERIFIED
+F-OverrideIn.reason_code,request,OverrideIn,reason_code,string,maxLength=40,True,POST /api/admin/verifications/{business_id}/override,5,0,"5 passed, 0 failed",VERIFIED
+F-OverrideIn.internal_note,request,OverrideIn,internal_note,string|null,maxLength=2000,False,POST /api/admin/verifications/{business_id}/override,3,5,"8 passed, 0 failed",VERIFIED
+F-OverrideIn.document_set,request,OverrideIn,document_set,string|null,maxLength=64,False,POST /api/admin/verifications/{business_id}/override,2,0,"2 passed, 0 failed",VERIFIED
+F-OverrideIn.seen_decision,request,OverrideIn,seen_decision,integer|null,minimum=0.0,False,POST /api/admin/verifications/{business_id}/override,3,0,"3 passed, 0 failed",VERIFIED
+F-PortfolioIn.company,request,PortfolioIn,company,string,minLength=1; maxLength=200,True,POST /api/investors/me/portfolio ; PUT /api/investors/me/portfolio/{entry_id},7,2,"9 passed, 0 failed",VERIFIED
+F-PortfolioIn.sector,request,PortfolioIn,sector,string|null,maxLength=100,False,POST /api/investors/me/portfolio ; PUT /api/investors/me/portfolio/{entry_id},3,5,"8 passed, 0 failed",VERIFIED
+F-PortfolioIn.amount,request,PortfolioIn,amount,number|string|null,minimum=0.0,False,POST /api/investors/me/portfolio ; PUT /api/investors/me/portfolio/{entry_id},7,5,"12 passed, 0 failed",VERIFIED
+F-PortfolioIn.roi,request,PortfolioIn,roi,number|string|null,minimum=-100.0; maximum=100000.0,False,POST /api/investors/me/portfolio ; PUT /api/investors/me/portfolio/{entry_id},6,6,"12 passed, 0 failed",VERIFIED
+F-PortfolioIn.year,request,PortfolioIn,year,integer|null,minimum=1900.0; maximum=2100.0,False,POST /api/investors/me/portfolio ; PUT /api/investors/me/portfolio/{entry_id},4,4,"8 passed, 0 failed",VERIFIED
+F-PreferencesIn.disabled_types,request,PreferencesIn,disabled_types,array,maxItems=10,False,PUT /api/notifications/preferences,4,3,"7 passed, 0 failed",VERIFIED
+F-ReasonIn.reason,request,ReasonIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/{business_id}/checks/{check_id}/override,8,2,"10 passed, 0 failed",VERIFIED
+F-RegisterIn.email,request,RegisterIn,email,string,format=email,True,POST /api/auth/register,9,1,"10 passed, 0 failed",VERIFIED
+F-RegisterIn.password,request,RegisterIn,password,string,minLength=1; maxLength=128,True,POST /api/auth/register,9,1,"10 passed, 0 failed",VERIFIED
+F-RegisterIn.role,request,RegisterIn,role,string,"enum=['business', 'investor']",True,POST /api/auth/register,7,2,"9 passed, 0 failed",VERIFIED
+F-RegistrationIn.legal_form,request,RegistrationIn,legal_form,string|null,,False,PATCH /api/businesses/me/registration,3,8,"11 passed, 0 failed",VERIFIED
+F-RegistrationIn.taxpayer_type,request,RegistrationIn,taxpayer_type,string|null,,False,PATCH /api/businesses/me/registration,2,3,"5 passed, 0 failed",VERIFIED
+F-RegistrationIn.legal_name,request,RegistrationIn,legal_name,string|null,maxLength=200,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
+F-RegistrationIn.trading_name,request,RegistrationIn,trading_name,string|null,maxLength=200,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
+F-RegistrationIn.registration_authority,request,RegistrationIn,registration_authority,string|null,maxLength=120,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
+F-RegistrationIn.registration_number,request,RegistrationIn,registration_number,string|null,maxLength=64,False,PATCH /api/businesses/me/registration,3,6,"9 passed, 0 failed",VERIFIED
+F-RegistrationIn.incorporation_date,request,RegistrationIn,incorporation_date,string|null,format=date,False,PATCH /api/businesses/me/registration,4,3,"7 passed, 0 failed",VERIFIED
+F-RegistrationIn.registration_in_progress,request,RegistrationIn,registration_in_progress,boolean,,False,PATCH /api/businesses/me/registration,2,3,"5 passed, 0 failed",VERIFIED
+F-RegistrationIn.ntn_number,request,RegistrationIn,ntn_number,string|null,maxLength=16,False,PATCH /api/businesses/me/registration,3,4,"7 passed, 0 failed",VERIFIED
+F-ReportActionIn.reason,request,ReportActionIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/reports/{report_id},8,2,"10 passed, 0 failed",VERIFIED
+F-ReportActionIn.action,request,ReportActionIn,action,string,"enum=['uphold', 'dismiss']",True,PATCH /api/admin/reports/{report_id},6,2,"8 passed, 0 failed",VERIFIED
+F-ReportIn.target_type,request,ReportIn,target_type,string,"enum=['business', 'investor']",True,POST /api/reports,6,1,"7 passed, 0 failed",VERIFIED
+F-ReportIn.target_id,request,ReportIn,target_id,integer,minimum=1.0,True,POST /api/reports,6,0,"6 passed, 0 failed",VERIFIED
+F-ReportIn.reason,request,ReportIn,reason,string,minLength=10; maxLength=2000,True,POST /api/reports,8,2,"10 passed, 0 failed",VERIFIED
+F-ResetIn.token,request,ResetIn,token,string,minLength=10; maxLength=200,True,POST /api/auth/reset-password,6,0,"6 passed, 0 failed",VERIFIED
+F-ResetIn.new_password,request,ResetIn,new_password,string,minLength=1; maxLength=128,True,POST /api/auth/reset-password,5,0,"5 passed, 0 failed",VERIFIED
+F-ReuploadIn.reason,request,ReuploadIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/{business_id}/documents/{document_id}/request-reupload,8,2,"10 passed, 0 failed",VERIFIED
+F-ReuploadIn.reason_code,request,ReuploadIn,reason_code,string,maxLength=40,True,POST /api/admin/verifications/{business_id}/documents/{document_id}/request-reupload,5,0,"5 passed, 0 failed",VERIFIED
+F-ReuploadIn.internal_note,request,ReuploadIn,internal_note,string|null,maxLength=2000,False,POST /api/admin/verifications/{business_id}/documents/{document_id}/request-reupload,3,5,"8 passed, 0 failed",VERIFIED
+F-ReviewIn.stars,request,ReviewIn,stars,integer,minimum=1.0; maximum=5.0,True,POST /api/businesses/{business_id}/reviews,8,2,"10 passed, 0 failed",VERIFIED
+F-ReviewIn.text,request,ReviewIn,text,string|null,maxLength=2000,False,POST /api/businesses/{business_id}/reviews,3,5,"8 passed, 0 failed",VERIFIED
+F-ReviewReportActionIn.action,request,ReviewReportActionIn,action,string,"enum=['uphold', 'dismiss']",True,PATCH /api/admin/review-reports/{report_id},6,2,"8 passed, 0 failed",VERIFIED
+F-ReviewReportActionIn.reason,request,ReviewReportActionIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/review-reports/{report_id},8,2,"10 passed, 0 failed",VERIFIED
+F-ReviewReportIn.reason,request,ReviewReportIn,reason,string,minLength=10; maxLength=2000,True,POST /api/reviews/{review_id}/report,8,2,"10 passed, 0 failed",VERIFIED
+F-UserUpdateIn.reason,request,UserUpdateIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/users/{user_id},8,2,"10 passed, 0 failed",VERIFIED
+F-UserUpdateIn.is_active,request,UserUpdateIn,is_active,boolean,,True,PATCH /api/admin/users/{user_id},4,0,"4 passed, 0 failed",VERIFIED
+F-VerificationDetailsIn.ntn_number,request,VerificationDetailsIn,ntn_number,string|null,maxLength=16,False,PUT /api/verification/details,5,5,"10 passed, 0 failed",VERIFIED
+F-VerificationDetailsIn.business_address,request,VerificationDetailsIn,business_address,string|null,maxLength=300,False,PUT /api/verification/details,3,5,"8 passed, 0 failed",VERIFIED
+F-VerificationDetailsIn.income_tax_exception,request,VerificationDetailsIn,income_tax_exception,string|null,maxLength=500,False,PUT /api/verification/details,3,5,"8 passed, 0 failed",VERIFIED
+DB-account_deletion_requests.id,column,account_deletion_requests,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.user_id,column,account_deletion_requests,user_id,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.role,column,account_deletion_requests,role,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.status,column,account_deletion_requests,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.requested_at,column,account_deletion_requests,requested_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.due_by,column,account_deletion_requests,due_by,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.completed_at,column,account_deletion_requests,completed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-account_deletion_requests.summary,column,account_deletion_requests,summary,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-platform_snapshots.day,column,platform_snapshots,day,VARCHAR(10),primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-platform_snapshots.metrics,column,platform_snapshots,metrics,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-platform_snapshots.computed_at,column,platform_snapshots,computed_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.id,column,users,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.email,column,users,email,VARCHAR(254),unique,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.password_hash,column,users,password_hash,VARCHAR(255),,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.role,column,users,role,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.is_active,column,users,is_active,BOOLEAN,,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.last_login_at,column,users,last_login_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-users.token_version,column,users,token_version,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.created_at,column,users,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-users.updated_at,column,users,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-worker_heartbeats.worker_id,column,worker_heartbeats,worker_id,VARCHAR(120),primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-worker_heartbeats.mode,column,worker_heartbeats,mode,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-worker_heartbeats.started_at,column,worker_heartbeats,started_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-worker_heartbeats.last_seen_at,column,worker_heartbeats,last_seen_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-worker_heartbeats.processed,column,worker_heartbeats,processed,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_conversations.id,column,assistant_conversations,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_conversations.user_id,column,assistant_conversations,user_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_conversations.title,column,assistant_conversations,title,VARCHAR(120),,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_conversations.created_at,column,assistant_conversations,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_conversations.updated_at,column,assistant_conversations,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.id,column,audit_logs,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.actor_id,column,audit_logs,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.action,column,audit_logs,action,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.entity,column,audit_logs,entity,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.entity_id,column,audit_logs,entity_id,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.details,column,audit_logs,details,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-audit_logs.created_at,column,audit_logs,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.id,column,business_profiles,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.user_id,column,business_profiles,user_id,INTEGER,unique; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.name,column,business_profiles,name,VARCHAR(200),,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.owner_name,column,business_profiles,owner_name,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.owner_cnic,column,business_profiles,owner_cnic,VARCHAR(128),,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.registration_number,column,business_profiles,registration_number,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.sector,column,business_profiles,sector,VARCHAR(100),,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.description,column,business_profiles,description,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.city,column,business_profiles,city,VARCHAR(100),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.year_established,column,business_profiles,year_established,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.funding_sought,column,business_profiles,funding_sought,"NUMERIC(18, 2)",,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.business_type,column,business_profiles,business_type,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.trust_score,column,business_profiles,trust_score,INTEGER,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.badge,column,business_profiles,badge,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.tier,column,business_profiles,tier,VARCHAR(8),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.tier_score,column,business_profiles,tier_score,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.average_rating,column,business_profiles,average_rating,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.rating_count,column,business_profiles,rating_count,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.ntn_number,column,business_profiles,ntn_number,VARCHAR(16),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.business_address,column,business_profiles,business_address,VARCHAR(300),,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.income_tax_exception,column,business_profiles,income_tax_exception,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.created_at,column,business_profiles,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profiles.updated_at,column,business_profiles,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.user_id,column,chat_keys,user_id,INTEGER,primary key; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.public_key,column,chat_keys,public_key,VARCHAR(200),,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.wrapped_key,column,chat_keys,wrapped_key,VARCHAR(400),,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.wrap_iv,column,chat_keys,wrap_iv,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.salt,column,chat_keys,salt,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.iterations,column,chat_keys,iterations,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-chat_keys.updated_at,column,chat_keys,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.id,column,investor_profiles,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.user_id,column,investor_profiles,user_id,INTEGER,unique; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.display_name,column,investor_profiles,display_name,VARCHAR(200),,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.organization,column,investor_profiles,organization,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.bio,column,investor_profiles,bio,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.interest_text,column,investor_profiles,interest_text,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.stages,column,investor_profiles,stages,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.ticket_min,column,investor_profiles,ticket_min,"NUMERIC(18, 2)",,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.ticket_max,column,investor_profiles,ticket_max,"NUMERIC(18, 2)",,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.visibility,column,investor_profiles,visibility,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.created_at,column,investor_profiles,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_profiles.updated_at,column,investor_profiles,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.id,column,moderation_records,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.target_type,column,moderation_records,target_type,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.target_id,column,moderation_records,target_id,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.action,column,moderation_records,action,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.reason,column,moderation_records,reason,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.actor_id,column,moderation_records,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-moderation_records.created_at,column,moderation_records,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-notification_preferences.id,column,notification_preferences,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-notification_preferences.user_id,column,notification_preferences,user_id,INTEGER,unique; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-notification_preferences.disabled_types,column,notification_preferences,disabled_types,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-notification_preferences.updated_at,column,notification_preferences,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.id,column,notifications,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.user_id,column,notifications,user_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.type,column,notifications,type,VARCHAR(40),,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.title,column,notifications,title,VARCHAR(200),,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.body,column,notifications,body,VARCHAR(1000),,False,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.link,column,notifications,link,VARCHAR(300),,False,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.is_read,column,notifications,is_read,BOOLEAN,,True,,0,0,,NO DIRECT FIELD TEST
+DB-notifications.created_at,column,notifications,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.id,column,password_reset_tokens,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.user_id,column,password_reset_tokens,user_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.token_hash,column,password_reset_tokens,token_hash,VARCHAR(64),unique,True,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.expires_at,column,password_reset_tokens,expires_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.used_at,column,password_reset_tokens,used_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-password_reset_tokens.created_at,column,password_reset_tokens,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.id,column,profile_reports,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.reporter_id,column,profile_reports,reporter_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.target_type,column,profile_reports,target_type,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.target_id,column,profile_reports,target_id,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.reason,column,profile_reports,reason,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.status,column,profile_reports,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.resolved_by,column,profile_reports,resolved_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.resolution_reason,column,profile_reports,resolution_reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.resolved_at,column,profile_reports,resolved_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-profile_reports.created_at,column,profile_reports,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.id,column,warning_entries,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.entity_name,column,warning_entries,entity_name,VARCHAR(300),,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.name_key,column,warning_entries,name_key,VARCHAR(300),,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.list_type,column,warning_entries,list_type,VARCHAR(100),,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.source_url,column,warning_entries,source_url,VARCHAR(500),,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.list_date,column,warning_entries,list_date,DATE,,True,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.imported_by,column,warning_entries,imported_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-warning_entries.imported_at,column,warning_entries,imported_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.id,column,assistant_messages,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.conversation_id,column,assistant_messages,conversation_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.role,column,assistant_messages,role,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.status,column,assistant_messages,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.ciphertext,column,assistant_messages,ciphertext,BLOB,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.nonce,column,assistant_messages,nonce,BLOB,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.source,column,assistant_messages,source,VARCHAR(16),,False,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.notice,column,assistant_messages,notice,VARCHAR(300),,False,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.data_used,column,assistant_messages,data_used,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.created_at,column,assistant_messages,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-assistant_messages.completed_at,column,assistant_messages,completed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.id,column,background_jobs,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.kind,column,background_jobs,kind,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.business_id,column,background_jobs,business_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.actor_id,column,background_jobs,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.idempotency_key,column,background_jobs,idempotency_key,VARCHAR(200),unique,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.status,column,background_jobs,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.attempts,column,background_jobs,attempts,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.max_attempts,column,background_jobs,max_attempts,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.timeout_seconds,column,background_jobs,timeout_seconds,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.run_after,column,background_jobs,run_after,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.lock_token,column,background_jobs,lock_token,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.locked_by,column,background_jobs,locked_by,VARCHAR(120),,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.locked_at,column,background_jobs,locked_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.last_error,column,background_jobs,last_error,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.result,column,background_jobs,result,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.created_at,column,background_jobs,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.updated_at,column,background_jobs,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-background_jobs.finished_at,column,background_jobs,finished_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.id,column,business_profile_versions,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.business_id,column,business_profile_versions,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.version_number,column,business_profile_versions,version_number,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.snapshot,column,business_profile_versions,snapshot,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.changed_fields,column,business_profile_versions,changed_fields,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.saved_by,column,business_profile_versions,saved_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-business_profile_versions.saved_at,column,business_profile_versions,saved_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.id,column,conversations,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.investor_id,column,conversations,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.business_id,column,conversations,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.created_by,column,conversations,created_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.created_at,column,conversations,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversations.last_message_at,column,conversations,last_message_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.id,column,financial_records,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.business_id,column,financial_records,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.year,column,financial_records,year,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.revenue,column,financial_records,revenue,"NUMERIC(18, 2)",,True,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.profit_margin,column,financial_records,profit_margin,"NUMERIC(7, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.growth_rate,column,financial_records,growth_rate,"NUMERIC(9, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.future_valuation,column,financial_records,future_valuation,"NUMERIC(18, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.customers,column,financial_records,customers,INTEGER,,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.prior_funding,column,financial_records,prior_funding,"NUMERIC(18, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.monthly_expenses,column,financial_records,monthly_expenses,"NUMERIC(18, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.cash_balance,column,financial_records,cash_balance,"NUMERIC(18, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.created_at,column,financial_records,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-financial_records.updated_at,column,financial_records,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-identifier_digests.id,column,identifier_digests,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-identifier_digests.business_id,column,identifier_digests,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-identifier_digests.kind,column,identifier_digests,kind,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-identifier_digests.digest,column,identifier_digests,digest,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.id,column,introductions,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.investor_id,column,introductions,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.business_id,column,introductions,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.status,column,introductions,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.note,column,introductions,note,VARCHAR(1000),,False,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.created_at,column,introductions,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-introductions.responded_at,column,introductions,responded_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-investor_sectors.id,column,investor_sectors,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_sectors.investor_id,column,investor_sectors,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-investor_sectors.sector,column,investor_sectors,sector,VARCHAR(100),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.id,column,model_comparisons,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.business_id,column,model_comparisons,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.input_hash,column,model_comparisons,input_hash,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.v1_version,column,model_comparisons,v1_version,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.v1_probability,column,model_comparisons,v1_probability,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.v2_version,column,model_comparisons,v2_version,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.v2_probability,column,model_comparisons,v2_probability,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.v2_status,column,model_comparisons,v2_status,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.compatibility,column,model_comparisons,compatibility,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.agreement,column,model_comparisons,agreement,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.final_status,column,model_comparisons,final_status,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.result,column,model_comparisons,result,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-model_comparisons.created_at,column,model_comparisons,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.id,column,official_checks,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.business_id,column,official_checks,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.kind,column,official_checks,kind,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.mode,column,official_checks,mode,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.outcome,column,official_checks,outcome,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.revision,column,official_checks,revision,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.evidence_reference,column,official_checks,evidence_reference,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.compared,column,official_checks,compared,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.reason,column,official_checks,reason,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.observed_at,column,official_checks,observed_at,DATE,,True,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.expires_at,column,official_checks,expires_at,DATE,,False,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.actor_id,column,official_checks,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-official_checks.created_at,column,official_checks,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.id,column,portfolio_entries,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.investor_id,column,portfolio_entries,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.company,column,portfolio_entries,company,VARCHAR(200),,True,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.sector,column,portfolio_entries,sector,VARCHAR(100),,False,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.amount,column,portfolio_entries,amount,"NUMERIC(18, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.roi,column,portfolio_entries,roi,"NUMERIC(9, 2)",,False,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.year,column,portfolio_entries,year,INTEGER,,False,,0,0,,NO DIRECT FIELD TEST
+DB-portfolio_entries.created_at,column,portfolio_entries,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.id,column,predictions,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.business_id,column,predictions,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.success_prob,column,predictions,success_prob,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.risk_category,column,predictions,risk_category,VARCHAR(16),,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.expected_roi,column,predictions,expected_roi,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.health_score,column,predictions,health_score,INTEGER,,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.model_version,column,predictions,model_version,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.input_hash,column,predictions,input_hash,VARCHAR(64),,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.features,column,predictions,features,JSON,,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.contributions,column,predictions,contributions,JSON,,False,,0,0,,NO DIRECT FIELD TEST
+DB-predictions.computed_at,column,predictions,computed_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.id,column,ratings,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.business_id,column,ratings,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.investor_id,column,ratings,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.stars,column,ratings,stars,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.created_at,column,ratings,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-ratings.updated_at,column,ratings,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendation_feedback.id,column,recommendation_feedback,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendation_feedback.investor_id,column,recommendation_feedback,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendation_feedback.business_id,column,recommendation_feedback,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendation_feedback.status,column,recommendation_feedback,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendation_feedback.updated_at,column,recommendation_feedback,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.id,column,recommendations,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.investor_id,column,recommendations,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.business_id,column,recommendations,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.sector_sim,column,recommendations,sector_sim,FLOAT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.stage_match,column,recommendations,stage_match,FLOAT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.amount_compat,column,recommendations,amount_compat,FLOAT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.score,column,recommendations,score,FLOAT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.explanation,column,recommendations,explanation,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-recommendations.computed_at,column,recommendations,computed_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.business_id,column,registration_details,business_id,INTEGER,primary key; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.legal_form,column,registration_details,legal_form,VARCHAR(32),,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.taxpayer_type,column,registration_details,taxpayer_type,VARCHAR(16),,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.legal_name,column,registration_details,legal_name,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.trading_name,column,registration_details,trading_name,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.registration_authority,column,registration_details,registration_authority,VARCHAR(120),,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.incorporation_date,column,registration_details,incorporation_date,DATE,,False,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.registration_in_progress,column,registration_details,registration_in_progress,BOOLEAN,,True,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.revision,column,registration_details,revision,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-registration_details.updated_at,column,registration_details,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.id,column,return_exemptions,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.business_id,column,return_exemptions,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.status,column,return_exemptions,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.basis,column,return_exemptions,basis,VARCHAR(1000),,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.decision_reason,column,return_exemptions,decision_reason,VARCHAR(1000),,False,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.next_check,column,return_exemptions,next_check,DATE,,False,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.reviewer_id,column,return_exemptions,reviewer_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.created_at,column,return_exemptions,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-return_exemptions.decided_at,column,return_exemptions,decided_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-saved_businesses.id,column,saved_businesses,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-saved_businesses.investor_id,column,saved_businesses,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-saved_businesses.business_id,column,saved_businesses,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-saved_businesses.created_at,column,saved_businesses,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.id,column,tier_records,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.business_id,column,tier_records,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.tier,column,tier_records,tier,VARCHAR(8),,False,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.score,column,tier_records,score,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.inputs,column,tier_records,inputs,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-tier_records.computed_at,column,tier_records,computed_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.id,column,trust_score_records,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.business_id,column,trust_score_records,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.score,column,trust_score_records,score,INTEGER,,False,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.badge,column,trust_score_records,badge,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.source,column,trust_score_records,source,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.reason,column,trust_score_records,reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.actor_id,column,trust_score_records,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.details,column,trust_score_records,details,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-trust_score_records.created_at,column,trust_score_records,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.id,column,ts2_assessments,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.business_id,column,ts2_assessments,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.policy_version,column,ts2_assessments,policy_version,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.trigger,column,ts2_assessments,trigger,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.result,column,ts2_assessments,result,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-ts2_assessments.created_at,column,ts2_assessments,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.id,column,v3_assessments,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.business_id,column,v3_assessments,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.input_hash,column,v3_assessments,input_hash,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.category,column,v3_assessments,category,VARCHAR(40),,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.result,column,v3_assessments,result,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-v3_assessments.created_at,column,v3_assessments,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.business_id,column,verification_appeals,business_id,INTEGER,primary key; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.statement,column,verification_appeals,statement,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.status,column,verification_appeals,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.response,column,verification_appeals,response,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.created_at,column,verification_appeals,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.decided_by,column,verification_appeals,decided_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_appeals.decided_at,column,verification_appeals,decided_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.id,column,verification_checks,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.business_id,column,verification_checks,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.code,column,verification_checks,code,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.result,column,verification_checks,result,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.source,column,verification_checks,source,VARCHAR(300),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.evidence,column,verification_checks,evidence,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.subject_key,column,verification_checks,subject_key,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.performed_by,column,verification_checks,performed_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.performed_at,column,verification_checks,performed_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.overridden_by,column,verification_checks,overridden_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.override_reason,column,verification_checks,override_reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.overridden_at,column,verification_checks,overridden_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_checks.superseded_at,column,verification_checks,superseded_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_declarations.business_id,column,verification_declarations,business_id,INTEGER,primary key; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_declarations.former_names,column,verification_declarations,former_names,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_declarations.directors,column,verification_declarations,directors,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.id,column,verification_documents,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.business_id,column,verification_documents,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.doc_type,column,verification_documents,doc_type,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.original_filename,column,verification_documents,original_filename,VARCHAR(255),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.storage_key,column,verification_documents,storage_key,VARCHAR(128),unique,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.content_type,column,verification_documents,content_type,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.size_bytes,column,verification_documents,size_bytes,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.sha256,column,verification_documents,sha256,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.status,column,verification_documents,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.ocr_text_ref,column,verification_documents,ocr_text_ref,VARCHAR(128),,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.status_message,column,verification_documents,status_message,VARCHAR(500),,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.uploaded_at,column,verification_documents,uploaded_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.processed_at,column,verification_documents,processed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.review_status,column,verification_documents,review_status,VARCHAR(24),,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.review_reason,column,verification_documents,review_reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.reviewed_by,column,verification_documents,reviewed_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.reviewed_at,column,verification_documents,reviewed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_documents.removed_at,column,verification_documents,removed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-conversation_participants.id,column,conversation_participants,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversation_participants.conversation_id,column,conversation_participants,conversation_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversation_participants.user_id,column,conversation_participants,user_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-conversation_participants.last_read_at,column,conversation_participants,last_read_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.id,column,document_events,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.document_id,column,document_events,document_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.business_id,column,document_events,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.status,column,document_events,status,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.reason,column,document_events,reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.actor_id,column,document_events,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-document_events.created_at,column,document_events,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.id,column,field_corrections,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.document_id,column,field_corrections,document_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.business_id,column,field_corrections,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.field,column,field_corrections,field,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.original,column,field_corrections,original,VARCHAR(300),,False,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.corrected,column,field_corrections,corrected,VARCHAR(300),,True,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.corrected_by,column,field_corrections,corrected_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-field_corrections.created_at,column,field_corrections,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.id,column,fraud_alerts,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.business_id,column,fraud_alerts,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.financial_record_id,column,fraud_alerts,financial_record_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.metric,column,fraud_alerts,metric,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.value,column,fraud_alerts,value,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.zscore,column,fraud_alerts,zscore,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.severity,column,fraud_alerts,severity,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.status,column,fraud_alerts,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.details,column,fraud_alerts,details,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.resolved_by,column,fraud_alerts,resolved_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.resolution_reason,column,fraud_alerts,resolution_reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.resolved_at,column,fraud_alerts,resolved_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-fraud_alerts.created_at,column,fraud_alerts,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.id,column,messages,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.conversation_id,column,messages,conversation_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.sender_id,column,messages,sender_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.ciphertext,column,messages,ciphertext,BLOB,,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.nonce,column,messages,nonce,BLOB,,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.key_version,column,messages,key_version,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.sender_key,column,messages,sender_key,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-messages.recipient_key,column,messages,recipient_key,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
+DB-messages.sent_at,column,messages,sent_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-messages.read_flag,column,messages,read_flag,BOOLEAN,,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.id,column,reviews,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.business_id,column,reviews,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.investor_id,column,reviews,investor_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.rating_id,column,reviews,rating_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.stars,column,reviews,stars,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.text,column,reviews,text,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.status,column,reviews,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.moderated_by,column,reviews,moderated_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.moderated_at,column,reviews,moderated_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.created_at,column,reviews,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-reviews.updated_at,column,reviews,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.id,column,verification_decisions,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.business_id,column,verification_decisions,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.document_id,column,verification_decisions,document_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.decision,column,verification_decisions,decision,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.reason_code,column,verification_decisions,reason_code,VARCHAR(40),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.note,column,verification_decisions,note,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.internal_note,column,verification_decisions,internal_note,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.outcome,column,verification_decisions,outcome,VARCHAR(24),,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.actor_id,column,verification_decisions,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_decisions.created_at,column,verification_decisions,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.id,column,verification_results,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.document_id,column,verification_results,document_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.business_id,column,verification_results,business_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.ocr_engine,column,verification_results,ocr_engine,VARCHAR(32),,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.field_similarities,column,verification_results,field_similarities,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.similarity,column,verification_results,similarity,FLOAT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.rules_passed,column,verification_results,rules_passed,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.rules_total,column,verification_results,rules_total,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.rule_details,column,verification_results,rule_details,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.extracted,column,verification_results,extracted,JSON,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.findings,column,verification_results,findings,JSON,,False,,0,0,,NO DIRECT FIELD TEST
+DB-verification_results.created_at,column,verification_results,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.id,column,message_client_ids,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.conversation_id,column,message_client_ids,conversation_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.sender_id,column,message_client_ids,sender_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.client_msg_id,column,message_client_ids,client_msg_id,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.message_id,column,message_client_ids,message_id,INTEGER,unique; foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-message_client_ids.created_at,column,message_client_ids,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.id,column,review_reports,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.review_id,column,review_reports,review_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.reporter_id,column,review_reports,reporter_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.reason,column,review_reports,reason,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.status,column,review_reports,status,VARCHAR(16),,True,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.resolved_by,column,review_reports,resolved_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.resolution_reason,column,review_reports,resolution_reason,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.resolved_at,column,review_reports,resolved_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-review_reports.created_at,column,review_reports,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST

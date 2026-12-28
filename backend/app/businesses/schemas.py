@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import ConfigDict, BaseModel, Field, field_validator
 
 CNIC_RE = re.compile(r"^\d{5}-\d{7}-\d$")
 
@@ -20,6 +20,8 @@ def normalize_cnic(v: str) -> str:
 
 
 class BusinessProfileIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: str = Field(min_length=2, max_length=200)
     owner_name: str | None = Field(default=None, max_length=200)
     owner_cnic: str
@@ -56,7 +58,7 @@ class FinancialIn(BaseModel):
     profit_margin: Decimal | None = Field(default=None, ge=-1000, le=1000, decimal_places=2)
     growth_rate: Decimal | None = Field(default=None, ge=-100, le=100000, decimal_places=2)
     future_valuation: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
-    customers: int | None = Field(default=None, ge=0)
+    customers: int | None = Field(default=None, ge=0, le=2_147_483_647)
     prior_funding: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     monthly_expenses: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     cash_balance: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)

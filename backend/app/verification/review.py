@@ -39,10 +39,15 @@ def business_or_404(db: Session, business_id: int):
     return business
 
 
+def require_reason_code(decision: str, reason_code: str) -> None:
+    if reason_code not in REASON_CODES[decision]:
+        raise AppError(422, "invalid_reason_code", f"reason_code must be one of {', '.join(REASON_CODES[decision])}")
+
+
 def add_decision(db: Session, business_id: int, decision: str, reason_code: str, note: str, actor_id: int,
                  internal_note: str | None = None, document_id: int | None = None):
-    if decision != "complaint" and reason_code not in REASON_CODES[decision]:
-        raise AppError(422, "invalid_reason_code", f"reason_code must be one of {', '.join(REASON_CODES[decision])}")
+    if decision != "complaint":
+        require_reason_code(decision, reason_code)
     row = m.VerificationDecision(business_id=business_id, decision=decision, reason_code=reason_code, note=note,
                                  internal_note=internal_note, document_id=document_id, outcome=OUTCOMES[decision], actor_id=actor_id)
     db.add(row)

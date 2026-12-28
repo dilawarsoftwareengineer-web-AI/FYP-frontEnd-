@@ -37,16 +37,31 @@ def chart_png(data: dict) -> bytes:
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter, MaxNLocator
 
     fig, ax = plt.subplots(figsize=(7, 3.5), dpi=110)
-    for s in data["series"]:
+    lines, months_axis = [], None
+    for i, s in enumerate(data["series"]):
         pts = [(p["x"], p["y"]) for p in s["points"] if p["y"] is not None]
-        if pts:
-            ax.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=s["name"])
+        if not pts:
+            continue
+        target = ax
+        if "(months)" in s["name"]:   # months on the rupee axis would draw the runway as a flat line at zero
+            target = months_axis = months_axis or ax.twinx()
+            target.set_ylabel("Months")
+            target.set_ylim(0, max(y for _, y in pts) * 1.25 or 1)
+        lines += target.plot([p[0] for p in pts], [p[1] for p in pts], marker="o", label=s["name"], color=f"C{i}",
+                             linestyle="--" if target is not ax else "-")
     ax.set_title(data["type"].title())
     ax.grid(alpha=0.3)
-    if ax.get_legend_handles_labels()[0]:
-        ax.legend(fontsize=8)
+    years = sorted({p["x"] for s in data["series"] for p in s["points"]})
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))   # years, never 2023.25
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:.0f}"))
+    if len(years) == 1:
+        ax.set_xlim(years[0] - 1, years[0] + 1)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.2f}".rstrip("0").rstrip(".")))
+    if lines:
+        ax.legend(handles=lines, fontsize=8)
     buf = io.BytesIO()
     fig.tight_layout()
     fig.savefig(buf, format="png")

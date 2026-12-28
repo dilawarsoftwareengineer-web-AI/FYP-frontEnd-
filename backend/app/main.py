@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.errors import install_error_handlers
 from app.core.startup import validate_runtime
+from app.core.input_guard import InputGuardMiddleware
 from app.core.middleware import RequestIDMiddleware, SecurityHeadersMiddleware
 from app.database import mongo
 from app.database.session import get_db
@@ -36,6 +37,7 @@ def create_app() -> FastAPI:
                   redoc_url=None, openapi_url=None if settings.environment == "production" else "/openapi.json")
     install_error_handlers(app)
     # Order: last added runs first. RequestID outermost so every response (incl. CSRF/CORS errors) has an id.
+    app.add_middleware(InputGuardMiddleware)  # innermost: refuses unstorable input after CSRF
     app.add_middleware(CSRFMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=True,
                        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

@@ -22,7 +22,7 @@ export function normaliseSearch(d: SearchResponse, page: number, size: number): 
 }
 
 /** Reason code and note required for every verification decision. */
-type DecisionBody = { reason_code: string; reason: string; internal_note?: string; document_set?: string };
+type DecisionBody = { reason_code: string; reason: string; internal_note?: string; document_set?: string; seen_decision?: number };
 
 export const authApi = {
   me: () => api.get<T.CurrentUser>("/api/auth/me"),
@@ -115,6 +115,7 @@ export const recommendationApi = {
 };
 
 export const searchApi = {
+  sectors: async () => (await api.get<{ items: string[] }>("/api/sectors")).items,
   search: async (p: T.SearchParams): Promise<T.Paginated<T.SearchResult>> =>
     A.mapPage(await api.get<unknown>("/api/search", { ...(p as Q), type: "businesses" }), A.adaptSearchResult, p.page ?? 1, p.size ?? 20),
 };
@@ -217,6 +218,8 @@ export interface AdminEvidenceDetail {
   /** Latest version of each category, with what is still to be decided. */
   current: ({ document_id: number } & T.DocumentState)[];
   document_set?: string;
+  /** Newest decision shown to the reviewer; the server refuses a decision made without seeing a later one. */
+  decision_revision?: number;
 }
 export interface AdminTimeSeries {
   period_days: number;
@@ -249,6 +252,7 @@ export const adminExtraApi = {
       documents: Array.isArray(d.documents) ? (d.documents as Raw[]).map(A.adaptVerificationDoc) : [],
       current: Array.isArray(d.current) ? (d.current as AdminEvidenceDetail["current"]) : [],
       document_set: (d.document_set as string | null) ?? undefined,
+      decision_revision: typeof d.decision_revision === "number" ? d.decision_revision : undefined,
       business: d.business ? A.adaptBusiness(d.business as Raw) : undefined,
       ntn_number: ((d.business as Raw | undefined)?.ntn_number as string | null) ?? null,
       income_tax_exception: (d.income_tax_exception as string | null) ?? null,

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { searchApi } from "@/lib/api/endpoints";
 import type { SearchParams } from "@/lib/api/types";
-import { SECTORS, TIERS } from "@/lib/validation";
+import { TIERS } from "@/lib/validation";
+import { useSectorOptions } from "@/hooks/use-sector-options";
 import { Pagination, Table, Td, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { EmptyState, QueryState } from "@/components/shared/states";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ export function AdminBusinessSearch({ initialQuery }: { initialQuery?: string })
     queryFn: () => searchApi.search(params),
     placeholderData: keepPreviousData,
   });
+  const sectors = useSectorOptions();
   const num = (s: string) => (s === "" ? undefined : Number(s));
   return (
     <div className="space-y-4">
@@ -36,7 +38,7 @@ export function AdminBusinessSearch({ initialQuery }: { initialQuery?: string })
         }}
       >
         <Input label="Keyword" value={draft.q ?? ""} onChange={(e) => setDraft({ ...draft, q: e.target.value })} placeholder="Name or description" />
-        <Select label="Sector" placeholder="All sectors" options={SECTORS.map((s) => ({ value: s, label: s }))} value={draft.sector ?? ""} onChange={(e) => setDraft({ ...draft, sector: e.target.value || undefined })} />
+        <Select label="Sector" placeholder="All sectors" options={sectors} value={draft.sector ?? ""} onChange={(e) => setDraft({ ...draft, sector: e.target.value || undefined })} />
         <Select label="Tier" placeholder="Any tier" options={TIERS} value={draft.tier ?? ""} onChange={(e) => setDraft({ ...draft, tier: e.target.value || undefined })} />
         <Select
           label="Sort by"

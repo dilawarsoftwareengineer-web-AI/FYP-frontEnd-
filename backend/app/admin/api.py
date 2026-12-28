@@ -16,7 +16,7 @@ from app.core.audit import audit
 from app.core.errors import AppError, not_found
 from app.core.pagination import PageParams, paginate
 from app.database.models import (AuditLog, BusinessProfile, BusinessProfileVersion, Conversation, FraudAlert, Introduction, ModerationRecord, Recommendation,
-                                 Review, TrustScoreRecord, User, VerificationDocument, VerificationResult, utcnow)
+                                 Review, TrustScoreRecord, User, VerificationDecision, VerificationDocument, VerificationResult, utcnow)
 from app.database.session import get_db
 from app.notifications.service import notify
 from app.reviews.service import review_out
@@ -50,6 +50,7 @@ class OverrideIn(Reasoned):
     reason_code: str = Field(max_length=40)
     internal_note: str | None = Field(default=None, max_length=2000)  # never shown to the business
     document_set: str | None = Field(default=None, max_length=64)  # what the reviewer was looking at
+    seen_decision: int | None = Field(default=None, ge=0)  # newest decision on screen; refuses a silent overwrite
 
 
 class DocumentReviewIn(Reasoned):
@@ -175,6 +176,11 @@ def verification_queue(badge: Literal["awaiting", "pending", "verified", "not_ve
     return paginate(db, stmt.order_by(BusinessProfile.updated_at.desc()), params, row)
 
 
+def _decision_revision(db: Session, business_id: int) -> int:
+    """Id of the newest recorded decision on this business, 0 when there is none."""
+    return db.scalar(select(func.max(VerificationDecision.id)).where(VerificationDecision.business_id == business_id)) or 0
+
+
 @router.get("/verifications/{business_id}")
 def verification_evidence(business_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
     bp = db.get(BusinessProfile, business_id)
@@ -192,6 +198,7 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
     return {
         "business": {**business_out(bp, full=True), "owner_cnic": mask_cnic(bp.owner_cnic)},
         "document_set": verification.review_key(db, bp),
+        "decision_revision": _decision_revision(db, bp.id),
         "current": [{"document_id": d.id, **explain.document_state(d, by_document.get(d.id)),
                      "comparison": explain.comparison(d, by_document.get(d.id), profile)} for d in current.values()],
         "income_tax_exception": bp.income_tax_exception,
@@ -229,6 +236,8 @@ def download_document(document_id: int, admin: User = Depends(admin_only), db: S
 
 @router.post("/verifications/{business_id}/override")
 def override_verification(business_id: int, body: OverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    if body.seen_decision is not None and body.seen_decision != _decision_revision(db, business_id):
+        raise AppError(409, "stale_decision", "Another decision was recorded while you were reviewing. Refresh and check again.")
     if body.document_set and db.get(BusinessProfile, business_id) is not None:
         if body.document_set != verification.review_key(db, db.get(BusinessProfile, business_id)):
             raise AppError(409, "stale_document", "The submission changed while you were reviewing it. Refresh and check again.")
@@ -448,6 +457,7 @@ def _run_batch(db: Session, admin: User, kind: str, ids: list[int], reason: str,
 
 @router.post("/verifications/batch-override", responses=errors(401, 403, 422))
 def batch_override(body: BatchOverrideIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    review.require_reason_code(body.decision, body.reason_code)  # refuse the whole batch, not item by item
     out, done = _run_batch(db, admin, "verification_override", body.ids, body.reason,
                            lambda i, b: _apply_override(db, admin, i, body.decision, body.reason, b, code=body.reason_code),
                            {"decision": body.decision, "reason_code": body.reason_code})
@@ -495,7 +505,7 @@ def _parse_dt(v: str | None, end: bool = False) -> datetime | None:
 
 
 @router.get("/audit-logs")
-def audit_logs(from_: str | None = Query(None, alias="from"), to: str | None = None, actor: int | None = None,
+def audit_logs(from_: str | None = Query(None, alias="from"), to: str | None = None, actor: int | None = Query(None, ge=1, le=2**63 - 1),
                action: str | None = Query(None, max_length=64), params: PageParams = Depends(),
                admin: User = Depends(admin_only), db: Session = Depends(get_db)):
     stmt = select(AuditLog)

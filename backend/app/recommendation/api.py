@@ -17,8 +17,8 @@ router = APIRouter(prefix="/api", tags=["recommendations"])
 
 
 @router.get("/recommendations", summary="Ranked recommendations for the current investor")
-def recommendations(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100),
-                    limit: int | None = Query(None, ge=1, le=100), offset: int | None = Query(None, ge=0),
+def recommendations(page: int = Query(1, ge=1, le=1_000_000), size: int = Query(20, ge=1, le=100),
+                    limit: int | None = Query(None, ge=1, le=100), offset: int | None = Query(None, ge=0, le=100_000_000),
                     include_dismissed: bool = Query(False),
                     q: str | None = Query(None, max_length=100),
                     sort: Literal["match", "trust_score", "revenue", "newest", "name"] = "match",

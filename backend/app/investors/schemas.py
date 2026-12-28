@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from datetime import date
+
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import ConfigDict, BaseModel, Field, field_validator, model_validator
 
 Stage = Literal["early", "growth", "established"]
 
 
 class InvestorProfileIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     display_name: str = Field(min_length=2, max_length=200)
     organization: str | None = Field(default=None, max_length=200)
     bio: str | None = Field(default=None, max_length=5000)
@@ -44,8 +48,17 @@ class InvestorProfileIn(BaseModel):
 
 
 class PortfolioIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     company: str = Field(min_length=1, max_length=200)
     sector: str | None = Field(default=None, max_length=100)
     amount: Decimal | None = Field(default=None, ge=0, max_digits=18, decimal_places=2)
     roi: Decimal | None = Field(default=None, ge=-100, le=100000, decimal_places=2)
     year: int | None = Field(default=None, ge=1900, le=2100)
+
+    @field_validator("year")
+    @classmethod
+    def _not_future(cls, v: int | None) -> int | None:
+        if v is not None and v > date.today().year:
+            raise ValueError("An investment year cannot be in the future")
+        return v

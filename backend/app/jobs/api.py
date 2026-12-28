@@ -56,7 +56,7 @@ def job_report(job_id: int, user: User = Depends(require_role("business", "admin
 
 @router.get("/admin/jobs", summary="Background jobs (failed-job visibility for admins)")
 def admin_jobs(status: str | None = Query(None), kind: str | None = Query(None), limit: int = Query(50, ge=1, le=200),
-               offset: int = Query(0, ge=0), user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
+               offset: int = Query(0, ge=0, le=100_000_000), user: User = Depends(require_role("admin")), db: Session = Depends(get_db)):
     if status and status not in JOB_STATUSES:
         raise AppError(422, "validation_error", f"status must be one of {', '.join(JOB_STATUSES)}")
     if kind and kind not in JOB_KINDS:

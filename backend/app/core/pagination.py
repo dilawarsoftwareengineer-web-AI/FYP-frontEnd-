@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 
 class PageParams:
-    def __init__(self, page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100)):
+    def __init__(self, page: int = Query(1, ge=1, le=1_000_000), size: int = Query(20, ge=1, le=100)):
         self.page, self.size = page, size
 
     @property

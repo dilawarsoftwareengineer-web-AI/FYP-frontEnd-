@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, field_validator
+from pydantic import ConfigDict, BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -160,6 +160,8 @@ def save_registration(body: RegistrationIn, user: User = Depends(owner_only), db
 
 
 class ExemptionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     basis: str = Field(min_length=20, max_length=1000)
 
 
@@ -205,6 +207,8 @@ def official_case(business_id: int, admin: User = Depends(admin_only), db: Sessi
 
 
 class CheckIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     kind: Literal["secp_incorporation", "fbr_identity", "income_tax_atl", "return_acknowledgment"]
     revision: str = Field(min_length=64, max_length=64)
     outcome: Literal["confirmed", "mismatch", "ambiguous", "not_found", "unavailable", "requested", "inactive"]
@@ -278,6 +282,8 @@ def automatic_lookup(business_id: int, kind: str, admin: User = Depends(admin_on
 
 
 class ExemptionDecisionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     decision: Literal["approved", "rejected"]
     reason: str = Field(min_length=5, max_length=1000)
     next_check: date | None = None
@@ -291,7 +297,9 @@ def decide_exemption(business_id: int, body: ExemptionDecisionIn, admin: User = 
     row = service.exemption(db, bp.id)
     if row is None or row.status != "requested":
         raise AppError(409, "no_request", "There is no request waiting for a decision")
-    if body.decision == "approved" and (body.next_check is None or body.next_check <= date.today()):
+    if body.next_check is not None and body.next_check <= date.today():
+        raise AppError(422, "validation_error", "The next check date must be in the future")
+    if body.decision == "approved" and body.next_check is None:
         raise AppError(422, "validation_error", "An exemption needs a future date to check it again")
     row.status, row.decision_reason, row.next_check = body.decision, body.reason.strip(), body.next_check
     row.reviewer_id, row.decided_at = admin.id, utcnow()

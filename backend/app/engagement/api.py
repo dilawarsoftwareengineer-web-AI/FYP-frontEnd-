@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import ConfigDict, BaseModel, Field, field_validator
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -244,6 +244,8 @@ def put_preferences(body: PreferencesIn, user: User = Depends(get_current_user),
 # ---------------------------------------------------------------- review reports
 
 class ReviewReportIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     reason: str = Field(min_length=10, max_length=2000)
 
     @field_validator("reason")

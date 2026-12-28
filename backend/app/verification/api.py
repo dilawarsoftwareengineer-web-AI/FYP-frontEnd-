@@ -7,7 +7,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Response, UploadFile
-from pydantic import BaseModel, Field, field_validator
+from pydantic import ConfigDict, BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -191,32 +191,51 @@ class DeclarationsIn(BaseModel):
 
 
 class AppealIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     statement: str = Field(min_length=20, max_length=2000)
 
 
 class ManualCheckIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     status: str = Field(max_length=20)
     source_url: str = Field(default="", max_length=300)
     registration_number: str | None = Field(default=None, max_length=64)
     list_date: date | None = None
     note: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("list_date")
+    @classmethod
+    def _not_future(cls, v: date | None) -> date | None:
+        if v is not None and v > date.today():
+            raise ValueError("The list date cannot be in the future")
+        return v
+
 
 class ReasonIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     reason: str = Field(min_length=5, max_length=2000)
 
 
 class CorrectionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     field: str = Field(max_length=32)
     value: str = Field(min_length=1, max_length=300)
 
 
 class AppealDecisionIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     status: Literal["granted", "upheld"]
     response: str = Field(min_length=5, max_length=2000)
 
 
 class ComplaintIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     note: str = Field(min_length=10, max_length=2000)
 
 
