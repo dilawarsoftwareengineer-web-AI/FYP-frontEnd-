@@ -36,7 +36,7 @@ logger = logging.getLogger("venturebridge.jobs")
 
 DEFAULT_MAX_ATTEMPTS = 3
 DEFAULT_TIMEOUTS = {"verification": 300, "report": 120, "tier_recalc": 60, "analytics_refresh": 60,
-                    "rank_all": 300, "maintenance": 300, "analytics_rollup": 60}
+                    "rank_all": 300, "maintenance": 300, "analytics_rollup": 60, "ts2_reassess": 120}
 BACKOFF_BASE_SECONDS = 10
 STALE_GRACE_SECONDS = 30
 MAX_ERROR_LEN = 2000
@@ -123,6 +123,9 @@ def _handle_verification(db: Session, job: BackgroundJob) -> dict:
         res = verification.process_verification(db, job.business_id, job.actor_id)
     except ValueError as exc:  # business not found
         raise PermanentJobError(str(exc)) from exc
+    from app.trust import service as trust
+
+    trust.schedule(db, job.business_id)
     return {"trust_score": res.get("trust_score"), "badge": res.get("badge"), "tier": res.get("tier")}
 
 
@@ -187,6 +190,12 @@ def _handle_rollup(db: Session, job: BackgroundJob) -> dict:
     return maintenance.rollup(db)
 
 
+def _handle_ts2(db: Session, job: BackgroundJob) -> dict:
+    from app.trust import service as trust
+
+    return trust.reassess(db, job.business_id)
+
+
 HANDLERS: dict[str, Callable[[Session, BackgroundJob], dict]] = {
     "verification": _handle_verification,
     "report": _handle_report,
@@ -195,6 +204,7 @@ HANDLERS: dict[str, Callable[[Session, BackgroundJob], dict]] = {
     "rank_all": _handle_rank_all,
     "maintenance": _handle_maintenance,
     "analytics_rollup": _handle_rollup,
+    "ts2_reassess": _handle_ts2,
 }
 
 

@@ -20,6 +20,29 @@ def enabled() -> bool:
     return settings.trust_policy_ts2 == "preview"
 
 
+def schedule(db: Session, business_id: int | None) -> None:
+    """Queue a re-evaluation after a committed change. None means every business. Nothing while the preview is off.
+
+    Only one job per business can be waiting, so repeated triggers never pile up."""
+    if not enabled():
+        return
+    from app.jobs import service as jobs
+
+    jobs.enqueue(db, "ts2_reassess", business_id)
+
+
+def reassess(db: Session, business_id: int | None) -> dict:
+    if not enabled():
+        return {"assessed": 0}
+    ids = [business_id] if business_id is not None else db.scalars(select(BusinessProfile.id)).all()
+    done = 0
+    for bp in (db.get(BusinessProfile, i) for i in ids):
+        if bp is not None:
+            assess(db, bp, "background" if business_id is not None else "daily_sweep")
+            done += 1
+    return {"assessed": done}
+
+
 def details(db: Session, business_id: int) -> RegistrationDetails | None:
     return db.get(RegistrationDetails, business_id)
 

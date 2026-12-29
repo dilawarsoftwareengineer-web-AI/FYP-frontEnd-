@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { businessApi, engagementApi, messagingApi } from "@/lib/api/endpoints";
+import { lastList } from "@/lib/list-return";
 import { ReportReviewButton } from "@/components/reviews/report-review-button";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/providers/auth-provider";
@@ -149,7 +150,9 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
   const meta = [b.sector, humanize(b.business_type), b.year_established ? `Established ${b.year_established}` : null].filter(Boolean).join(" · ");
   const investor = user?.role === "investor";
   const admin = user?.role === "admin";
-  const directory = admin ? { label: "Businesses", href: "/dashboard/admin/businesses" } : { label: "Discovery", href: "/dashboard/discover" };
+  const directory = admin
+    ? { label: "Businesses", href: "/dashboard/admin/businesses" }
+    : ((investor ? lastList(user?.user_id) : null) ?? { label: "Discovery", href: "/dashboard/discover" });
 
   return (
     <>

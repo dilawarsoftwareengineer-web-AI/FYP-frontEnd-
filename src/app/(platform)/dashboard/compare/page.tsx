@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { businessApi, engagementApi, recommendationApi, toPage } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/providers/auth-provider";
+import { useRememberList } from "@/lib/list-return";
 import type { BusinessAnalytics, BusinessProfile, ChartSeries, FinancialRecord, SearchResult } from "@/lib/api/types";
 import { PageHeader, RatingLabel, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/states";
@@ -147,6 +148,7 @@ function CompareView() {
   const [diffOnly, setDiffOnly] = useState(false);
   const [mobilePair, setMobilePair] = useState<string>("0-1");
   const { user } = useAuth();
+  useRememberList(user?.user_id);
   const [pdfBusy, setPdfBusy] = useState(false);
   const downloadPdf = async () => {
     setPdfBusy(true);

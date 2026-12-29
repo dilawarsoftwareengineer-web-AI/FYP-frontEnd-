@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/url-query";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { LayoutGrid, Rows3, SearchX, SlidersHorizontal } from "lucide-react";
 import { searchApi } from "@/lib/api/endpoints";
 import type { SearchParams, SearchResult } from "@/lib/api/types";
 import { TIERS } from "@/lib/validation";
+import { useRememberList } from "@/lib/list-return";
+import { useAuth } from "@/providers/auth-provider";
 import { useSectorOptions } from "@/hooks/use-sector-options";
 import {
   CompactSelect,
@@ -47,8 +50,6 @@ const SIZES = [10, 20, 50];
 /** Reads filter state from the URL so searches are shareable and survive reloads (spec 3.11). */
 function useUrlParams() {
   const sp = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
   const num = (k: string) => {
     const v = sp.get(k);
     return v === null || v === "" || Number.isNaN(Number(v)) ? undefined : Number(v);
@@ -67,14 +68,13 @@ function useUrlParams() {
     size: SIZES.includes(num("size") ?? 0) ? num("size") : 20,
   };
   const update = (patch: Partial<SearchParams>, resetPage = true) => {
-    const next = new URLSearchParams(sp.toString());
     const merged: Record<string, unknown> = { ...patch, ...(resetPage && !("page" in patch) ? { page: 1 } : {}) };
-    for (const [k, v] of Object.entries(merged)) {
-      if (v === undefined || v === null || v === "" || (k === "page" && v === 1) || (k === "sort" && v === "relevance")) next.delete(k);
-      else next.set(k, String(v));
-    }
-    const qs = next.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    replaceQuery((next) => {
+      for (const [k, v] of Object.entries(merged)) {
+        if (v === undefined || v === null || v === "" || (k === "page" && v === 1) || (k === "sort" && v === "relevance")) next.delete(k);
+        else next.set(k, String(v));
+      }
+    });
   };
   return { params, update };
 }
@@ -176,6 +176,7 @@ export function BusinessTable({
   title?: string;
 }) {
   const { params, update } = useUrlParams();
+  useRememberList(useAuth().user?.user_id);
   const [search, setSearch] = useState(params.q ?? "");
   const [view, setView] = useState<"table" | "cards">("table");
   const [more, setMore] = useState(false);

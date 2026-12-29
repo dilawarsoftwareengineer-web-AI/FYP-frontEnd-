@@ -8,6 +8,7 @@ from pydantic import ConfigDict, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.trust import service as trust
 from app.core import intelligence
 from app.core.audit import audit
 from app.core.errors import AppError, forbidden, not_found
@@ -55,6 +56,7 @@ def rate_business(business_id: int, body: ReviewIn, user: User = Depends(require
           {"stars": body.stars, "review_id": review.id if review else None})
     db.commit()
     intelligence.recompute_tier(db, bp.id)  # BR-10
+    trust.schedule(db, bp.id)
     return {"rating_id": rating.id, "stars": rating.stars, "replaced": replaced, "review_id": review.id if review else None,
             "status": "pending" if review else None, "average_rating": bp.average_rating, "rating_count": bp.rating_count}
 

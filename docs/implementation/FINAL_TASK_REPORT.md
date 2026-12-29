@@ -1,21 +1,27 @@
 # Final execution report (specification section 20)
 
-28 December 2026. Branch `feature/admin-access-ai`.
+29 December 2026 (updated after the full audit). Branch `feature/admin-access-ai`.
 
 ## Verdict
 
 | Area | Result | Status |
 |---|---|---|
-| Investor experience | Investors land on their own workspace; features pass their tests. Feed filters are lost on going back, two timings are unmeasured | unverified |
+| Investor experience | Investors land on their own workspace; features pass their tests. Search, sort and page now survive Back and reload; the feed, count and message timing targets are met on this PC with seeded data | verified locally |
 | Admin access | Masked, redacted, audited and matrix-tested | verified |
 | FinTech upload | Reaches OCR, review queue and owner feedback | verified |
 | Trust Score | "100, Verified" from three documents is how the live rule works, not a fault. TS-2 is built as a preview only | verified (explanation), pending decision (policy) |
 | Assistant | Record questions answer in under 3 s; model replies still take 45-80 s | **failed** the 3 s target |
 | V3 research | Two experimental components; funding prediction not trainable | verified from earlier work |
 | SECP / FBR | Manual portal-review workflow only. No government source was ever queried | **blocked** |
+| Chat on WebKit | Opening a chat timed out and delivery reached 13.5 s on this PC; Chromium and Firefox pass | **failed**, intermittent |
 | Delivery | Pushed to the feature branch; nothing merged or deployed | verified |
 
 **Decisions needed from you** are in item 16.
+
+**By module:** the table is in `../testing/VERIFICATION_SUMMARY.md`, each requirement in
+`../testing/REQUIREMENTS_MATRIX.csv`, each field in `../testing/FIELD_COVERAGE.csv` and each defect (D001 to
+D011) in `../testing/DEFECT_LOG.md`. One command repeats the whole check, from the repository root:
+`python scripts/verify_all.py --browsers chromium,firefox,webkit` (setup in `../testing/VERIFY.md`).
 
 ## 1. Starting point and scope
 
@@ -93,18 +99,27 @@ measured. Details and options: `AI_ASSISTANT_PERFORMANCE.md`.
 
 ## 8. Tests and preservation
 
-Backend 903 passed, 2 skipped. Frontend 90 passed. Browser 91 passed, 1 failed (W21, model slower than
-the 60 s limit; passes with 200 s), 1 skipped, in each of Chromium, Firefox and WebKit. Types clean, lint
-0 errors, build succeeds. The Stop button came after those runs and was tested separately. Commands,
-what used mocks and what used real OCR and model, and preservation checks:
-`../testing/ADMIN_ACCESS_AI_TEST_REPORT.md`.
+Run 20261228T081927Z, `python scripts/verify_all.py --browsers chromium,firefox,webkit`:
+
+| Check | Result |
+|---|---|
+| Backend (SQLite) | 3100 passed, 3 skipped |
+| Backend (PostgreSQL) | 2378 passed, 2 skipped; migrations apply |
+| Frontend unit, types, lint, build | 94 passed; clean; 0 errors |
+| Audit-log mirror, real OCR | 1 passed each |
+| Browser: Chromium, Firefox | 98 passed each |
+| Browser: WebKit | 94 passed, **1 failed** (W15), 3 skipped because of it |
+
+A WebKit-only rerun gave 93 passed, **2 failed** (W15 and the investor chat delivery, 13.5 s), 3 skipped. See
+`../testing/DEFECT_LOG.md`. The overall result of the command is therefore **FAILED**, not passed. Browser tests
+use a stand-in assistant model. Earlier preservation checks: `../testing/ADMIN_ACCESS_AI_TEST_REPORT.md`.
 
 ## 9. Files and reproduction
 
 Every changed path: `git diff --stat d3c9fcf..origin/feature/admin-access-ai`. By purpose:
 `backend/app/trust/` (TS-2), `backend/app/verification/` (states, redaction, explanation),
 `backend/app/admin/` (review), `backend/app/assistant/` (answers, guard, stop), `backend/scripts/`
-(recovery, comparison, assessment), `backend/migrations/versions/0016_trust_preview.py`, `src/`
+(recovery, comparison, assessment), `backend/migrations/versions/` (0016, 0017), `ml_pakistan/reconcile.py`, `src/`
 (screens), `e2e/`, `tests/perf/`, `docs/`.
 
 New configuration: `TRUST_POLICY_TS2` (`off` default, `preview`; production refuses `preview`) and
@@ -181,16 +196,19 @@ administrator records SECP and FBR outcomes under **Official checks**; the busin
 FBR confirmation lapses. Automated: `e2e/specs/10-official-checks.spec.ts`. Rollback:
 `TRUST_POLICY_TS2=off`. See `TRUST_SCORE_TS2.md`.
 
-Not built: appeals workflow, second reviewer for disputes, background re-evaluation, carrying an earlier
-result through a registry outage.
+Built since, in preview only: an appeal against a confirmed falsification, decided by a second
+administrator when there is one, and background re-evaluation (migration 0017). Not built: carrying an
+earlier result through a registry outage.
 
 ## 16. Unverified items and decisions
 
 | Unverified | Why, and what would resolve it |
 |---|---|
 | Real SECP / FBR checks | No authorised service. Written permission, or a consenting business checked by hand |
-| Assistant cold start, message and count timings | Not measured; a timed run |
-| Connected demonstration of section 11.1, screenshots | Not run as one journey |
+| Assistant cold start | Not measured; a timed run |
+| Assistant quality and speed in browser tests | They use a slow stand-in model, so they prove Stop and Retry only |
+| Per-field boundary tests for URL parameters and database columns | Only request fields have them |
+| Connected demonstration of section 11.1 | The investor journey is automated (`12-investor-journey.spec.ts`); the whole demonstration was not run as one journey |
 | Docker images from this branch, CI | Build the images; open a pull request |
 | Your own database | Run the comparison and recovery commands in dry-run mode after a backup |
 

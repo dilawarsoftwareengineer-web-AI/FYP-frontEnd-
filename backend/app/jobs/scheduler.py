@@ -23,12 +23,19 @@ HEARTBEAT_SECONDS = 10.0
 STALE_AFTER_SECONDS = 45.0
 
 
+def _due() -> dict[str, int]:
+    """SCHEDULE, plus the daily TS-2 sweep (expired checks and exemptions) while the preview is on."""
+    from app.trust import service as trust
+
+    return {**SCHEDULE, "ts2_reassess": 24 * 3600} if trust.enabled() else SCHEDULE
+
+
 def enqueue_due(session_factory, now: float | None = None) -> list[int]:
     now = time.time() if now is None else now
     db: Session = session_factory()
     try:
         ids = []
-        for kind, every in SCHEDULE.items():
+        for kind, every in _due().items():
             job = service.enqueue(db, kind, None, idempotency_key=f"{kind}:slot:{int(now // every)}")
             ids.append(job.id)
         return ids

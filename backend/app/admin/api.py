@@ -26,6 +26,7 @@ from app.reviews.models import ProfileReport
 from app.database.models import InvestorProfile
 from app.security.deps import require_role
 from app.storage import service as storage
+from app.trust import service as trust
 from app.verification import engine, explain, redact, review
 from app.verification import service as verification
 
@@ -244,6 +245,7 @@ def override_verification(business_id: int, body: OverrideIn, admin: User = Depe
     bp = _apply_override(db, admin, business_id, body.decision, body.reason, code=body.reason_code, internal=body.internal_note)
     db.commit()
     intelligence.recompute_tier(db, bp.id)
+    trust.schedule(db, bp.id)
     db.refresh(bp)
     return {"business_id": bp.id, "badge": bp.badge, "trust_score": bp.trust_score, "tier": bp.tier}
 
@@ -301,6 +303,7 @@ def request_reupload(business_id: int, document_id: int, body: ReuploadIn, admin
     notify(db, bp.user_id, "verification", f"Please re-upload your {d.doc_type} document", body.reason, "/dashboard/verification")
     db.commit()
     intelligence.recompute_tier(db, bp.id)
+    trust.schedule(db, bp.id)
     db.refresh(bp)
     return {"business_id": bp.id, "document_id": d.id, "badge": bp.badge, "status_message": d.status_message}
 
@@ -343,6 +346,7 @@ def review_document(document_id: int, body: DocumentReviewIn, admin: User = Depe
     db.commit()
     if badge_change:
         intelligence.recompute_tier(db, bp.id)
+    trust.schedule(db, bp.id)
     return {"document_id": d.id, "review_status": d.review_status, "badge": bp.badge}
 
 
@@ -365,6 +369,7 @@ def list_alerts(status: Literal["open", "dismissed", "confirmed"] | None = None,
 def update_alert(alert_id: int, body: AlertUpdateIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
     a = _apply_alert(db, admin, alert_id, body.status, body.reason)
     db.commit()
+    trust.schedule(db, a.business_id)
     return _alert_out(a)
 
 
@@ -389,6 +394,7 @@ def moderate(review_id: int, body: ModerationIn, admin: User = Depends(admin_onl
     r = _apply_moderation(db, admin, review_id, body.action, body.reason)
     db.commit()
     intelligence.recompute_tier(db, r.business_id)  # re-tier trigger after moderation (contract request)
+    trust.schedule(db, r.business_id)
     return review_out(db, r, include_status=True)
 
 
@@ -452,6 +458,8 @@ def _run_batch(db: Session, admin: User, kind: str, ids: list[int], reason: str,
     audit(db, admin.id, f"admin.batch_{kind}", "batch", batch_id,
           {"reason": reason, "requested": ids, "succeeded": succeeded, "failed": [f["id"] for f in failed], **extra})
     db.commit()
+    if succeeded:
+        trust.schedule(db, None)
     return {"batch_id": batch_id, "succeeded": succeeded, "failed": failed}, succeeded
 
 

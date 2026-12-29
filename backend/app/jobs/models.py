@@ -8,7 +8,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.session import Base
 
-JOB_KINDS = ("verification", "report", "tier_recalc", "analytics_refresh", "rank_all", "maintenance", "analytics_rollup")
+JOB_KINDS = ("verification", "report", "tier_recalc", "analytics_refresh", "rank_all", "maintenance", "analytics_rollup",
+             "ts2_reassess")
 JOB_STATUSES = ("queued", "running", "succeeded", "failed", "cancelled")  # failed = permanent (retries exhausted)
 ACTIVE_STATUSES = ("queued", "running")
 

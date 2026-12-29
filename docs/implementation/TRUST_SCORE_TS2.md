@@ -64,7 +64,17 @@ reviewer is required for disputes; access to any automatic provider.
 - Public tiers, ranking, recommendations and investor pages still use the live rule.
 - An earlier valid TS-2 result is not yet carried forward during a registry outage.
 - No document authenticity detector exists (see the checklist, S12): approval is by a reviewer.
-- The preview is evaluated when a case is opened or a check is recorded, not by a background job.
+- The daily sweep that catches expired checks runs only while the preview is on.
+
+## Disputes and re-evaluation (preview only)
+
+- A confirmed falsification (a confirmed `verification:` flag) can be appealed like a rejection: once per
+  business, after uploading a new document. Granting it dismisses the flag.
+- The appeal goes to a different administrator from the one who decided. With only one active
+  administrator it is allowed, and the audit entry records `second_reviewer: false`.
+- Document decisions, flags, ratings, moderation, appeals and registration changes queue a `ts2_reassess`
+  job (migration 0017); only one waits per business. A result is stored only when it differs.
+- With `TRUST_POLICY_TS2=off` none of this applies. Tests: `backend/tests/core/test_ts2_review_jobs.py`.
 
 ## Test results
 

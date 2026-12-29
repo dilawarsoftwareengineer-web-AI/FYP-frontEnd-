@@ -125,7 +125,7 @@ F-CheckIn.reason,request,CheckIn,reason,string,minLength=5; maxLength=2000,True,
 F-CheckIn.evidence_reference,request,CheckIn,evidence_reference,string|null,maxLength=200,False,POST /api/admin/official-checks/{business_id},3,5,"8 passed, 0 failed",VERIFIED
 F-CheckIn.identifier_matches,request,CheckIn,identifier_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
 F-CheckIn.name_matches,request,CheckIn,name_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
-F-CheckIn.observed_at,request,CheckIn,observed_at,string,format=date,True,POST /api/admin/official-checks/{business_id},5,0,"5 passed, 0 failed",VERIFIED
+F-CheckIn.observed_at,request,CheckIn,observed_at,string,format=date,True,POST /api/admin/official-checks/{business_id},5,0,"6 passed, 0 failed",VERIFIED
 F-ComplaintIn.note,request,ComplaintIn,note,string,minLength=10; maxLength=2000,True,POST /api/admin/verifications/{business_id}/complaint,8,2,"10 passed, 0 failed",VERIFIED
 F-ConfirmIn.password,request,ConfirmIn,password,string,minLength=1; maxLength=256,True,POST /api/account/deletion ; POST /api/account/documents/purge,5,0,"5 passed, 0 failed",VERIFIED
 F-ConversationIn.counterpart_id,request,ConversationIn,counterpart_id,integer,,True,POST /api/conversations,6,0,"6 passed, 0 failed",VERIFIED
@@ -181,7 +181,7 @@ F-LoginIn.password,request,LoginIn,password,string,minLength=1; maxLength=128,Tr
 F-ManualCheckIn.status,request,ManualCheckIn,status,string,maxLength=20,True,POST /api/admin/verifications/{business_id}/checks/{code},5,0,"5 passed, 0 failed",VERIFIED
 F-ManualCheckIn.source_url,request,ManualCheckIn,source_url,string,maxLength=300,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
 F-ManualCheckIn.registration_number,request,ManualCheckIn,registration_number,string|null,maxLength=64,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
-F-ManualCheckIn.list_date,request,ManualCheckIn,list_date,string|null,format=date,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
+F-ManualCheckIn.list_date,request,ManualCheckIn,list_date,string|null,format=date,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"4 passed, 0 failed",VERIFIED
 F-ManualCheckIn.note,request,ManualCheckIn,note,string|null,maxLength=1000,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
 F-MessageIn.e2e,request,MessageIn,e2e,Envelope,,True,POST /api/conversations/{conv_id}/messages,4,0,"4 passed, 0 failed",VERIFIED
 F-MessageIn.client_msg_id,request,MessageIn,client_msg_id,string|null,maxLength=64,False,POST /api/conversations/{conv_id}/messages,3,0,"3 passed, 0 failed",VERIFIED
@@ -209,7 +209,7 @@ F-RegistrationIn.legal_name,request,RegistrationIn,legal_name,string|null,maxLen
 F-RegistrationIn.trading_name,request,RegistrationIn,trading_name,string|null,maxLength=200,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_authority,request,RegistrationIn,registration_authority,string|null,maxLength=120,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_number,request,RegistrationIn,registration_number,string|null,maxLength=64,False,PATCH /api/businesses/me/registration,3,6,"9 passed, 0 failed",VERIFIED
-F-RegistrationIn.incorporation_date,request,RegistrationIn,incorporation_date,string|null,format=date,False,PATCH /api/businesses/me/registration,4,3,"7 passed, 0 failed",VERIFIED
+F-RegistrationIn.incorporation_date,request,RegistrationIn,incorporation_date,string|null,format=date,False,PATCH /api/businesses/me/registration,4,3,"8 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_in_progress,request,RegistrationIn,registration_in_progress,boolean,,False,PATCH /api/businesses/me/registration,2,3,"5 passed, 0 failed",VERIFIED
 F-RegistrationIn.ntn_number,request,RegistrationIn,ntn_number,string|null,maxLength=16,False,PATCH /api/businesses/me/registration,3,4,"7 passed, 0 failed",VERIFIED
 F-ReportActionIn.reason,request,ReportActionIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/reports/{report_id},8,2,"10 passed, 0 failed",VERIFIED

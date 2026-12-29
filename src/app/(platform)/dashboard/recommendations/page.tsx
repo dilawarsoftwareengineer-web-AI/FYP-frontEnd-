@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/url-query";
+import { useAuth } from "@/providers/auth-provider";
+import { useRememberList } from "@/lib/list-return";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Compass, EyeOff, RefreshCw, SlidersHorizontal, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -133,14 +137,44 @@ function SavedList() {
   );
 }
 
+const DEFAULTS: Record<string, string> = { view: "recommended", dismissed: "", page: "1", q: "", sort: "match" };
+
+/** Feed state lives in the address, so Back and reload keep it. */
+function useFeedState() {
+  const sp = useSearchParams();
+  const get = (k: string) => sp.get(k) ?? DEFAULTS[k];
+  const set = (patch: Record<string, string>) =>
+    replaceQuery((next) => {
+      for (const [k, v] of Object.entries({ page: "1", ...patch })) {
+        if (v === DEFAULTS[k]) next.delete(k);
+        else next.set(k, v);
+      }
+    });
+  return {
+    view: get("view") === "saved" ? ("saved" as const) : ("recommended" as const),
+    showDismissed: get("dismissed") === "1",
+    page: Math.max(1, Math.floor(Number(get("page"))) || 1),
+    sort: get("sort"),
+    urlSearch: get("q"),
+    set,
+  };
+}
+
 export default function RecommendationsPage() {
+  return (
+    <Suspense fallback={<RecSkeleton />}>
+      <Feed />
+    </Suspense>
+  );
+}
+
+function Feed() {
   const qc = useQueryClient();
-  const [view, setView] = useState<"recommended" | "saved">("recommended");
-  const [showDismissed, setShowDismissed] = useState(false);
-  const [page, setPage] = useState(1);
+  const { view, showDismissed, page, sort, urlSearch, set } = useFeedState();
   const [selected, setSelected] = useState<number[]>([]);
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState("match");
+  // The box is typed into locally; the address follows it.
+  const [search, setSearch] = useState(urlSearch);
+  useRememberList(useAuth().user?.user_id);
   const filtering = search.trim() !== "" || sort !== "match";
   const q = useQuery({
     queryKey: ["recommendations", page, SIZE, showDismissed, search.trim(), sort],
@@ -211,7 +245,7 @@ export default function RecommendationsPage() {
               label="Recommendation view"
               idBase="rec-view"
               value={view}
-              onChange={setView}
+              onChange={(v) => set({ view: v })}
               items={[{ value: "recommended", label: "Recommended" }, { value: "saved", label: "Saved" }]}
             />
           ) : undefined
@@ -220,7 +254,7 @@ export default function RecommendationsPage() {
           !noProfile ? (
             <>
               <label className="flex items-center gap-2 text-sm text-ink-2">
-                <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={showDismissed} onChange={(e) => { setShowDismissed(e.target.checked); setPage(1); }} />
+                <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={showDismissed} onChange={(e) => set({ dismissed: e.target.checked ? "1" : "" })} />
                 Show dismissed
               </label>
               {q.dataUpdatedAt > 0 && (
@@ -236,9 +270,9 @@ export default function RecommendationsPage() {
       {!noProfile && view === "recommended" && (
         <div className="my-4 flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1">
-            <Input label="Search matches" type="search" value={search} placeholder="Name or sector" onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <Input label="Search matches" type="search" value={search} placeholder="Name or sector" onChange={(e) => { setSearch(e.target.value); set({ q: e.target.value }); }} />
           </div>
-          <Select label="Sort by" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}
+          <Select label="Sort by" value={sort} onChange={(e) => set({ sort: e.target.value })}
             options={[{ value: "match", label: "Match" }, { value: "trust_score", label: "Trust score" }, { value: "revenue", label: "Revenue" }, { value: "newest", label: "Date added" }, { value: "name", label: "Name" }]} />
           <p className="pb-2 text-sm text-muted" role="status">{q.data ? `${q.data.total} match(es)` : ""}</p>
           <Link href="/dashboard/discover" className={buttonClasses("ghost", "sm")}>More filters in Browse Businesses</Link>
@@ -264,7 +298,7 @@ export default function RecommendationsPage() {
         <ErrorState title="Could not load recommendations" error={q.error} onRetry={() => q.refetch()} />
       ) : q.data.items.length === 0 && filtering ? (
         <EmptyState icon={Compass} title="No match for this search" description="Clear the search to see all your matches."
-          action={<Button variant="secondary" size="sm" onClick={() => { setSearch(""); setSort("match"); }}>Clear</Button>} />
+          action={<Button variant="secondary" size="sm" onClick={() => { setSearch(""); set({ q: "", sort: "match" }); }}>Clear</Button>} />
       ) : q.data.items.length === 0 ? (
         <EmptyState
           icon={Compass}
@@ -280,7 +314,7 @@ export default function RecommendationsPage() {
                 busy={feedback.isPending && feedback.variables?.id === r.business_id} onFeedback={(f) => feedback.mutate({ id: r.business_id, f })} />
             ))}
           </ol>
-          <Pagination inPanel page={q.data.page} size={q.data.size} total={q.data.total} onPage={setPage} />
+          <Pagination inPanel page={q.data.page} size={q.data.size} total={q.data.total} onPage={(n) => set({ page: String(n) })} />
         </section>
       )}
       {selected.length > 0 && (

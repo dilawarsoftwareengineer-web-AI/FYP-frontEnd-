@@ -12,7 +12,7 @@ the Discovery Feed (`08-account-switch.spec.ts`, `07-role-navigation.spec.ts`).
 ## Traceability
 
 "API" tests are in `backend/tests`, "UI" tests in `e2e/specs`. Run results are in
-`docs/testing/ADMIN_ACCESS_AI_TEST_REPORT.md`.
+`docs/testing/VERIFICATION_SUMMARY.md`.
 
 | Requirement | Screen | Endpoint | Test | State |
 |---|---|---|---|---|
@@ -38,13 +38,13 @@ does not protect against a server that replaces them.
 | Target | Measured | Condition |
 |---|---|---|
 | Feed within 5 s for 1,000 profiles | 1.5 s first run, 0.6 s after | service function, SQLite, synthetic profiles (`recommendation_perf.json`) |
-| Result count updates within 1 s | not measured | |
-| Online message delivery within 2 s | not measured | the two-browser test passes but does not time it |
+| Result count updates within 1 s | within 1 s | asserted on Discover by `11-search-timing.spec.ts`, seeded data |
+| Online message delivery within 2 s | within 2 s | asserted by `12-investor-journey.spec.ts`, local machine |
 
 ## Gaps
 
-- Search text, sort and page on the Discovery Feed are not kept when you open a business and go back;
-  Discover keeps its filters in the address. Scroll position is not restored on either.
-- The business view's back link goes to Discover, also when you came from the feed or Compare.
-- The two-investor demonstration with the specification's example preferences and before/after
-  screenshots has not been run.
+- The Discovery Feed keeps its search, sort, page and tab in the address, and a business page links back to
+  the list last viewed (Feed, Discover or Compare). `12-investor-journey.spec.ts` checks this and scroll on Back.
+- The same test runs two investors with different preferences, a two-browser exchange and a third party's
+  refusal on seeded demo data, and saves screenshots with the run's traces. It does not use the
+  specification's exact example profiles, and there is no screenshot of the old wrong landing page.

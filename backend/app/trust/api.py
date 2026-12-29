@@ -156,6 +156,7 @@ def save_registration(body: RegistrationIn, user: User = Depends(owner_only), db
             notify(db, admin_id, "verification", "An official check is waiting",
                    f"{bp.name} saved registration or tax details.", f"/dashboard/admin/verification?business={bp.id}")
     db.commit()
+    service.schedule(db, bp.id)
     return _registration_out(bp, reg)
 
 

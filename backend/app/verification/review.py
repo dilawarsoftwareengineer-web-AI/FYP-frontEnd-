@@ -189,17 +189,52 @@ def rejection(db: Session, business_id: int):
     return row if row is not None and row.decision == "reject" else None
 
 
+def falsification(db: Session, business_id: int) -> list:
+    """Confirmed verification flags. Only TS-2 treats one as a decision that can be appealed."""
+    from app.trust import service as trust
+
+    if not trust.enabled():
+        return []
+    return db.scalars(select(m.FraudAlert).where(m.FraudAlert.business_id == business_id, m.FraudAlert.status == "confirmed",
+                                                 m.FraudAlert.metric.like("verification:%"))
+                      .order_by(m.FraudAlert.resolved_at.desc(), m.FraudAlert.id.desc())).all()
+
+
+def _appealed(db: Session, business_id: int):
+    """(when, who) of the decision an appeal would be against, or None."""
+    refused = rejection(db, business_id)
+    if refused is not None:
+        return refused.created_at, refused.actor_id
+    flags = falsification(db, business_id)
+    return (flags[0].resolved_at, flags[0].resolved_by) if flags else None
+
+
+def _second_reviewer(db: Session, business_id: int, actor_id: int) -> bool:
+    """TS-2: a dispute goes to someone other than the original reviewer, when there is someone."""
+    from app.trust import service as trust
+
+    decided = _appealed(db, business_id)
+    if not trust.enabled() or decided is None:
+        return True
+    if decided[1] != actor_id:
+        return True
+    others = db.scalar(select(m.User.id).where(m.User.role == "admin", m.User.is_active.is_(True), m.User.id != actor_id).limit(1))
+    if others is not None:
+        raise AppError(409, "second_reviewer_required", "Another administrator has to decide an appeal against your decision")
+    return False
+
+
 def appeal_state(db: Session, business) -> dict:
     existing = db.get(m.VerificationAppeal, business.id)
     if existing is not None:
         return {"can_appeal": False, "status": existing.status, "statement": existing.statement, "response": existing.response,
                 "created_at": existing.created_at, "needs_new_evidence": False}
-    refused = rejection(db, business.id)
+    refused = _appealed(db, business.id)
     if refused is None:
         return {"can_appeal": False, "status": None, "needs_new_evidence": False}
     newer = db.scalar(select(m.VerificationDocument.id).where(
         m.VerificationDocument.business_id == business.id, m.VerificationDocument.removed_at.is_(None),
-        m.VerificationDocument.uploaded_at > refused.created_at).limit(1))
+        m.VerificationDocument.uploaded_at > refused[0]).limit(1))
     return {"can_appeal": newer is not None, "status": None, "needs_new_evidence": newer is None}
 
 
@@ -222,13 +257,19 @@ def decide_appeal(db: Session, business, status: str, response: str, actor_id: i
     row = db.get(m.VerificationAppeal, business.id)
     if row is None or row.status != "open":
         raise AppError(409, "no_open_appeal", "There is no open appeal")
+    independent = _second_reviewer(db, business.id, actor_id)
+    if status == "granted":
+        for flag in falsification(db, business.id):
+            flag.status, flag.resolved_by, flag.resolved_at = "dismissed", actor_id, m.utcnow()
+            flag.resolution_reason = response
     row.status, row.response, row.decided_by, row.decided_at = status, response, actor_id, m.utcnow()
     if status == "upheld":
         business.badge = "not_verified"
         db.add(m.TrustScoreRecord(business_id=business.id, score=business.trust_score, badge="not_verified", source="override",
                                   reason=response, actor_id=actor_id, details={}))
     notify(db, business.user_id, "verification", "Your appeal was decided", response, "/dashboard/verification")
-    audit(db, actor_id, "verification.appeal_decided", "business_profile", business.id, {"status": status})
+    audit(db, actor_id, "verification.appeal_decided", "business_profile", business.id,
+          {"status": status, "second_reviewer": independent})
 
 
 def history(db: Session, business_id: int, internal: bool) -> list[dict]:

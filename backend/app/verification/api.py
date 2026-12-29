@@ -11,6 +11,7 @@ from pydantic import ConfigDict, BaseModel, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.trust import service as trust
 from app.core.audit import audit
 from app.core.config import settings
 from app.core.errors import AppError
@@ -270,6 +271,7 @@ def submit_appeal(body: AppealIn, user: User = Depends(require_role("business"))
     business = own_business(db, user)
     review.appeal(db, business, body.statement.strip(), user.id)
     db.commit()
+    trust.schedule(db, business.id)
     return review.business_view(db, business)
 
 
@@ -323,6 +325,7 @@ def admin_appeal(business_id: int, body: AppealDecisionIn, admin: User = Depends
     business = review.business_or_404(db, business_id)
     review.decide_appeal(db, business, body.status, body.response.strip(), admin.id)
     db.commit()
+    trust.schedule(db, business.id)
     return review.appeal_state(db, business)
 
 

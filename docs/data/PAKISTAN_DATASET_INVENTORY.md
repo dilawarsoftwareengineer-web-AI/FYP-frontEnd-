@@ -47,3 +47,10 @@ Raw files, PDFs and processed tables stay on the collecting machine (git-ignored
 | Mendeley Data (4 datasets, CC BY 4.0) | File downloads answered 403: `data/manifests/research_downloads.json` |
 | invest2innovate | Report page loads; no direct data file found |
 | World Bank Enterprise Survey | Excluded by project decision |
+
+## Local snapshot check
+
+`python ml_pakistan/reconcile.py <folder holding data/ and backend/ml/>` reads a local copy and compares it
+with the manifests. On 28 December 2026: 28 of 28 listed files match their checksums; train, validation and
+test hold 301, 100 and 101 companies with none in two parts; the saved model matches its configuration. Two
+files on disk are listed in no manifest (`PSXpert.zip` and one file of the excluded survey) and are not used.

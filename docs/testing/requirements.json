@@ -909,11 +909,12 @@
   "code": "ml_pakistan",
   "tests": [
    "backend/tests/intelligence/test_v3_assessment.py::",
-   "backend/tests/test_excluded_sources.py::"
+   "backend/tests/test_excluded_sources.py::",
+   "backend/tests/test_research_reconcile.py::"
   ],
-  "state": "UNVERIFIED",
-  "note": "Exclusion and combined output are tested; the full local data snapshot was not reconciled in this audit.",
-  "baseline": "Had tests that passed on the untouched code"
+  "note": "Local snapshot reconciled 2026-12-28: 28/28 files match, no company in two split parts, model matches config.",
+  "baseline": "Had tests that passed on the untouched code",
+  "verdict": "VERIFIED TESTS ADDED"
  },
  {
   "id": "EXT-10",
@@ -999,11 +1000,12 @@
   "code": "src/app/(platform)/dashboard",
   "tests": [
    "e2e/specs/02-investor.spec.ts::",
-   "e2e/specs/07-role-navigation.spec.ts::investor cannot"
+   "e2e/specs/07-role-navigation.spec.ts::investor cannot",
+   "e2e/specs/12-investor-journey.spec.ts::"
   ],
-  "state": "UNVERIFIED",
-  "note": "Feed filters and scroll are not restored on Back; the single seven-step demonstration was not run.",
-  "baseline": "Had tests that passed on the untouched code"
+  "note": "See DEFECT_LOG D010 and D011. Seeded demo data; no before screenshots of the old landing page.",
+  "baseline": "Had tests that passed on the untouched code",
+  "verdict": "FIXED AND VERIFIED"
  },
  {
   "id": "S7.5",
@@ -1023,11 +1025,13 @@
   "module": "Specification sections",
   "actor": "",
   "rule": "Appeals, second reviewer and re-evaluation jobs under TS-2",
-  "code": "backend/app/trust",
-  "tests": [],
-  "state": "UNVERIFIED",
-  "note": "Not implemented for TS-2: appeals, second reviewer, background re-evaluation jobs.",
-  "baseline": "No test"
+  "code": "backend/app/trust, backend/app/verification/review.py, backend/app/jobs",
+  "tests": [
+   "backend/tests/core/test_ts2_review_jobs.py::"
+  ],
+  "note": "Preview only (TRUST_POLICY_TS2); live scoring unchanged.",
+  "baseline": "No test",
+  "verdict": "IMPLEMENTED AND VERIFIED"
  },
  {
   "id": "S8-S10",

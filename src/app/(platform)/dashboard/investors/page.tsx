@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { replaceQuery } from "@/lib/url-query";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { toast } from "sonner";
@@ -27,7 +28,6 @@ function ticket(i: InvestorProfile) {
 function DiscoverInvestors() {
   const { user } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
   const params = useSearchParams();
   const sector = params.get("sector") ?? "";
   const q = params.get("q") ?? "";
@@ -40,15 +40,13 @@ function DiscoverInvestors() {
     setSearch(q);
   }
 
-  const setParams = (next: Record<string, string | number | null>) => {
-    const sp = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(next)) {
-      if (v === null || v === "" || (k === "page" && v === 1)) sp.delete(k);
-      else sp.set(k, String(v));
-    }
-    const s = sp.toString();
-    router.replace(s ? `${pathname}?${s}` : pathname, { scroll: false });
-  };
+  const setParams = (next: Record<string, string | number | null>) =>
+    replaceQuery((sp) => {
+      for (const [k, v] of Object.entries(next)) {
+        if (v === null || v === "" || (k === "page" && v === 1)) sp.delete(k);
+        else sp.set(k, String(v));
+      }
+    });
 
   // Debounce free-text search into the URL.
   useEffect(() => {
