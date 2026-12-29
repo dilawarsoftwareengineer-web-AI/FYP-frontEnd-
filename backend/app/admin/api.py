@@ -208,7 +208,8 @@ def verification_evidence(business_id: int, admin: User = Depends(admin_only), d
         "results": [{"id": r.id, "document_id": r.document_id, "ocr_engine": r.ocr_engine, "field_similarities": r.field_similarities,
                      "similarity": r.similarity, "rules_passed": r.rules_passed, "rules_total": r.rules_total,
                      "rule_details": r.rule_details, "extracted": r.extracted or {},
-                     "findings": (r.findings or {}).get("items", []), "created_at": _iso(r.created_at)} for r in results],
+                     "findings": (r.findings or {}).get("items", []), "category": (r.findings or {}).get("category"),
+                     "codes": (r.findings or {}).get("codes"), "created_at": _iso(r.created_at)} for r in results],
         "trust_history": [{"id": t.id, "score": t.score, "badge": t.badge, "source": t.source, "reason": t.reason, "actor_id": t.actor_id,
                            "created_at": _iso(t.created_at)} for t in history],
     }

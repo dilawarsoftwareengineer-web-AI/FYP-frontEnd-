@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { trustApi, type OfficialCheck } from "@/lib/api/trust";
+import { trustApi, type AtlLookup, type OfficialCheck } from "@/lib/api/trust";
 import { errorMessage } from "@/lib/api/client";
 import { QueryState, TableSkeleton } from "@/components/shared/states";
 import { StatusBadge } from "@/components/shared/misc";
@@ -90,6 +91,26 @@ function ExemptionDecision({ businessId, basis }: { businessId: number; basis: s
   );
 }
 
+const ATL_TEXT: Record<AtlLookup["status"], string> = {
+  MATCHED: "The NTN is on this release.",
+  MISMATCHED: "The NTN is on this release under a different name.",
+  NOT_FOUND: "The NTN is not on this release. This alone is not a sign of fraud.",
+  INCONCLUSIVE: "The imported release is too old to say what is current.",
+  PROVIDER_UNAVAILABLE: "No list has been imported.",
+  NOT_RUN: "No usable NTN is entered.",
+};
+
+function AtlResult({ atl }: { atl: AtlLookup }) {
+  return (
+    <div className="rounded-lg border border-border px-4 py-3 text-sm">
+      <p className="font-medium text-ink">Active Taxpayer List (imported file)</p>
+      <p className="text-ink">{ATL_TEXT[atl.status]}</p>
+      <p className="text-xs text-muted">{atl.release_date ? `Release dated ${atl.release_date}. ` : ""}Being listed is not proof of NTN registration or that a document is genuine.</p>
+      <Link href="/dashboard/admin/atl" className="text-primary hover:underline">Manage list imports</Link>
+    </div>
+  );
+}
+
 export function OfficialChecksAdmin({ businessId }: { businessId: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["trust", "admin", businessId], queryFn: () => trustApi.adminCase(businessId) });
@@ -125,6 +146,7 @@ export function OfficialChecksAdmin({ businessId }: { businessId: number }) {
               </li>
             ))}
           </ul>
+          {d.atl && <AtlResult atl={d.atl} />}
           {d.exemption?.status === "requested" && <ExemptionDecision businessId={businessId} basis={d.exemption.basis} />}
           {d.assessment && <Ts2Preview result={d.assessment} />}
         </div>

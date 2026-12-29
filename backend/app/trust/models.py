@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.models import utcnow
@@ -83,3 +83,35 @@ class Ts2Assessment(Base):
     trigger: Mapped[str] = mapped_column(String(64), nullable=False)
     result: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+ATL_STATUSES = ("staged", "active", "retired")
+
+
+class AtlSnapshot(Base):
+    """One imported release of FBR's income-tax Active Taxpayer List (migration 0018)."""
+    __tablename__ = "atl_snapshots"
+    __table_args__ = (CheckConstraint(_in("status", ATL_STATUSES), name="ck_atl_status"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    release_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(8), default="staged", nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    parser_version: Mapped[str] = mapped_column(String(32), nullable=False)
+    acquisition_note: Mapped[str] = mapped_column(Text, nullable=False)  # where and how the file was obtained
+    row_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    summary: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)  # rejected rows by reason, conflicts
+    imported_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    activated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    activated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    provenance_review: Mapped[str | None] = mapped_column(Text)
+
+
+class AtlEntry(Base):
+    """A listed taxpayer. The number itself is not stored, only its keyed digest."""
+    __tablename__ = "atl_entries"
+    __table_args__ = (Index("ix_atl_lookup", "snapshot_id", "digest"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    snapshot_id: Mapped[int] = mapped_column(ForeignKey("atl_snapshots.id", ondelete="CASCADE"), nullable=False)
+    digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(200))

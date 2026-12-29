@@ -6,6 +6,8 @@ clearly-insecure defaults; production refuses to start without real values.
 from __future__ import annotations
 
 import base64
+import ipaddress
+from urllib.parse import urlsplit
 import logging
 from functools import cached_property
 from typing import Literal
@@ -22,6 +24,19 @@ load_dotenv(".env")
 _DEV_SECRET = "dev-insecure-secret-key-change-me-0000000000"
 
 
+def _is_local_url(url: str) -> bool:
+    """Loopback, a private address, or a one-word host such as a Docker service name."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or not host or parts.username or parts.password:
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host == "localhost" or host == "host.docker.internal" or "." not in host
+    return (address.is_private or address.is_loopback) and not address.is_link_local
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", case_sensitive=False)
 
@@ -31,6 +46,20 @@ class Settings(BaseSettings):
     trust_policy_ts2: Literal["off", "preview"] = "off"
     ts2_check_validity_days: int = 365  # suggested; how long an official confirmation is relied on
     log_level: str = "INFO"
+
+    # Document category check. "shadow": a wrong-looking upload is held for review. "enforce": it is rejected,
+    # and only when the OCR rules and the local vision model agree.
+    document_classification_mode: Literal["off", "shadow", "enforce"] = "shadow"
+    qwen_mode: Literal["off", "local"] = "off"
+    qwen_base_url: str = ""          # OpenAI-compatible base, e.g. http://vision:8080/v1
+    qwen_vision_model: str = ""
+    qwen_api_key: str | None = None
+    qwen_timeout_seconds: float = Field(default=45.0, gt=0)
+    qwen_max_retries: int = Field(default=2, ge=0, le=5)
+    qwen_allow_cloud: bool = False
+    fbr_atl_mode: Literal["off", "manual_import"] = "manual_import"  # nothing is fetched from FBR
+    secp_approved_hosts: str = ""  # exact hosts, comma separated; empty until confirmed from a real certificate
+    fbr_atl_max_age_days: int = Field(default=14, ge=1)  # suggested; older releases are inconclusive
 
     secret_key: str = _DEV_SECRET
     jwt_algorithm: str = "HS256"
@@ -84,8 +113,17 @@ class Settings(BaseSettings):
     app_log_retention_days: int = 90
     audit_log_retention_days: int = 365    # at least 12 months
 
+    @property
+    def secp_approved_host_list(self) -> list[str]:
+        return [h.strip().lower() for h in self.secp_approved_hosts.split(",") if h.strip()]
+
     @model_validator(mode="after")
     def _validate(self) -> "Settings":
+        if self.qwen_mode == "local":
+            if not self.qwen_base_url or not self.qwen_vision_model:
+                raise ValueError("QWEN_BASE_URL and QWEN_VISION_MODEL are required when QWEN_MODE=local")
+            if not self.qwen_allow_cloud and not _is_local_url(self.qwen_base_url):
+                raise ValueError("QWEN_BASE_URL must be this machine or a private network address (QWEN_ALLOW_CLOUD=false)")
         if self.jwt_expire_minutes <= 0 or self.jwt_expire_minutes > 24 * 60:
             raise ValueError("JWT_EXPIRE_MINUTES must be between 1 and 1440")
         if not 4 <= self.bcrypt_rounds <= 16:

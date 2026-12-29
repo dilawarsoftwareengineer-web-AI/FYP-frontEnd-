@@ -1,3 +1,4 @@
+import type { CategoryObservation, CodeObservation } from "@/components/verification/observations";
 import type { Envelope, StoredChatKey } from "@/lib/e2e";
 import { API_BASE_URL, api, type QueryValue } from "./client";
 import type * as T from "./types";
@@ -194,6 +195,8 @@ export const adminApi = {
 /* ---- Additive: admin evidence detail, document file, time series, background jobs ---- */
 
 export interface AdminOcrResult {
+  category?: CategoryObservation | null;
+  codes?: CodeObservation | null;
   id: number;
   document_id: number | null;
   ocr_engine: string | null;

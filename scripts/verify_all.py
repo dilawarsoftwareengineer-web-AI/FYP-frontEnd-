@@ -277,7 +277,7 @@ def field_coverage(run: Run, python: str) -> dict:
                 for file in ("test_field_rules.py", "test_admin_field_rules.py"):
                     mine.update(report.matches(f"backend/tests/fields/{file}::\\[{schema}\\.{f['field']}-", run.results))
                 if schema.startswith("Body_"):   # multipart uploads are tested by form field
-                    key = next((k for k in ("upload_document", "post_statement", "import_warning_list") if k in schema), schema)
+                    key = next((k for k in ("upload_document", "post_statement", "import_warning_list", "atl_import") if k in schema), schema)
                     mine.update(report.matches(f"backend/tests/fields/test_query_and_upload_fields.py::\\[{key}\\.{f['field']}-",
                                                run.results))
             passed, failed = sum(v == report.PASS for v in mine.values()), sum(v == report.FAIL for v in mine.values())

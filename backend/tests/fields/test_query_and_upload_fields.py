@@ -103,6 +103,7 @@ PDF = b"%PDF-1.4\nfixture"
 CSV = (b"entity_name,list_type,source_url,list_date\n"
        b"Synthetic Warned Company,secp_warning,https://www.secp.gov.pk/,2026-01-15\n")
 # key, url, actor, form data, a good file, then (field, change to the form, file) for each refused case
+ATL_CSV = b"NTN,Name\n1234567,Synthetic Test Co\n"
 UPLOADS = [
     ("upload_document", "/api/documents", "biz", {"doc_type": "registration"}, ("doc.pdf", PDF, "application/pdf"), [
         ("doc_type", {"doc_type": None}, "keep"), ("doc_type", {"doc_type": ""}, "keep"), ("doc_type", {"doc_type": "selfie"}, "keep"),
@@ -112,6 +113,13 @@ UPLOADS = [
         ("fiscal_year", {"fiscal_year": "2999"}, "keep"), ("file", {}, None), ("file", {}, ("s.pdf", b"", "application/pdf"))]),
     ("import_warning_list", "/api/admin/warning-lists", "admin", {}, ("list.csv", CSV, "text/csv"), [
         ("file", {}, None), ("file", {}, ("list.csv", b"", "text/csv")), ("file", {}, ("list.csv", b"\xff\xfe\x00", "text/csv"))]),
+    ("atl_import", "/api/admin/atl/imports", "admin",
+     {"release_date": "2026-01-05", "acquisition_note": "Synthetic list made for tests"}, ("atl.csv", ATL_CSV, "text/csv"), [
+        ("release_date", {"release_date": "abc"}, "keep"), ("release_date", {"release_date": "2999-01-01"}, "keep"),
+        ("release_date", {"release_date": None}, "keep"), ("acquisition_note", {"acquisition_note": "short"}, "keep"),
+        ("acquisition_note", {"acquisition_note": " " * 25}, "keep"), ("acquisition_note", {"acquisition_note": "a" * 2001}, "keep"),
+        ("acquisition_note", {"acquisition_note": None}, "keep"), ("file", {}, None), ("file", {}, ("atl.csv", b"", "text/csv")),
+        ("file", {}, ("atl.csv", b"<html></html>", "text/csv"))]),
 ]
 UPLOAD_CASES = [pytest.param(url, actor, {**data, **change}, good if file == "keep" else file, id=f"{key}.{field}-bad{i}")
                 for key, url, actor, data, good, cases in UPLOADS for i, (field, change, file) in enumerate(cases)]

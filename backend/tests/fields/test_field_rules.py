@@ -315,7 +315,7 @@ ELSEWHERE = {
     "ReasonIn": "test_admin_field_rules.py", "CorrectionIn": "test_admin_field_rules.py",
     "AppealDecisionIn": "test_admin_field_rules.py", "ComplaintIn": "test_admin_field_rules.py",
     "ManualCheckIn": "test_admin_field_rules.py", "CheckIn": "test_admin_field_rules.py",
-    "ExemptionDecisionIn": "test_admin_field_rules.py",
+    "ExemptionDecisionIn": "test_admin_field_rules.py", "ActivateIn": "test_admin_field_rules.py",
     "ConversationIn": "test_admin_field_rules.py", "IntroductionDecision": "test_admin_field_rules.py",
     "MessageIn": "test_admin_field_rules.py", "Envelope": "test_admin_field_rules.py",
 }

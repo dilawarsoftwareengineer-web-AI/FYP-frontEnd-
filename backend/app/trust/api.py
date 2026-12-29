@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from pydantic import ConfigDict, BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,9 +21,9 @@ from app.database.models import BusinessProfile, User, utcnow
 from app.database.session import get_db
 from app.notifications.service import notify
 from app.security.deps import require_role
-from app.trust import providers, service
-from app.trust.models import (CHECK_KINDS, LEGAL_FORMS, TAXPAYER_TYPES, OfficialCheck, RegistrationDetails,
-                              ReturnExemption)
+from app.trust import atl, providers, service
+from app.trust.models import (CHECK_KINDS, LEGAL_FORMS, TAXPAYER_TYPES, AtlSnapshot, OfficialCheck,
+                              RegistrationDetails, ReturnExemption)
 from app.verification import engine
 from app.verification.api import own_business
 
@@ -201,6 +201,7 @@ def official_case(business_id: int, admin: User = Depends(admin_only), db: Sessi
     history = db.scalars(select(OfficialCheck).where(OfficialCheck.business_id == bp.id).order_by(OfficialCheck.id.desc())).all()
     audit(db, admin.id, "admin.official_case_viewed", "business", bp.id, {}, commit=True)
     return {"preview_enabled": service.enabled(), "registration": _registration_out(bp, reg), "checks": checks,
+            "atl": atl.lookup(db, bp.ntn_number, (reg.legal_name if reg else None) or bp.name),
             "exemption": _exemption_out(service.exemption(db, bp.id)),
             "history": [{"kind": h.kind, "mode": h.mode, "outcome": h.outcome, "reference": h.evidence_reference,
                          "compared": h.compared, "reason": h.reason, "observed_at": h.observed_at.isoformat()} for h in history],
@@ -309,3 +310,65 @@ def decide_exemption(business_id: int, body: ExemptionDecisionIn, admin: User = 
            f"{body.decision.capitalize()}: {row.decision_reason}", "/dashboard/verification")
     db.commit()
     return service.assess(db, bp, "exemption_decision")
+
+
+# ---------------------------------------------------------------- FBR Active Taxpayer List (imported files)
+ATL_UPLOAD_MB = 20  # larger releases are imported with `python -m scripts.import_atl`
+
+
+def _atl_error(exc: atl.AtlError) -> AppError:
+    status = {"not_found": 404, "older_release": 409, "much_smaller": 409, "not_discardable": 409}.get(exc.code, 422)
+    return AppError(status, exc.code, str(exc))
+
+
+@router.get("/admin/atl", summary="Imported Active Taxpayer List releases")
+def atl_list(admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    rows = db.scalars(select(AtlSnapshot).order_by(AtlSnapshot.id.desc()).limit(50)).all()
+    current = atl.active(db)
+    age = (date.today() - current.release_date).days if current else None
+    return {"mode": settings.fbr_atl_mode, "max_age_days": settings.fbr_atl_max_age_days, "active_age_days": age,
+            "stale": age is None or age > settings.fbr_atl_max_age_days,
+            "official_download": "https://fbr.gov.pk/download-atl/132041", "items": [atl.summary_of(r) for r in rows]}
+
+
+@router.post("/admin/atl/imports", status_code=201, summary="Stage a list file for review")
+def atl_import(release_date: date = Form(...), acquisition_note: str = Form(..., min_length=10, max_length=2000),
+               file: UploadFile = File(...), admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    if settings.fbr_atl_mode == "off":
+        raise AppError(409, "atl_disabled", "Taxpayer list import is switched off")
+    if (file.size or 0) > ATL_UPLOAD_MB * 1024 * 1024:
+        raise AppError(413, "payload_too_large", f"Over {ATL_UPLOAD_MB} MB: use the import command on the server")
+    if len(acquisition_note.strip()) < 10:
+        raise AppError(422, "validation_error", "Say where and how the file was obtained (at least 10 characters)")
+    try:
+        row = atl.import_file(db, file.file, release_date, acquisition_note.strip(), admin.id)
+    except atl.AtlError as exc:
+        raise _atl_error(exc) from exc
+    audit(db, admin.id, "trust.atl_imported", "atl_snapshot", row.id, {"rows": row.row_count}, commit=True)
+    return atl.summary_of(row)
+
+
+class ActivateIn(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    provenance_review: str = Field(min_length=10, max_length=2000)
+    allow_regression: bool = False
+
+
+@router.post("/admin/atl/{snapshot_id}/activate", summary="Activate a release (or roll back to it)")
+def atl_activate(snapshot_id: int, body: ActivateIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    try:
+        row = atl.activate(db, snapshot_id, body.provenance_review, admin.id, body.allow_regression)
+    except atl.AtlError as exc:
+        raise _atl_error(exc) from exc
+    audit(db, admin.id, "trust.atl_activated", "atl_snapshot", row.id, {"rollback": body.allow_regression}, commit=True)
+    return atl.summary_of(row)
+
+
+@router.delete("/admin/atl/{snapshot_id}", status_code=204, summary="Remove a staged or retired release")
+def atl_discard(snapshot_id: int, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    try:
+        atl.discard(db, snapshot_id)
+    except atl.AtlError as exc:
+        raise _atl_error(exc) from exc
+    audit(db, admin.id, "trust.atl_discarded", "atl_snapshot", snapshot_id, {}, commit=True)

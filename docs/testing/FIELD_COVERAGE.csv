@@ -75,6 +75,8 @@ Q GET /api/admin/review-reports status,query,GET /api/admin/review-reports,statu
 Q GET /api/admin/review-reports page,query,GET /api/admin/review-reports,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/review-reports,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/review-reports size,query,GET /api/admin/review-reports,size,integer,minimum=1; maximum=100,False,GET /api/admin/review-reports,0,0,,NO DIRECT FIELD TEST
 Q GET /api/compare/report ids,query,GET /api/compare/report,ids,array,maxItems=5; minItems=2,True,GET /api/compare/report,0,0,,NO DIRECT FIELD TEST
+F-ActivateIn.provenance_review,request,ActivateIn,provenance_review,string,minLength=10; maxLength=2000,True,POST /api/admin/atl/{snapshot_id}/activate,8,2,"10 passed, 0 failed",VERIFIED
+F-ActivateIn.allow_regression,request,ActivateIn,allow_regression,boolean,,False,POST /api/admin/atl/{snapshot_id}/activate,3,1,"4 passed, 0 failed",VERIFIED
 F-AlertUpdateIn.reason,request,AlertUpdateIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/alerts/{alert_id},8,2,"10 passed, 0 failed",VERIFIED
 F-AlertUpdateIn.status,request,AlertUpdateIn,status,string,"enum=['dismissed', 'confirmed']",True,PATCH /api/admin/alerts/{alert_id},6,2,"8 passed, 0 failed",VERIFIED
 F-AppealDecisionIn.status,request,AppealDecisionIn,status,string,"enum=['granted', 'upheld']",True,POST /api/admin/verifications/{business_id}/appeal,6,2,"8 passed, 0 failed",VERIFIED
@@ -94,6 +96,9 @@ F-BatchOverrideIn.reason_code,request,BatchOverrideIn,reason_code,string,maxLeng
 F-BatchUserIn.reason,request,BatchUserIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/users/batch,8,2,"10 passed, 0 failed",VERIFIED
 F-BatchUserIn.ids,request,BatchUserIn,ids,array,maxItems=100; minItems=1,True,POST /api/admin/users/batch,6,0,"6 passed, 0 failed",VERIFIED
 F-BatchUserIn.is_active,request,BatchUserIn,is_active,boolean,,True,POST /api/admin/users/batch,4,0,"4 passed, 0 failed",VERIFIED
+F-Body_atl_import_api_admin_atl_imports_post.release_date,request,Body_atl_import_api_admin_atl_imports_post,release_date,string,format=date,True,POST /api/admin/atl/imports,0,0,"4 passed, 0 failed",VERIFIED
+F-Body_atl_import_api_admin_atl_imports_post.acquisition_note,request,Body_atl_import_api_admin_atl_imports_post,acquisition_note,string,minLength=10; maxLength=2000,True,POST /api/admin/atl/imports,0,0,"5 passed, 0 failed",VERIFIED
+F-Body_atl_import_api_admin_atl_imports_post.file,request,Body_atl_import_api_admin_atl_imports_post,file,string,format=binary,True,POST /api/admin/atl/imports,0,0,"4 passed, 0 failed",VERIFIED
 F-Body_import_warning_list_api_admin_warning_lists_post.file,request,Body_import_warning_list_api_admin_warning_lists_post,file,string,format=binary,True,POST /api/admin/warning-lists,0,0,"4 passed, 0 failed",VERIFIED
 F-Body_post_statement_api_businesses__business_id__v3_assessment_post.fiscal_year,request,Body_post_statement_api_businesses__business_id__v3_assessment_post,fiscal_year,integer,,True,POST /api/businesses/{business_id}/v3-assessment,0,0,"4 passed, 0 failed",VERIFIED
 F-Body_post_statement_api_businesses__business_id__v3_assessment_post.file,request,Body_post_statement_api_businesses__business_id__v3_assessment_post,file,string,format=binary,True,POST /api/businesses/{business_id}/v3-assessment,0,0,"3 passed, 0 failed",VERIFIED
@@ -125,7 +130,7 @@ F-CheckIn.reason,request,CheckIn,reason,string,minLength=5; maxLength=2000,True,
 F-CheckIn.evidence_reference,request,CheckIn,evidence_reference,string|null,maxLength=200,False,POST /api/admin/official-checks/{business_id},3,5,"8 passed, 0 failed",VERIFIED
 F-CheckIn.identifier_matches,request,CheckIn,identifier_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
 F-CheckIn.name_matches,request,CheckIn,name_matches,boolean,,False,POST /api/admin/official-checks/{business_id},3,0,"3 passed, 0 failed",VERIFIED
-F-CheckIn.observed_at,request,CheckIn,observed_at,string,format=date,True,POST /api/admin/official-checks/{business_id},5,0,"6 passed, 0 failed",VERIFIED
+F-CheckIn.observed_at,request,CheckIn,observed_at,string,format=date,True,POST /api/admin/official-checks/{business_id},5,0,"5 passed, 0 failed",VERIFIED
 F-ComplaintIn.note,request,ComplaintIn,note,string,minLength=10; maxLength=2000,True,POST /api/admin/verifications/{business_id}/complaint,8,2,"10 passed, 0 failed",VERIFIED
 F-ConfirmIn.password,request,ConfirmIn,password,string,minLength=1; maxLength=256,True,POST /api/account/deletion ; POST /api/account/documents/purge,5,0,"5 passed, 0 failed",VERIFIED
 F-ConversationIn.counterpart_id,request,ConversationIn,counterpart_id,integer,,True,POST /api/conversations,6,0,"6 passed, 0 failed",VERIFIED
@@ -181,7 +186,7 @@ F-LoginIn.password,request,LoginIn,password,string,minLength=1; maxLength=128,Tr
 F-ManualCheckIn.status,request,ManualCheckIn,status,string,maxLength=20,True,POST /api/admin/verifications/{business_id}/checks/{code},5,0,"5 passed, 0 failed",VERIFIED
 F-ManualCheckIn.source_url,request,ManualCheckIn,source_url,string,maxLength=300,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
 F-ManualCheckIn.registration_number,request,ManualCheckIn,registration_number,string|null,maxLength=64,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
-F-ManualCheckIn.list_date,request,ManualCheckIn,list_date,string|null,format=date,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"4 passed, 0 failed",VERIFIED
+F-ManualCheckIn.list_date,request,ManualCheckIn,list_date,string|null,format=date,False,POST /api/admin/verifications/{business_id}/checks/{code},3,0,"3 passed, 0 failed",VERIFIED
 F-ManualCheckIn.note,request,ManualCheckIn,note,string|null,maxLength=1000,False,POST /api/admin/verifications/{business_id}/checks/{code},3,5,"8 passed, 0 failed",VERIFIED
 F-MessageIn.e2e,request,MessageIn,e2e,Envelope,,True,POST /api/conversations/{conv_id}/messages,4,0,"4 passed, 0 failed",VERIFIED
 F-MessageIn.client_msg_id,request,MessageIn,client_msg_id,string|null,maxLength=64,False,POST /api/conversations/{conv_id}/messages,3,0,"3 passed, 0 failed",VERIFIED
@@ -209,7 +214,7 @@ F-RegistrationIn.legal_name,request,RegistrationIn,legal_name,string|null,maxLen
 F-RegistrationIn.trading_name,request,RegistrationIn,trading_name,string|null,maxLength=200,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_authority,request,RegistrationIn,registration_authority,string|null,maxLength=120,False,PATCH /api/businesses/me/registration,3,5,"8 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_number,request,RegistrationIn,registration_number,string|null,maxLength=64,False,PATCH /api/businesses/me/registration,3,6,"9 passed, 0 failed",VERIFIED
-F-RegistrationIn.incorporation_date,request,RegistrationIn,incorporation_date,string|null,format=date,False,PATCH /api/businesses/me/registration,4,3,"8 passed, 0 failed",VERIFIED
+F-RegistrationIn.incorporation_date,request,RegistrationIn,incorporation_date,string|null,format=date,False,PATCH /api/businesses/me/registration,4,3,"7 passed, 0 failed",VERIFIED
 F-RegistrationIn.registration_in_progress,request,RegistrationIn,registration_in_progress,boolean,,False,PATCH /api/businesses/me/registration,2,3,"5 passed, 0 failed",VERIFIED
 F-RegistrationIn.ntn_number,request,RegistrationIn,ntn_number,string|null,maxLength=16,False,PATCH /api/businesses/me/registration,3,4,"7 passed, 0 failed",VERIFIED
 F-ReportActionIn.reason,request,ReportActionIn,reason,string,minLength=5; maxLength=2000,True,PATCH /api/admin/reports/{report_id},8,2,"10 passed, 0 failed",VERIFIED
@@ -262,6 +267,19 @@ DB-assistant_conversations.user_id,column,assistant_conversations,user_id,INTEGE
 DB-assistant_conversations.title,column,assistant_conversations,title,VARCHAR(120),,True,,0,0,,NO DIRECT FIELD TEST
 DB-assistant_conversations.created_at,column,assistant_conversations,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
 DB-assistant_conversations.updated_at,column,assistant_conversations,updated_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.id,column,atl_snapshots,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.release_date,column,atl_snapshots,release_date,DATE,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.status,column,atl_snapshots,status,VARCHAR(8),,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.sha256,column,atl_snapshots,sha256,VARCHAR(64),unique,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.parser_version,column,atl_snapshots,parser_version,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.acquisition_note,column,atl_snapshots,acquisition_note,TEXT,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.row_count,column,atl_snapshots,row_count,INTEGER,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.summary,column,atl_snapshots,summary,JSON,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.imported_by,column,atl_snapshots,imported_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.imported_at,column,atl_snapshots,imported_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.activated_by,column,atl_snapshots,activated_by,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.activated_at,column,atl_snapshots,activated_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-atl_snapshots.provenance_review,column,atl_snapshots,provenance_review,TEXT,,False,,0,0,,NO DIRECT FIELD TEST
 DB-audit_logs.id,column,audit_logs,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
 DB-audit_logs.actor_id,column,audit_logs,actor_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST
 DB-audit_logs.action,column,audit_logs,action,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
@@ -365,6 +383,10 @@ DB-assistant_messages.notice,column,assistant_messages,notice,VARCHAR(300),,Fals
 DB-assistant_messages.data_used,column,assistant_messages,data_used,JSON,,True,,0,0,,NO DIRECT FIELD TEST
 DB-assistant_messages.created_at,column,assistant_messages,created_at,DATETIME,,True,,0,0,,NO DIRECT FIELD TEST
 DB-assistant_messages.completed_at,column,assistant_messages,completed_at,DATETIME,,False,,0,0,,NO DIRECT FIELD TEST
+DB-atl_entries.id,column,atl_entries,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_entries.snapshot_id,column,atl_entries,snapshot_id,INTEGER,foreign key,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_entries.digest,column,atl_entries,digest,VARCHAR(64),,True,,0,0,,NO DIRECT FIELD TEST
+DB-atl_entries.name,column,atl_entries,name,VARCHAR(200),,False,,0,0,,NO DIRECT FIELD TEST
 DB-background_jobs.id,column,background_jobs,id,INTEGER,primary key,True,,0,0,,NO DIRECT FIELD TEST
 DB-background_jobs.kind,column,background_jobs,kind,VARCHAR(32),,True,,0,0,,NO DIRECT FIELD TEST
 DB-background_jobs.business_id,column,background_jobs,business_id,INTEGER,foreign key,False,,0,0,,NO DIRECT FIELD TEST

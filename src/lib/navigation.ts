@@ -44,6 +44,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Businesses", href: "/dashboard/admin/businesses", icon: "building", group: "People" },
     { label: "Investors", href: "/dashboard/admin/investors", icon: "briefcase", group: "People" },
     { label: "Document Verification", href: "/dashboard/admin/verification", icon: "shield", group: "Trust and safety" },
+    { label: "Taxpayer List", href: "/dashboard/admin/atl", icon: "table", group: "Trust and safety" },
     { label: "Fraud Alerts", href: "/dashboard/admin/fraud", icon: "alert", group: "Trust and safety" },
     { label: "Review Moderation", href: "/dashboard/admin/moderation", icon: "star", group: "Trust and safety" },
     { label: "Profile and Review Reports", href: "/dashboard/admin/reports", icon: "flag", group: "Trust and safety" },

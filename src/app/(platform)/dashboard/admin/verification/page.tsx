@@ -20,10 +20,13 @@ import { ReviewPanel } from "@/components/verification/review-panel";
 import { WarningLists } from "@/components/verification/warning-lists";
 import { ComparisonTable, stateLine } from "@/components/verification/comparison";
 import { OfficialChecksAdmin } from "@/components/verification/official-checks-admin";
+import { Observations } from "@/components/verification/observations";
 
 type BadgeTab = "awaiting" | "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
 
+/** Rule checks and a wrong-category upload ask for review; neither is a sign of fraud. */
+const isFraudSign = (f: { indicator: string }) => !f.indicator.startsWith("check_") && !f.indicator.startsWith("wrong_document_type");
 function OcrFields({ fields }: { fields: Record<string, number> | null }) {
   const entries = Object.entries(fields ?? {});
   if (entries.length === 0) return <span className="text-muted">No fields extracted</span>;
@@ -93,11 +96,11 @@ function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumen
     >
       {(d) => (
         <>
-        {d.fraud_indicators.some((f) => !f.indicator.startsWith("check_")) && (
+        {d.fraud_indicators.some(isFraudSign) && (
           <div className="mb-3 rounded-lg border border-border bg-sunken px-4 py-3 text-sm">
             <p className="font-medium text-danger">Fraud checks flagged these documents</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-ink">
-              {d.fraud_indicators.filter((f) => !f.indicator.startsWith("check_")).map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
+              {d.fraud_indicators.filter(isFraudSign).map((f) => <li key={f.indicator}>{humanize(f.indicator)} ({f.severity} severity)</li>)}
             </ul>
           </div>
         )}
@@ -124,6 +127,7 @@ function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumen
                     {r.findings.map((x) => <li key={x.code}>{x.message}</li>)}
                   </ul>
                 ) : null}
+                <Observations category={r?.category} codes={r?.codes} />
                 {state && <ComparisonTable rows={state.comparison} label={label} />}
                 <dl className="grid gap-3 text-sm sm:grid-cols-2">
                   <div>

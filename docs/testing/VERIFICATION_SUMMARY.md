@@ -1,30 +1,30 @@
 # Verification summary
 
-**FAILED: 1 suite(s) and 1 requirement(s) need work**
+**Local checks passed • external verification incomplete**
 
-Run 20261228T081927Z on revision `1593a1e851c35e6855acac9dc602d4bb51272e0a` with uncommitted changes. Command: `python scripts/verify_all.py --browsers chromium,firefox,webkit`.
+Run 20261229T045427Z on revision `dc98c33ef5e6b01018f6ee8af0536d7c767f2c23` with uncommitted changes. Command: `python scripts/verify_all.py --browsers chromium,firefox,webkit`.
 
 ## Suites
 
 | Suite | Result | Passed | Failed | Skipped | Seconds |
 |---|---|---:|---:|---:|---:|
-| preflight | passed |  |  |  | 5 |
-| collect | passed |  |  |  | 19 |
-| backend | passed | 3100 | 0 | 3 | 56749 |
-| frontend-unit | passed | 94 | 0 | 0 | 70 |
-| typecheck | passed |  |  |  | 19 |
-| lint | passed |  |  |  | 78 |
-| backend-mongo | passed | 1 | 0 | 0 | 21 |
-| backend-real-ocr | passed | 1 | 0 | 0 | 113 |
-| migrations-postgres | passed |  |  |  | 11 |
-| backend-postgres | passed | 2378 | 0 | 2 | 2653 |
-| build | passed |  |  |  | 40 |
-| seed-chromium | passed |  |  |  | 61 |
-| e2e-chromium | passed | 98 | 0 | 0 | 285 |
-| seed-firefox | passed |  |  |  | 43 |
-| e2e-firefox | passed | 98 | 0 | 0 | 424 |
-| seed-webkit | passed |  |  |  | 45 |
-| e2e-webkit | failed | 94 | 1 | 3 | 520 |
+| preflight | passed |  |  |  | 2 |
+| collect | passed |  |  |  | 10 |
+| backend | passed | 3221 | 0 | 3 | 2259 |
+| frontend-unit | passed | 94 | 0 | 0 | 33 |
+| typecheck | passed |  |  |  | 8 |
+| lint | passed |  |  |  | 33 |
+| backend-mongo | passed | 1 | 0 | 0 | 12 |
+| backend-real-ocr | passed | 1 | 0 | 0 | 25 |
+| migrations-postgres | passed |  |  |  | 6 |
+| backend-postgres | passed | 2483 | 0 | 2 | 2136 |
+| build | passed |  |  |  | 44 |
+| seed-chromium | passed |  |  |  | 45 |
+| e2e-chromium | passed | 101 | 0 | 0 | 297 |
+| seed-firefox | passed |  |  |  | 46 |
+| e2e-firefox | passed | 101 | 0 | 0 | 487 |
+| seed-webkit | passed |  |  |  | 58 |
+| e2e-webkit | passed | 101 | 0 | 0 | 611 |
 
 ## Requirements
 
@@ -37,22 +37,21 @@ Run 20261228T081927Z on revision `1593a1e851c35e6855acac9dc602d4bb51272e0a` with
 | M05 Recommendation | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
 | M06 Tier ranking | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
 | M07 Search | 4 | 0 | 0 | 4 | 0 | 0 | 0 |
-| M08 Chat | 5 | 2 | 2 | 0 | 0 | 1 | 0 |
+| M08 Chat | 5 | 3 | 2 | 0 | 0 | 0 | 0 |
 | M09 Predictive analytics | 6 | 5 | 1 | 0 | 0 | 0 | 0 |
 | M10 Visualisation | 5 | 0 | 4 | 1 | 0 | 0 | 0 |
 | M11 Ratings and reviews | 4 | 1 | 1 | 2 | 0 | 0 | 0 |
 | M12 Administration | 5 | 1 | 3 | 1 | 0 | 0 | 0 |
 | Extensions | 10 | 4 | 2 | 0 | 0 | 0 | 4 |
 | Specification sections | 10 | 4 | 1 | 1 | 1 | 0 | 3 |
-| **Total** | **78** | **32** | **24** | **13** | **1** | **1** | **7** |
+| **Total** | **78** | **33** | **24** | **13** | **1** | **0** | **7** |
 
-Verified coverage: 70 of 78 applicable requirement IDs (89%). Open, failed and blocked requirements stay in the denominator.
+Verified coverage: 71 of 78 applicable requirement IDs (91%). Open, failed and blocked requirements stay in the denominator.
 
 ## Not verified
 
 | ID | Status | Rule | Why |
 |---|---|---|---|
-| M08-FE03 | FAILED | Online delivery within two seconds; reconnect | 5 passed, 1 failed |
 | EXT-05 | BLOCKED | SECP, NTN, ATL and return as separate capabilities | No authorised SECP or FBR access: only the manual official-portal path and test doubles are verified. No government site has been queried. |
 | EXT-06 | BLOCKED | Authenticity screening and labelled examples | No labelled genuine/forged data; no detector is trained. Manual review is the path. |
 | EXT-07 | PENDING DECISION | Ten questions, speed, quality, Stop and Retry | The 3 s first-word target is missed for model replies (60-80 s on this PC). See AI_ASSISTANT_PERFORMANCE.md options. |
@@ -65,9 +64,9 @@ Verified coverage: 70 of 78 applicable requirement IDs (89%). Open, failed and b
 
 | Kind | Discovered | With passing field tests |
 |---|---:|---:|
-| request | 157 | 157 |
+| request | 162 | 162 |
 | query | 76 | 0 |
-| column | 437 | 0 |
+| column | 454 | 0 |
 
 Database columns and URL parameters are inventoried in FIELD_COVERAGE.csv; they are exercised by feature tests but have no per-field boundary tests of their own.
 
@@ -76,4 +75,4 @@ Database columns and URL parameters are inventoried in FIELD_COVERAGE.csv; they 
 - Requirement by requirement: REQUIREMENTS_MATRIX.csv
 - Field by field: FIELD_COVERAGE.csv
 - Defects: DEFECT_LOG.md
-- Raw logs and JUnit files (not committed): `.verify\20261228T081927Z`
+- Raw logs and JUnit files (not committed): `.verify\20261229T045427Z`

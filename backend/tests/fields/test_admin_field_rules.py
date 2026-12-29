@@ -13,7 +13,7 @@ from app.database import models as m
 from app.database.session import SessionLocal
 from app.engagement.models import ReviewReport
 from app.reviews.models import ProfileReport
-from app.trust.models import ReturnExemption
+from app.trust.models import AtlSnapshot, ReturnExemption
 from tests.core.conftest import PASSWORD, business_client, investor_client, make_admin, new_client
 from tests.fields.field_rules import NUL, OMIT, TOMORROW, enum, optional_text, required_text, s
 from tests.fields.test_field_rules import fresh_db, label, mutate, refuse, shared_world
@@ -58,6 +58,7 @@ ADMIN_FIELDS: dict[str, dict[str, dict]] = {
                 "observed_at": {"bad": [OMIT, None, "abc", "2026-02-30", TOMORROW], "ok": []}},
     "ExemptionDecisionIn": {"decision": enum("approved", "rejected"), "reason": required_text(5, 1000),
                             "next_check": {"bad": ["abc", "2026-02-30", "2000-01-01"], "ok": []}},
+    "ActivateIn": {"provenance_review": required_text(10, 2000), "allow_regression": {"bad": [None, "maybe", 5], "ok": [OMIT]}},
     "ConversationIn": {"counterpart_id": {"bad": [OMIT, None, "abc", 0, -1, 999999], "ok": []}},
     "IntroductionDecision": {"decision": enum("accept", "decline")},
     "MessageIn": {"e2e": {"bad": [OMIT, None, "text", {}], "ok": []},
@@ -176,6 +177,10 @@ def build(schema: str, monkeypatch):
     if schema == "ExemptionDecisionIn":
         _add(ReturnExemption(business_id=bid, basis="Incorporated this year, no return period yet.", status="requested"))
         return admin, "post", f"/api/admin/official-checks/{bid}/exemption/decision", {"decision": "rejected", "reason": REASON}
+    if schema == "ActivateIn":
+        _add(AtlSnapshot(release_date=date.today(), sha256="0" * 64, parser_version="fixture", row_count=1,
+                         acquisition_note="Synthetic fixture release", summary={}, imported_at=m.utcnow()))
+        return admin, "post", "/api/admin/atl/1/activate", {"provenance_review": REASON}
     if schema == "ConversationIn":
         _add(m.Introduction(investor_id=w["investor_id"], business_id=bid, status="accepted"))
         return w["inv"], "post", "/api/conversations", {"counterpart_id": w["biz_user"]}

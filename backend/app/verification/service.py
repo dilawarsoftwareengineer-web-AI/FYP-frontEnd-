@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.verification import checks, documents, engine, explain
+from app.core.config import settings
+from app.verification import checks, classify, documents, engine, explain, qr, quality, vision
 from app.verification.files import load_bytes, save_bytes
 
 logger = logging.getLogger("venturebridge.verification")
@@ -111,24 +112,36 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
     outcome = engine.DocOutcome(doc_type=doc.doc_type, readable=False)
     ocr_engine = None
     extracted, findings, matched = {}, [], 0
+    category = codes = None
     scored = doc.doc_type in engine.DOC_TYPES
     try:
         data = load_bytes(doc.storage_key)
-        images = [engine.preprocess(i) for i in engine.decode_to_images(data, doc.content_type)]
+        originals = engine.decode_to_images(data, doc.content_type)
+        images = [engine.preprocess(i) for i in originals]
         text, conf, ocr_engine = engine.run_ocr(images)
         if not text.strip():
-            doc.status, doc.status_message = "unreadable", "No text could be read from this document"
+            doc.status = "unreadable"
+            doc.status_message = f"No text could be read from this document. {quality.advice(originals)}"
         else:
             outcome.readable = True
             if scored:
                 outcome.fields = engine.extract_fields(text, doc.doc_type)
                 outcome.similarities, outcome.rules = engine.compare_document(outcome.fields, profile)
             extracted, findings, matched = documents.analyse(text, doc.doc_type, profile)
+            if doc.doc_type == "registration":
+                codes, problems = qr.inspect(data, doc.content_type, originals)
+                findings.extend({"code": c, "message": qr.MESSAGES[c], "flag": True} for c in problems)
+            category, rejected = _category_check(text, data, doc)
+            if category is not None:
+                findings.extend(category.pop("findings"))
             doc.ocr_text_ref = save_bytes(text.encode("utf-8"), "ocr")
             if doc.doc_type == "bank":
                 checks.set_identifiers(db, doc.business_id, "account", checks.account_numbers(text))
             doc.status = "processed"
             doc.status_message = f"OCR confidence {conf:.2f}; {len(outcome.fields if scored else extracted)} field(s) extracted"
+            if rejected:  # a rejected upload contributes no evidence
+                outcome = engine.DocOutcome(doc_type=doc.doc_type, readable=False)
+                doc.status, doc.status_message = "failed", rejected
     except engine.OCRUnavailable as exc:
         doc.status, doc.status_message = "failed", f"OCR engine unavailable: {exc}. Document not verified."
         logger.warning("OCR unavailable for document %s: %s", doc.id, exc)
@@ -144,9 +157,31 @@ def _process_document(db: Session, doc, profile: dict) -> engine.DocOutcome:
             similarity=(sum(sims) / len(sims)) if sims else None,
             rules_passed=sum(1 for v in outcome.rules.values() if v), rules_total=len(outcome.rules),
             rule_details={k: bool(v) for k, v in outcome.rules.items()},
-            extracted=extracted, findings={"matched": matched, "items": findings},
+            extracted=extracted,
+            findings={"matched": matched, "items": findings, **({"category": category} if category else {}),
+                      **({"codes": codes} if codes else {})},
         ))
     return outcome
+
+
+def _category_check(text: str, data: bytes, doc) -> tuple[dict | None, str | None]:
+    """(what was observed, rejection message). Rejection needs enforce mode and two methods that agree."""
+    mode = settings.document_classification_mode
+    if mode == "off":
+        return None, None
+    rules = classify.classify(text, doc.doc_type)
+    seen = vision.observe(engine.decode_to_images(data, doc.content_type)[0]) if vision.enabled() else None
+    model_type = vision.AS_RULE_TYPE.get(seen["page"]["detected_type"]) if seen and seen["status"] == "ok" else None
+    wrong = rules["matches"] is False
+    agreed = wrong and model_type is not None and model_type not in classify.ACCEPTS[doc.doc_type]
+    findings = []
+    if wrong:
+        findings.append({"code": "wrong_document_type", "message": classify.message(rules["detected"], doc.doc_type),
+                         "flag": True})
+    observed = {"mode": mode, "rules": rules, "vision": seen, "findings": findings,
+                "proposed": "reject" if agreed else "review" if wrong else "accept" if rules["matches"] else "no_opinion"}
+    rejected = findings[0]["message"] if mode == "enforce" and agreed else None
+    return observed, rejected
 
 
 def process_verification(db: Session, business_id: int, actor_id: int | None = None) -> dict:
@@ -215,7 +250,7 @@ def process_verification(db: Session, business_id: int, actor_id: int | None = N
         notify(db, business.user_id, "verification", "Your documents are being reviewed",
                "An administrator will check them before the Verified badge is decided.", "/dashboard/verification")
     # a rule check asks for review; it is not an allegation, so it raises no fraud alert
-    for ind in [i for i in indicators if not i["indicator"].startswith("check_")] if reviewed is None else []:
+    for ind in [i for i in indicators if not i["indicator"].startswith(("check_", "wrong_document_type"))] if reviewed is None else []:
         db.add(m.FraudAlert(business_id=business_id, metric=f"verification:{ind['indicator']}", severity=ind["severity"],
                             details=ind))
     try:
