@@ -41,6 +41,7 @@ export function adaptBusiness(r: Raw): T.BusinessProfile {
     average_rating: num(r.average_rating),
     review_count: num(r.rating_count ?? r.review_count),
     updated_at: str(r.updated_at),
+    ...(str(r.waiting_since) ? { waiting_since: str(r.waiting_since) } : {}),
   };
 }
 

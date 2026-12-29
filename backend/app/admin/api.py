@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.businesses.service import business_out, mask_cnic, version_out
@@ -158,23 +158,59 @@ def _awaiting_review(db: Session) -> dict[int, list]:
     return out
 
 
+def _utc(at: datetime) -> datetime:
+    return at if at.tzinfo else at.replace(tzinfo=timezone.utc)  # SQLite drops the zone
+
+
+def _waiting_for(db: Session, waiting: dict[int, list], reason: str) -> list[int]:
+    """Businesses with at least one undecided document held up for this reason."""
+    results = verification.latest_results(db, [d.id for docs in waiting.values() for d in docs])
+
+    def holds(d) -> bool:
+        state = explain.document_state(d, results.get(d.id))
+        if reason == "unreadable":
+            return state["stage"] in ("unreadable", "failed")
+        return state["waiting_on"] == ("admin" if reason == "admin_review" else "owner")
+
+    return [business_id for business_id, docs in waiting.items() if any(holds(d) for d in docs)]
+
+
 @router.get("/verifications")
-def verification_queue(badge: Literal["awaiting", "pending", "verified", "not_verified"] | None = "pending",
+def verification_queue(badge: Literal["awaiting", "escalated", "pending", "verified", "not_verified"] | None = "pending",
+                       sort: Literal["updated", "waiting"] = "updated",
+                       reason: Literal["admin_review", "owner_action", "unreadable"] | None = None,
+                       waiting_days: int | None = Query(None, ge=0, le=3650),
                        params: PageParams = Depends(), admin: User = Depends(admin_only), db: Session = Depends(get_db)):
-    """``awaiting`` lists every business with an undecided submission, including already Verified ones."""
+    """``awaiting`` lists every business with an undecided submission, including already Verified ones.
+    ``reason``, ``waiting_days`` and ``sort=waiting`` look at those undecided documents."""
     waiting = _awaiting_review(db)
+    since = {business_id: min(_utc(d.uploaded_at) for d in docs) for business_id, docs in waiting.items()}
     stmt = select(BusinessProfile)
     if badge == "awaiting":
         stmt = stmt.where(BusinessProfile.id.in_(list(waiting) or [-1]))
+    elif badge == "escalated":
+        newest = select(func.max(VerificationDecision.id)).group_by(VerificationDecision.business_id)
+        stmt = stmt.where(BusinessProfile.id.in_(select(VerificationDecision.business_id).where(
+            VerificationDecision.id.in_(newest), VerificationDecision.decision == "escalate")))
     elif badge:
         stmt = stmt.where(BusinessProfile.badge == badge)
+    if reason:
+        stmt = stmt.where(BusinessProfile.id.in_(_waiting_for(db, waiting, reason) or [-1]))
+    if waiting_days is not None:
+        oldest = datetime.now(timezone.utc) - timedelta(days=waiting_days)
+        stmt = stmt.where(BusinessProfile.id.in_([b for b, at in since.items() if at <= oldest] or [-1]))
+    ordering = [BusinessProfile.updated_at.desc()]
+    if sort == "waiting" and since:
+        rank = {business_id: i for i, business_id in enumerate(sorted(since, key=since.get))}
+        ordering.insert(0, case(rank, value=BusinessProfile.id, else_=len(rank)))
 
     def row(bp: BusinessProfile) -> dict:
         docs = waiting.get(bp.id, [])
         return {**business_out(bp, full=False, include_financials=False), "documents_awaiting": len(docs),
-                "submitted_at": _iso(max((d.uploaded_at for d in docs), default=None))}
+                "submitted_at": _iso(max((d.uploaded_at for d in docs), default=None)),
+                "waiting_since": _iso(since.get(bp.id))}
 
-    return paginate(db, stmt.order_by(BusinessProfile.updated_at.desc()), params, row)
+    return paginate(db, stmt.order_by(*ordering), params, row)
 
 
 def _decision_revision(db: Session, business_id: int) -> int:
@@ -273,6 +309,23 @@ def _apply_override(db: Session, admin: User, business_id: int, decision: str, r
     notify(db, bp.user_id, "verification", f"Verification {'approved' if decision == 'approve' else 'rejected'} by an administrator",
            reason, "/dashboard/verification")
     return bp
+
+
+class EscalateIn(Reasoned):
+    reason_code: str = Field(max_length=40)
+    internal_note: str | None = Field(default=None, max_length=2000)
+
+
+@router.post("/verifications/{business_id}/escalate", responses=errors(401, 403, 404, 409, 422))
+def escalate_verification(business_id: int, body: EscalateIn, admin: User = Depends(admin_only), db: Session = Depends(get_db)):
+    """Set a case aside for another look. The badge and score stay as they are; the business sees nothing."""
+    bp = db.get(BusinessProfile, business_id)
+    if not bp:
+        raise not_found("Business")
+    review.add_decision(db, bp.id, "escalate", body.reason_code, body.reason, admin.id, body.internal_note)
+    audit(db, admin.id, "admin.verification_escalated", "business_profile", bp.id, {"reason": body.reason})
+    db.commit()
+    return {"business_id": bp.id, "badge": bp.badge}
 
 
 class ReuploadIn(Reasoned):

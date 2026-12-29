@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Monogram } from "@/components/shared/monogram";
 import { Fragment, use, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Lock, MessagesSquare } from "lucide-react";
@@ -185,9 +186,10 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
   }, [q.data]);
 
   const title = conv?.counterpart_name ?? "Conversation";
+  const [details, setDetails] = useState(false);
 
   return (
-    <div className="-mx-4 -mb-10 -mt-6 flex h-[calc(100dvh-3.5rem)] min-h-[420px] overflow-hidden border-border bg-surface sm:m-0 sm:h-[calc(100dvh-8rem)] sm:rounded-lg sm:border">
+    <div className="relative -mx-4 -mb-10 -mt-6 flex h-[calc(100dvh-3.5rem)] min-h-[420px] overflow-hidden border-border bg-surface sm:m-0 sm:h-[calc(100dvh-8rem)] sm:rounded-lg sm:border">
       <ConversationList activeId={conversationId} />
       <section aria-labelledby="conv-title" className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border px-2 sm:px-4">
@@ -204,6 +206,7 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
               {conv?.counterpart_role && <p className="text-xs text-muted">{humanize(conv.counterpart_role)}</p>}
             </div>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
           <p className="flex shrink-0 items-center gap-2 text-xs text-muted" role="status" aria-live="polite">
             <span className="inline-flex" aria-hidden>
               <StatusDot variant={state === "open" ? "success" : state === "forbidden" ? "error" : "warning"} label={STATE_LABEL[state]} />
@@ -214,6 +217,8 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
               <span title={code ? `Security code ${code}. It should match on both sides.` : undefined}>End-to-end encrypted</span>
             </span>
           </p>
+          <Button size="sm" variant="ghost" aria-expanded={details} aria-controls="conv-details" onClick={() => setDetails((v) => !v)}>Details</Button>
+          </div>
         </header>
         <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
           {!chat.identity ? (
@@ -293,6 +298,22 @@ export default function ConversationPage({ params }: { params: Promise<{ convers
           </form>
         )}
       </section>
+      {details && (
+        <aside id="conv-details" aria-label="Conversation details" className="absolute inset-y-0 right-0 z-10 w-72 overflow-y-auto border-l border-border bg-surface p-4 text-sm lg:static">
+          <div className="flex items-center gap-3">
+            <Monogram name={title} />
+            <div className="min-w-0">
+              <p className="font-semibold text-ink wrap-anywhere">{title}</p>
+              {conv?.counterpart_role && <p className="text-xs text-muted">{humanize(conv.counterpart_role)}</p>}
+            </div>
+          </div>
+          {conv?.counterpart_role === "investor" && conv.counterpart_id && (
+            <Link href={`/dashboard/investors/${conv.counterpart_id}`} className="mt-3 inline-block text-primary hover:underline">View profile</Link>
+          )}
+          <p className="mt-4 text-ink-2">Messages are encrypted on your device. Only you and {title} can read them.</p>
+          {code && <p className="mt-2 text-muted">Security code <span className="tabular text-ink">{code}</span>. It should match on both sides.</p>}
+        </aside>
+      )}
     </div>
   );
 }

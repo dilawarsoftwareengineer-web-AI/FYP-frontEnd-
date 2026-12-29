@@ -49,6 +49,7 @@ export function AnalyticsPanel({ businessId, show }: { businessId: number; show?
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-md font-semibold text-ink">Prediction (V1)</h2>
           <Badge tone="success">Production</Badge>
+          <span className="rounded-full border border-ai px-2 py-0.5 text-xs font-semibold text-ai">Model estimate</span>
         </div>
       )}
       {show === "financials" ? null : a.isPending ? (

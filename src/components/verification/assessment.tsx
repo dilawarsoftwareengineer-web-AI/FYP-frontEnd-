@@ -23,6 +23,16 @@ export function nextAction(s: VerificationStatus): string {
   return "Nothing is waiting.";
 }
 
+/** Decorative: the number beside it carries the value. */
+function ScoreRing({ score }: { score: number }) {
+  return (
+    <svg viewBox="0 0 36 36" className="size-12 -rotate-90" aria-hidden>
+      <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" className="stroke-hover" />
+      <circle cx="18" cy="18" r="15" fill="none" strokeWidth="4" strokeLinecap="round" pathLength="100" strokeDasharray={`${Math.max(0, Math.min(100, score))} 100`} className="stroke-primary" />
+    </svg>
+  );
+}
+
 /** Document progress, badge and Trust Score are three separate results. */
 export function AssessmentSummary({ status: s }: { status: VerificationStatus }) {
   const docs = documentsOf(s);
@@ -45,7 +55,10 @@ export function AssessmentSummary({ status: s }: { status: VerificationStatus })
         </div>
         <div>
           <dt className="text-xs text-muted">Trust Score{s.business_name ? ` for ${s.business_name}` : ""}</dt>
-          <dd className="text-sm text-ink"><span className="tabular text-md font-semibold">{s.trust_score ?? NOT_AVAILABLE}</span>{s.trust_score != null && <span className="text-muted"> / 100</span>}</dd>
+          <dd className="flex items-center gap-2 text-sm text-ink">
+            {s.trust_score != null && <ScoreRing score={s.trust_score} />}
+            <span><span className="tabular text-md font-semibold">{s.trust_score ?? NOT_AVAILABLE}</span>{s.trust_score != null && <span className="text-muted"> / 100</span>}</span>
+          </dd>
           {s.assessment && <dd className="text-xs text-muted">Calculated {formatDateTime(s.assessment.calculated_at)}</dd>}
         </div>
       </dl>

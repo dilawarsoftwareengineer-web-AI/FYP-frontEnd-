@@ -25,7 +25,7 @@ export function Logo({ tone = "dark", className }: { tone?: "dark" | "light"; cl
   }
   return (
     <Link href="/" className={cn("flex items-center gap-2 rounded-md font-display text-md font-extrabold tracking-tight text-[light-dark(#123a6b,#dbe6ff)]", className)}>
-      <Image src="/logo-wide.png" alt="" width={440} height={130} className="h-8 w-auto sm:h-9" loading="eager" />
+      <Image src="/logo-wide.png" alt="" width={440} height={130} className="h-8 w-auto rounded-md bg-[light-dark(transparent,#ffffff)] sm:h-9" loading="eager" />
       <span>VentureBridge</span>
     </Link>
   );

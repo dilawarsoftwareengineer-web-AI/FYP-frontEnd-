@@ -9,17 +9,18 @@ import { useRememberList } from "@/lib/list-return";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Compass, EyeOff, RefreshCw, SlidersHorizontal, Undo2 } from "lucide-react";
 import { toast } from "sonner";
-import { engagementApi, investorApi, recommendationApi, toPage } from "@/lib/api/endpoints";
+import { engagementApi, investorApi, messagingApi, recommendationApi, toPage } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { Recommendation } from "@/lib/api/types";
-import { PageHeader, Pagination, RatingLabel } from "@/components/shared/misc";
+import { KpiGrid, KpiTile, PageHeader, Pagination, RatingLabel, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { EmptyState, ErrorState, QueryState, Skeleton } from "@/components/shared/states";
 import { Tabs } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { formatCurrency, formatPercentage, formatRatio, formatRelativeTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
-import { MatchBar, MatchReasons, reasonsOf } from "./match";
+import { formatCurrency, formatPercentage, formatRelativeTime, humanize, NOT_AVAILABLE } from "@/lib/utils";
+import { MatchBar, MatchFactors, MatchReasons, reasonsOf } from "./match";
+import { Monogram } from "@/components/shared/monogram";
 
 const SIZE = 10;
 const MAX_COMPARE = 5; // FR-10.4
@@ -55,14 +56,16 @@ function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; 
         />
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <Link href={href} className="font-medium text-ink hover:underline">{name}</Link>
-                {r.badge === "verified" && <span className="text-xs font-medium text-success">Verified</span>}
+            <div className="flex min-w-0 gap-3">
+              <Monogram name={name} />
+              <div className="min-w-0">
+                <Link href={href} className="font-display text-md font-semibold text-ink hover:underline">{name}</Link>
+                <p className="mt-0.5 flex flex-wrap items-center gap-2 text-sm text-muted">
+                  <span>{r.sector || NOT_AVAILABLE}</span>
+                  {r.badge && <VerificationBadge badge={r.badge} />}
+                  <TierBadge tier={r.tier} />
+                </p>
               </div>
-              <p className="text-sm text-muted">
-                {[r.sector, r.tier ? humanize(r.tier) : null].filter(Boolean).join(" · ") || NOT_AVAILABLE}
-              </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:shrink-0 sm:flex-nowrap">
               <MatchBar score={r.score} />
@@ -82,17 +85,15 @@ function RecRow({ r, checked, onCheck, onFeedback, busy }: { r: Recommendation; 
             </div>
           </div>
           <MatchReasons reasons={reasonsOf(r)} />
-          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+          <dl className="tabular mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6">
             <div><dt className="text-xs text-muted">Stage</dt><dd className="text-ink">{r.stage ? humanize(r.stage) : NOT_AVAILABLE}</dd></div>
             <div><dt className="text-xs text-muted">Funding sought</dt><dd className="text-ink">{r.funding_sought == null ? NOT_AVAILABLE : formatCurrency(r.funding_sought)}</dd></div>
             <div><dt className="text-xs text-muted">Revenue{r.latest_year ? ` FY${r.latest_year}` : ""}</dt><dd className="text-ink">{r.latest_revenue == null ? NOT_AVAILABLE : formatCurrency(r.latest_revenue)}</dd></div>
             <div><dt className="text-xs text-muted">Revenue growth</dt><dd className="text-ink">{r.latest_growth_rate == null ? NOT_AVAILABLE : formatPercentage(r.latest_growth_rate)}</dd></div>
             <div><dt className="text-xs text-muted">Rating{r.rating_count ? ` (${r.rating_count})` : ""}</dt><dd className="text-ink"><RatingLabel value={r.average_rating} /></dd></div>
-            <div><dt className="text-xs text-muted">Sector similarity</dt><dd className="text-ink">{formatRatio(r.sector_sim)}</dd></div>
-            <div><dt className="text-xs text-muted">Stage match</dt><dd className="text-ink">{formatRatio(r.stage_match)}</dd></div>
-            <div><dt className="text-xs text-muted">Ticket fit</dt><dd className="text-ink">{formatRatio(r.amount_compat)}</dd></div>
             <div><dt className="text-xs text-muted">Trust score</dt><dd className="text-ink">{r.trust_score == null ? NOT_AVAILABLE : `${r.trust_score} / 100`}</dd></div>
           </dl>
+          <MatchFactors r={r} />
         </div>
       </div>
     </li>
@@ -165,6 +166,21 @@ export default function RecommendationsPage() {
     <Suspense fallback={<RecSkeleton />}>
       <Feed />
     </Suspense>
+  );
+}
+
+/** Real counts only; a count that has not loaded shows as unavailable rather than zero. */
+function Counts({ matches }: { matches: number | undefined }) {
+  const saved = useQuery({ queryKey: ["saved-businesses"], queryFn: () => engagementApi.savedBusinesses(1, 100) });
+  const convs = useQuery({ queryKey: ["conversations"], queryFn: async () => toPage(await messagingApi.conversations(), 1, 100) });
+  return (
+    <div className="mt-4">
+      <KpiGrid cols={3}>
+        <KpiTile label="Matches for you" value={matches ?? null} />
+        <KpiTile label="Saved businesses" value={saved.data?.items.length ?? null} />
+        <KpiTile label="Unread messages" value={convs.data ? convs.data.items.reduce((n, c) => n + (c.unread_count ?? 0), 0) : null} href="/dashboard/messages" />
+      </KpiGrid>
+    </div>
   );
 }
 
@@ -267,6 +283,7 @@ function Feed() {
           ) : undefined
         }
       />
+      {!noProfile && <Counts matches={q.data?.total} />}
       {!noProfile && view === "recommended" && (
         <div className="my-4 flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1">

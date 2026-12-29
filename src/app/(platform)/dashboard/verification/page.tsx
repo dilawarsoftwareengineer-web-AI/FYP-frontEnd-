@@ -10,11 +10,15 @@ import { PageHeader, StatusBadge, Table, Td } from "@/components/shared/misc";
 import { ErrorState, KpiSkeleton, TableSkeleton } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { formatDateTime, humanize } from "@/lib/utils";
+import { cn, formatDateTime, humanize } from "@/lib/utils";
 import { checkFile } from "@/lib/validation";
+import { SetupProgress } from "@/components/onboarding/setup-progress";
+import { useBusinessSetup } from "@/components/onboarding/use-setup-steps";
+import { DocumentProgress, progressKind } from "@/components/verification/document-progress";
 import { RegistrationPanel } from "@/components/verification/registration-panel";
 import { MyVerificationReview } from "@/components/verification/my-review";
 import { ComparisonTable, stateLine } from "@/components/verification/comparison";
+import { CheckCards } from "@/components/verification/check-cards";
 import { AssessmentSummary, ScoreBreakdown } from "@/components/verification/assessment";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -37,10 +41,12 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
   const qc = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [percent, setPercent] = useState(0);
+  const [over, setOver] = useState(false);
   const doc = item.document;
   const refresh = () => qc.invalidateQueries({ queryKey: ["verification"] });
   const upload = useMutation({
-    mutationFn: (f: File) => verificationApi.upload(item.doc_type as DocType, f),
+    mutationFn: (f: File) => verificationApi.upload(item.doc_type as DocType, f, setPercent),
     onSuccess: () => {
       toast.success(`${item.label} received. It will be read now and sent to an administrator.`);
       refresh();
@@ -65,8 +71,32 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
     onError: (e) => toast.error(errorMessage(e)),
   });
   const extracted = Object.entries(doc?.extracted ?? {});
+  /** One path for the picker and for a dropped file. */
+  const choose = (f: File | undefined) => {
+    if (!f || upload.isPending) return;
+    const problem = checkFile(f);
+    setErr(problem);
+    if (!problem) {
+      setPercent(0);
+      upload.mutate(f);
+    }
+  };
   return (
-    <div className="space-y-2">
+    <div
+      className={cn("space-y-2 rounded-md border border-dashed p-3", over ? "border-primary bg-primary-subtle" : "border-border")}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false);
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        choose(e.dataTransfer.files[0]);
+      }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           {showLabel && <p className="text-sm font-medium text-ink">{item.label}</p>}
@@ -96,12 +126,10 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
-          if (!f) return;
-          const problem = checkFile(f);
-          setErr(problem);
-          if (!problem) upload.mutate(f);
+          choose(f);
         }}
       />
+      <DocumentProgress kind={progressKind(doc, upload.isPending)} percent={percent} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={doc ? "secondary" : "primary"} loading={upload.isPending} loadingLabel="Uploading" aria-label={`${doc ? "Replace" : "Upload"} ${item.label}`} onClick={() => input.current?.click()}>
           {doc ? "Replace" : "Upload"}
@@ -111,6 +139,7 @@ function UploadSlot({ item, showLabel }: { item: Item; showLabel: boolean }) {
             Preview
           </a>
         )}
+        <span className="self-center text-xs text-muted">or drop a file here</span>
         {doc?.removable && (
           <Button size="sm" variant="ghost" loading={remove.isPending} aria-label={`Remove ${item.label}`} onClick={() => window.confirm(`Remove the ${item.label}?`) && remove.mutate(doc.document_id)}>
             Remove
@@ -233,6 +262,7 @@ export default function VerificationPage() {
   });
   const s = q.data;
   const qc = useQueryClient();
+  const setup = useBusinessSetup();
   const stamp = s?.documents.map((d) => `${d.document_id}:${d.status}`).join();
   useEffect(() => {
     void qc.invalidateQueries({ queryKey: ["verification", "history"] });
@@ -241,8 +271,9 @@ export default function VerificationPage() {
     <>
       <PageHeader
         title="Document verification"
-        description="Upload each document in its own section. Text is read with OCR and compared with your details. This is document-based checking and is not confirmed with FBR, SECP, NADRA or your bank."
+        description="Your Trust and Verification Centre. Upload each document in its own section. Text is read with OCR and compared with your details. This is document-based checking and is not confirmed with FBR, SECP, NADRA or your bank."
       />
+      {setup && <SetupProgress steps={setup} current="documents" />}
       {q.isPending ? (
         <div className="space-y-4">
           <KpiSkeleton count={1} />
@@ -253,6 +284,7 @@ export default function VerificationPage() {
       ) : (
         <div className="space-y-4">
           <AssessmentSummary status={s} />
+          {!!s.sections?.length && <CheckCards status={s} />}
           {s.sections?.length ? (
             <div className="grid gap-4 lg:grid-cols-2">
               {s.sections.map((section) => <SectionCard key={section.key} section={section} status={s} />)}

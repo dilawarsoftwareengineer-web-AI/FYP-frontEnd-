@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** DESIGN_SPEC 3.2 shared field styling (input, select, textarea). */
 export const fieldClasses = cn(
-  "w-full h-10 rounded-md border border-border-strong bg-surface px-3 text-base text-ink placeholder:text-faint",
+  "w-full h-11.5 rounded-md border border-border-strong bg-surface px-3 text-base text-ink placeholder:text-faint",
   "transition-[border-color,box-shadow] duration-(--duration-fast)",
   "hover:border-faint focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15",
   "disabled:cursor-not-allowed disabled:bg-subtle disabled:text-muted disabled:hover:border-border-strong",

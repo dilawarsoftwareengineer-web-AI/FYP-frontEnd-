@@ -12,6 +12,7 @@ import { TIERS } from "@/lib/validation";
 import { useRememberList } from "@/lib/list-return";
 import { useAuth } from "@/providers/auth-provider";
 import { useSectorOptions } from "@/hooks/use-sector-options";
+import { Monogram } from "@/components/shared/monogram";
 import {
   CompactSelect,
   DataTable,
@@ -130,7 +131,8 @@ function BusinessCard({ b, selectable, checked, onToggle }: { b: SearchResult; s
   return (
     <li className={cn("flex flex-col rounded-lg border border-border bg-surface p-4", checked && "border-primary bg-primary-subtle")}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <Monogram name={b.name} />
+        <div className="min-w-0 flex-1">
           <Link href={`/dashboard/businesses/${b.business_id}`} className="font-medium text-ink hover:underline">
             {b.name}
           </Link>
@@ -139,6 +141,7 @@ function BusinessCard({ b, selectable, checked, onToggle }: { b: SearchResult; s
         <VerificationBadge badge={b.badge} />
       </div>
       <dl className="tabular mt-4 grid grid-cols-2 gap-3 text-sm">
+        <div><dt className="text-xs text-muted">Funding sought</dt><dd className="text-ink">{formatCompactCurrency(b.funding_sought)}</dd></div>
         <div><dt className="text-xs text-muted">Revenue</dt><dd className="text-ink">{formatCompactCurrency(b.revenue)}</dd></div>
         <div><dt className="text-xs text-muted">Growth</dt><dd className="text-ink">{formatPercentage(b.growth_rate)}</dd></div>
         <div><dt className="text-xs text-muted">Trust</dt><dd className="text-ink">{b.trust_score ?? NOT_AVAILABLE}</dd></div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useMyBusiness, MY_BUSINESS_KEY } from "@/lib/hooks/use-my-business";
@@ -8,13 +8,20 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { BusinessProfile, BusinessProfileInput } from "@/lib/api/types";
 import { PageHeader, TierBadge, VerificationBadge } from "@/components/shared/misc";
-import { ErrorState, LoadingBlock } from "@/components/shared/states";
+import { ErrorState, InlineAlert, LoadingBlock } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { SECTORS, validateBusiness } from "@/lib/validation";
+import { SetupProgress } from "@/components/onboarding/setup-progress";
+import { useBusinessSetup } from "@/components/onboarding/use-setup-steps";
+import { readDraft, writeDraft } from "@/lib/drafts";
+import { useAuth } from "@/providers/auth-provider";
+
+// Owner name, CNIC and registration number are deliberately left out of the browser draft.
+const DRAFT_FIELDS: (keyof BusinessProfileInput)[] = ["name", "sector", "year_established", "funding_sought", "business_type", "description", "city"];
 
 function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
   const qc = useQueryClient();
@@ -30,13 +37,18 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
     owner_name: initial?.owner_name ?? "",
     registration_number: initial?.registration_number ?? "",
   }));
-  const [form, setForm] = useState<BusinessProfileInput>(baseline);
+  const draftKey = `business.${useAuth().user?.user_id}`;
+  const [restored, setRestored] = useState(() => Object.keys(readDraft(draftKey)).length > 0);
+  const [form, setForm] = useState<BusinessProfileInput>(() => ({ ...baseline, ...readDraft<BusinessProfileInput>(draftKey) }));
+  useEffect(() => writeDraft(draftKey, form, baseline, DRAFT_FIELDS), [draftKey, form, baseline]);
+  const setup = useBusinessSetup();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: (input: BusinessProfileInput) => businessApi.saveMe(input),
     onSuccess: (data) => {
       qc.setQueryData(MY_BUSINESS_KEY, data);
       setBaseline(form);
+      setRestored(false);
       qc.invalidateQueries({ queryKey: ["business", "versions"] });
       toast.success("Profile saved. A new version was recorded.");
     },
@@ -73,6 +85,8 @@ function ProfileForm({ initial }: { initial: BusinessProfile | null }) {
         }
         badge={initial ? <span className="flex items-center gap-2"><VerificationBadge badge={initial.badge} /><TierBadge tier={initial.tier} /></span> : undefined}
       />
+      {setup && <SetupProgress steps={setup} current="identity" />}
+      {restored && dirty && <InlineAlert tone="info" className="mb-4">Your unsaved changes from before the page reloaded are back. Save them or choose Discard.</InlineAlert>}
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
       <nav aria-label="Profile sections" className="mb-4 lg:mb-0">
         <ol className="flex flex-wrap gap-x-4 lg:sticky lg:top-4 lg:flex-col lg:gap-1">

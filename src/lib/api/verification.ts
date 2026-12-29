@@ -1,7 +1,7 @@
 /** Verification checks, decisions, appeal, warning lists and labels. */
 import { api } from "./client";
 
-export type Decision = "approve" | "reject" | "resubmission";
+export type Decision = "approve" | "reject" | "resubmission" | "escalate";
 
 export const REASON_CODES: Record<Decision, Record<string, string>> = {
   approve: {
@@ -16,6 +16,7 @@ export const REASON_CODES: Record<Decision, Record<string, string>> = {
     documents_not_acceptable: "Documents are not acceptable",
   },
   resubmission: { unreadable: "Unreadable", wrong_document: "Wrong document", outdated: "Out of date", incomplete: "Incomplete" },
+  escalate: { second_opinion: "Needs a second opinion", suspected_alteration: "Suspected alteration", policy_question: "Policy question" },
 };
 
 export interface Labels {

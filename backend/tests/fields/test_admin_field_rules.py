@@ -32,6 +32,7 @@ ADMIN_FIELDS: dict[str, dict[str, dict]] = {
     "DocumentReviewIn": {"reason": reason_rule, "decision": enum("approve", "reject", "resubmission"),
                          "reason_code": code_rule, "internal_note": note_rule},
     "ReuploadIn": {"reason": reason_rule, "reason_code": code_rule, "internal_note": note_rule},
+    "EscalateIn": {"reason": reason_rule, "reason_code": code_rule, "internal_note": note_rule},
     "ModerationIn": {"reason": reason_rule, "action": enum("approve", "reject", "remove")},
     "AlertUpdateIn": {"reason": reason_rule, "status": enum("dismissed", "confirmed")},
     "UserUpdateIn": {"reason": reason_rule, "is_active": bool_rule},
@@ -127,6 +128,8 @@ def build(schema: str, monkeypatch):
     reasoned = {"reason": REASON}
     if schema == "OverrideIn":
         return admin, "post", f"/api/admin/verifications/{bid}/override", {**reasoned, "decision": "reject", "reason_code": "details_mismatch"}
+    if schema == "EscalateIn":
+        return admin, "post", f"/api/admin/verifications/{bid}/escalate", {**reasoned, "reason_code": "second_opinion"}
     if schema in ("DocumentReviewIn", "ReuploadIn", "CorrectionIn"):
         doc = _document(w, monkeypatch)
         if schema == "DocumentReviewIn":

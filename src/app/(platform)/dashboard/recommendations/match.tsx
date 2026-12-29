@@ -35,3 +35,28 @@ export function MatchReasons({ reasons }: { reasons: string[] }) {
     </p>
   );
 }
+
+/** The three factors the server scored, as horizontal bars with their published weights. */
+export function MatchFactors({ r }: { r: Recommendation }) {
+  const factors = [
+    { label: "Sector similarity", weight: "50%", value: r.sector_sim },
+    { label: "Stage match", weight: "30%", value: r.stage_match },
+    { label: "Ticket fit", weight: "20%", value: r.amount_compat },
+  ];
+  return (
+    <details className="mt-3">
+      <summary className="cursor-pointer text-sm font-medium text-primary">Why this match?</summary>
+      <dl className="mt-2 max-w-md space-y-2">
+        {factors.map((f) => (
+          <div key={f.label} className="grid grid-cols-[minmax(0,1fr)_6rem_3rem] items-center gap-3 text-sm">
+            <dt className="text-ink-2">{f.label} <span className="text-xs text-muted">weight {f.weight}</span></dt>
+            <dd aria-hidden className="h-1.5 overflow-hidden rounded-full bg-hover">
+              <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(1, f.value ?? 0)) * 100}%` }} />
+            </dd>
+            <dd className="tabular text-right text-ink">{formatRatio(f.value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  );
+}

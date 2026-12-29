@@ -1,6 +1,7 @@
 import type { CategoryObservation, CodeObservation } from "@/components/verification/observations";
 import type { Envelope, StoredChatKey } from "@/lib/e2e";
-import { API_BASE_URL, api, type QueryValue } from "./client";
+import { API_BASE_URL, api, type QueryValue, apiRequest } from "./client";
+import { progressFetch } from "./upload-progress";
 import type * as T from "./types";
 import * as A from "./adapters";
 
@@ -92,11 +93,11 @@ export const investorApi = {
 
 export const verificationApi = {
   status: async () => A.adaptVerificationStatus(await api.get<Raw>("/api/verification/status")),
-  upload: (doc_type: T.DocType, file: File) => {
+  upload: (doc_type: T.DocType, file: File, onProgress?: (percent: number) => void) => {
     const fd = new FormData();
     fd.append("doc_type", doc_type);
     fd.append("file", file);
-    return api.upload<{ document_id: number; status: string }>("/api/documents", fd);
+    return apiRequest<{ document_id: number; status: string }>("/api/documents", { method: "POST", rawBody: fd, ...(onProgress && { fetchImpl: progressFetch(onProgress) }) });
   },
   saveDetails: async (d: { ntn_number?: string; business_address?: string; income_tax_exception?: string }) =>
     A.adaptVerificationStatus(await api.put<Raw>("/api/verification/details", d)),
@@ -368,6 +369,8 @@ export const adminReportsApi = {
   reviewReports: (q: { status?: string; page?: number; size?: number }) => api.get<T.Paginated<ReviewReport>>("/api/admin/review-reports", q as Q),
   resolveReviewReport: (id: number, action: "uphold" | "dismiss", reason: string) =>
     api.patch<ReviewReport>(`/api/admin/review-reports/${id}`, { action, reason }),
+  escalate: (businessId: number, v: DecisionBody) =>
+    api.post<{ business_id: number; badge: string }>(`/api/admin/verifications/${businessId}/escalate`, v),
   requestReupload: (businessId: number, documentId: number, v: DecisionBody) =>
     api.post<{ business_id: number; document_id: number; badge: string }>(
       `/api/admin/verifications/${businessId}/documents/${documentId}/request-reupload`, v),

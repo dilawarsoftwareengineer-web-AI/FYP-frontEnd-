@@ -11,7 +11,7 @@ import { lastList } from "@/lib/list-return";
 import { ReportReviewButton } from "@/components/reviews/report-review-button";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import { useAuth } from "@/providers/auth-provider";
-import { KpiGrid, KpiTile, PageHeader, VerificationBadge } from "@/components/shared/misc";
+import { KpiGrid, KpiTile, PageHeader, TierBadge, VerificationBadge } from "@/components/shared/misc";
 import { EmptyState, ErrorState, InlineAlert, KpiSkeleton, LoadingBlock, QueryState, Skeleton } from "@/components/shared/states";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -78,7 +78,7 @@ function ReviewDialog({ businessId, onClose }: { businessId: number; onClose: ()
   );
 }
 
-type TabKey = "overview" | "financials" | "verification" | "predictions" | "reviews" | "history";
+type TabKey = "overview" | "financials" | "funding" | "verification" | "predictions" | "reviews" | "history";
 
 export default function BusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -147,7 +147,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
 
   const b = biz.data;
   const reviewCount = reviews.data?.reviews.length;
-  const meta = [b.sector, humanize(b.business_type), b.year_established ? `Established ${b.year_established}` : null].filter(Boolean).join(" · ");
+  const meta = [b.sector, b.location, humanize(b.business_type), b.year_established ? `Established ${b.year_established}` : null].filter(Boolean).join(" · ");
   const investor = user?.role === "investor";
   const admin = user?.role === "admin";
   const directory = admin
@@ -159,7 +159,7 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
       <PageHeader
         breadcrumbs={[directory, { label: b.name }]}
         title={b.name}
-        badge={<VerificationBadge badge={b.badge} />}
+        badge={<span className="flex items-center gap-2"><VerificationBadge badge={b.badge} /><TierBadge tier={b.tier} /></span>}
         meta={meta || NOT_AVAILABLE}
         actions={
           investor ? (
@@ -187,8 +187,9 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
             items={[
               { value: "overview", label: "Overview" },
               { value: "financials", label: "Financials" },
+              { value: "funding", label: "Funding" },
               { value: "verification", label: "Verification" },
-              { value: "predictions", label: "Predictions" },
+              { value: "predictions", label: "AI insights" },
               { value: "reviews", label: "Reviews", count: reviewCount ?? null },
               ...(admin ? [{ value: "history" as const, label: "Version history" }] : []),
             ]}
@@ -196,6 +197,9 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
         }
       />
       <div role="tabpanel" id={tabPanelId("biz", tab)} aria-labelledby={tabId("biz", tab)} className="space-y-6 pt-6">
+        {user?.role === "business" && b.user_id === user.user_id && (
+          <InlineAlert tone="info" title="This is your profile preview." role="status" />
+        )}
         {tab === "overview" && (
           <>
             <KpiGrid cols={4}>
@@ -222,6 +226,18 @@ export default function BusinessDetailPage({ params }: { params: Promise<{ id: s
           </>
         )}
         {tab === "financials" && <AnalyticsPanel businessId={businessId} show="financials" />}
+        {tab === "funding" && (
+          <Card aria-labelledby="biz-funding">
+            <CardHeader titleId="biz-funding" title="Funding need" description="As stated by the business. Venture Bridge does not process payments or guarantee funding." />
+            <CardContent>
+              <dl className="grid gap-4 text-sm sm:grid-cols-3">
+                <div><dt className="text-muted">Funding sought</dt><dd className="tabular text-lg font-semibold text-ink">{b.funding_sought == null ? NOT_AVAILABLE : formatCurrency(b.funding_sought)}</dd></div>
+                <div><dt className="text-muted">Business type</dt><dd className="text-ink">{humanize(b.business_type)}</dd></div>
+                <div><dt className="text-muted">Year established</dt><dd className="tabular text-ink">{b.year_established ?? NOT_AVAILABLE}</dd></div>
+              </dl>
+            </CardContent>
+          </Card>
+        )}
         {tab === "verification" && <VerificationSummaryCard businessId={businessId} />}
         {tab === "history" && admin && <AdminVersionHistory businessId={businessId} />}
         {tab === "predictions" && <AnalyticsPanel businessId={businessId} show="predictions" />}

@@ -9,7 +9,7 @@ import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from "@astryxdes
 import { TopNav } from "@astryxdesign/core/TopNav";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, BarChart3, Bell, Bot, Briefcase, Building2, Columns3, Cpu, FileText, Flag, History, Home,
+  AlertTriangle, BarChart3, Bell, Bot, Briefcase, Building2, CircleHelp, Columns3, Cpu, FileText, Flag, History, Home,
   LogOut, MessageSquare, Search, Settings, Shield, SlidersHorizontal, Star, Table2, Target, User, Users,
   type LucideIcon, Trophy } from "lucide-react";
 import { homeForRole, useAuth } from "@/providers/auth-provider";
@@ -21,12 +21,14 @@ import { ForbiddenState, LoadingBlock } from "@/components/shared/states";
 import { Breadcrumbs, type Crumb } from "@/components/layout/breadcrumbs";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/layout/logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
 
 const ICONS: Record<string, LucideIcon> = {
   home: Home, building: Building2, table: Table2, history: History, shield: Shield, search: Search,
   chart: BarChart3, file: FileText, message: MessageSquare, star: Star, assistant: Bot, settings: Settings,
   target: Target, columns: Columns3, sliders: SlidersHorizontal, briefcase: Briefcase, users: Users, alert: AlertTriangle,
-  flag: Flag, cpu: Cpu, trophy: Trophy,
+  flag: Flag, cpu: Cpu, trophy: Trophy, help: CircleHelp,
 };
 
 const COLLAPSE_KEY = "vb.sidebar.collapsed";
@@ -403,6 +405,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           endContent={
             <div className="flex items-center gap-1 sm:gap-2">
               <GlobalSearch role={user.role} />
+              <AssistantPanel />
+              <ThemeToggle />
               <NotificationBell />
               <UserMenu />
             </div>

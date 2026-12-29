@@ -105,6 +105,7 @@ POLICY: dict[tuple[str, str], object] = {
     ("POST", "/api/admin/atl/{snapshot_id}/activate"): A,
     ("DELETE", "/api/admin/atl/{snapshot_id}"): A,
     ("POST", "/api/admin/verifications/{business_id}/override"): A,
+    ("POST", "/api/admin/verifications/{business_id}/escalate"): A,
     ("GET", "/api/admin/alerts"): A,
     ("PATCH", "/api/admin/alerts/{alert_id}"): A,
     ("GET", "/api/admin/moderation"): A,

@@ -10,12 +10,15 @@ The Trust Score formula, its weights and the badge rule are unchanged.
 | Wrong-category check from OCR text | Implemented and tested | synthetic text only; accuracy on real documents unmeasured |
 | Holding a wrong-looking upload for review | Implemented and tested | default mode `shadow` |
 | Automatic rejection of a wrong category | Implemented and tested, **off** | mode `enforce`, needs rules and model to agree |
-| Local Qwen vision client | Implemented; **live inference unverified** | tested against a stub; no vision model is installed |
+| Local Qwen vision client | Implemented, **off**; live run failed to be useful | 0 of 19 invented pages named correctly; see [QWEN_EVALUATION.md](QWEN_EVALUATION.md) |
 | FBR Active Taxpayer List import and lookup | Implemented; **real file format unverified** | tested with invented CSV files |
 | Automatic ATL download or NTN registration check | Blocked | no authorised access |
 | Capture advice when nothing can be read | Implemented and tested | blank, dark, small or blurred; limits are unmeasured heuristics |
 | SECP QR and PDF link reading | Implemented and tested | read locally; nothing is opened |
 | SECP online confirmation | Blocked | no authorised service; record format unverified |
+| SECP transport guard (`secp_connector.py`), switched off | Implemented and tested | against a stand-in; no parser ships, so no check is automatic |
+| Escalating a case | Implemented and tested | a marker with its own queue tab; badge and score unchanged; the business sees nothing |
+| Local mode contacts only the configured server | Implemented and tested | socket-level test (T14); not a network capture of the whole deployment |
 | Forgery or AI-generation detection | Deferred | no labelled data; a reviewer decides |
 
 ## Flow
@@ -53,6 +56,8 @@ no opinion. The activity-evidence slot is not checked. A screenshot or an unusua
 | `POST /api/documents` | owner | upload (unchanged contract) |
 | `GET /api/admin/verifications/{id}` | admin | now includes `category` and `codes` per result |
 | `GET /api/admin/official-checks/{id}` | admin | now includes `atl` |
+| `POST /api/admin/verifications/{id}/escalate` | admin | set a case aside with a reason |
+| `GET /api/admin/verifications?badge=escalated&sort=waiting&reason=&waiting_days=` | admin | queue order and filters |
 | `GET /api/admin/atl` | admin | releases, age, freshness |
 | `POST /api/admin/atl/imports` | admin | stage a CSV (up to 20 MB) |
 | `POST /api/admin/atl/{id}/activate` | admin | activate or roll back, with the provenance review |
@@ -75,12 +80,12 @@ digests. More than 5% unreadable rows imports nothing.
 
 **Switching off:** `DOCUMENT_CLASSIFICATION_MODE=off`, `QWEN_MODE=off`, `FBR_ATL_MODE=off`.
 
-### Turning on a local vision model (not yet tried on this project)
+### Turning on a local vision model
 
 The client needs any OpenAI-compatible server with image input, for example llama.cpp's `llama-server` started
-with a Qwen vision GGUF and its `mmproj` file. Check the model's licence and your free disk and memory first.
-The project PC has 8 GB of memory and a 2-core processor, and the chat model already uses part of it, so expect
-tens of seconds or more per page and raise `QWEN_TIMEOUT_SECONDS`.
+with a Qwen vision GGUF and its `mmproj` file; the commands are in [QWEN_EVALUATION.md](QWEN_EVALUATION.md).
+Check the model's licence and your free disk and memory first. **It is not usable on the project PC** (8 GB,
+2 cores, no GPU): pages took minutes, every answer was wrong and the server ran out of memory.
 
 ```dotenv
 QWEN_MODE=local
@@ -127,9 +132,8 @@ score measures readability and consistency, not authenticity.
 | Authorised SECP or FBR connectors | No permission or documented access; manual review is the path |
 | Automatic ATL refresh and its schedule | Same. The lookup is computed when a case is opened, so a new release applies at once |
 | One common versioned result schema for every provider | Results are stored per check with their own versions |
-| Owner-side cards for FBR, SECP and integrity; queue filters by age and reason; escalate action | Screen work, to be done with the website redesign |
-| Forgery detector, accuracy figures, confusion matrix, latency | No labelled or consented data, and no vision model |
-| Network capture proving local-only mode (T14) | Only the client's settings are tested |
+| A second reviewer role for escalations | There is one administrator role |
+| Forgery detector and accuracy on real documents | No labelled or consented data |
 
 ## Verification run
 

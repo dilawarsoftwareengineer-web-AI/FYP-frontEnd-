@@ -51,6 +51,23 @@ function BusinessReviews({ businessId }: { businessId: number }) {
         <KpiTile label="Average rating" value={typeof d.average === "number" ? d.average.toFixed(1) : null} suffix={typeof d.average === "number" ? "/ 5" : undefined} hint={typeof d.average !== "number" ? "No approved reviews yet" : undefined} />
         <KpiTile label="Approved reviews" value={total} />
       </KpiGrid>
+      {total > 0 && (
+        <section aria-labelledby="rating-spread" className="rounded-lg border border-border bg-surface p-4 sm:p-5">
+          <h2 id="rating-spread" className="text-md font-semibold text-ink">Rating distribution</h2>
+          <dl className="mt-3 max-w-md space-y-1.5">
+            {[5, 4, 3, 2, 1].map((n) => {
+              const count = d.reviews.filter((r) => r.stars === n).length;
+              return (
+                <div key={n} className="grid grid-cols-[3rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm">
+                  <dt className="tabular text-muted">{n} / 5</dt>
+                  <dd aria-hidden className="h-2 overflow-hidden rounded-full bg-hover"><span className="block h-full rounded-full bg-primary" style={{ width: `${(count / total) * 100}%` }} /></dd>
+                  <dd className="tabular text-right text-ink">{count}</dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      )}
       {total === 0 ? (
         <EmptyState icon={MessageSquare} title="No approved reviews yet" description="Reviews from investors appear here after moderation." />
       ) : (

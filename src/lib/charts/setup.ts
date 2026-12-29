@@ -27,24 +27,26 @@ const reduce =
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const dark =
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(prefers-color-scheme: dark)").matches;
+// The explicit choice on <html data-theme> wins over the device. Read when the chart code loads; a later
+// switch reloads these through applyChartTheme().
+function isDark(): boolean {
+  if (typeof document === "undefined") return false;
+  const chosen = document.documentElement.dataset.theme;
+  if (chosen) return chosen === "dark";
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
 
 Chart.defaults.font.family = "Inter, ui-sans-serif, system-ui, sans-serif";
 Chart.defaults.font.size = 12;
-Chart.defaults.color = dark ? "#C6C6C6" : "#474747"; // ticks and legend text, 6:1
-Chart.defaults.borderColor = dark ? "#FFFFFF1A" : "#00000014"; // gridlines
 Chart.defaults.maintainAspectRatio = false; // parent sets height: 240-320 desktop, 200 mobile
 Chart.defaults.animation = reduce ? false : { duration: 250 };
 Chart.defaults.plugins.legend.position = "bottom";
 Chart.defaults.plugins.legend.align = "start";
 Object.assign(Chart.defaults.plugins.legend.labels, { boxWidth: 8, boxHeight: 8, usePointStyle: true, padding: 16 });
 Object.assign(Chart.defaults.plugins.tooltip, {
-  backgroundColor: "#101323",
+  backgroundColor: "#0B172A",
   titleColor: "#FFFFFF",
-  bodyColor: "#E4E1EE",
+  bodyColor: "#DCE6F5",
   padding: 10,
   cornerRadius: 6,
   boxWidth: 8,
@@ -55,13 +57,24 @@ Object.assign(Chart.defaults.plugins.tooltip, {
 });
 
 // canvas cannot read CSS tokens, so each mode has its own series colours
-export const SERIES: readonly string[] = dark
-  ? ["#B79AF0", "#5EC4B6", "#E0A458", "#F08AB4", "#9DB0C9"]
-  : ["#5824A8", "#0F766E", "#B45309", "#BE185D", "#475569"];
+export const SERIES: string[] = [];
 export const DASHES: readonly number[][] = [[], [6, 4], [2, 3], [10, 3, 2, 3], [1, 2]];
-export const NEGATIVE = dark ? "#F08A8A" : "#C24141";
-export const AXIS = dark ? "#525252" : "#D4D4D4";
-export const GRID = dark ? "#FFFFFF1A" : "#00000014";
+export let NEGATIVE = "";
+export let AXIS = "";
+export let GRID = "";
+
+export function applyChartTheme(): void {
+  const dark = isDark();
+  SERIES.splice(0, SERIES.length, ...(dark
+    ? ["#34D399", "#7AA7FF", "#FBBF24", "#B79AF0", "#A9B7CC"]
+    : ["#047857", "#2563EB", "#B45309", "#7C3AED", "#475569"]));
+  NEGATIVE = dark ? "#FF8A80" : "#DC2626";
+  AXIS = dark ? "#34496C" : "#CBD5E1";
+  GRID = dark ? "#C7D6EF1F" : "#17203319";
+  Chart.defaults.color = dark ? "#A9B7CC" : "#526176"; // ticks and legend text
+  Chart.defaults.borderColor = GRID;
+}
+applyChartTheme();
 
 export const pkr = (v: number, compact = false) =>
   "PKR " +

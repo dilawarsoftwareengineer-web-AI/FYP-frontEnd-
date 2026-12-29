@@ -30,9 +30,9 @@ describe("brand components", () => {
     state.user = null;
     render(<MarketingHeader />);
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/", "/explore", "/how-it-works"]);
-    expect(screen.getByRole("link", { name: "Log In" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("link", { name: "Join Now" })).toHaveAttribute("href", "/register");
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/explore", "/how-it-works", "/for-investors", "/for-businesses", "/about"]);
+    expect(screen.getByRole("link", { name: "Sign In" })).toHaveAttribute("href", "/login");
+    expect(screen.getByRole("link", { name: "Get Started" })).toHaveAttribute("href", "/register");
   });
   it("header sends a signed-in user to their dashboard", () => {
     state.user = { role: "admin" };
@@ -59,7 +59,7 @@ describe("brand components", () => {
 describe("dashboard indicators", () => {
   it("verification and tier badges cover unknown values", () => {
     render(<><VerificationBadge badge="verified" /><VerificationBadge badge={null} /><TierBadge tier={null} /><StatusBadge status={undefined} /></>);
-    for (const t of ["Verified", "Unverified", "No tier", "Not available"]) expect(screen.getByText(t)).toBeInTheDocument();
+    for (const t of ["Verified", "Unverified", "Awaiting classification", "Not available"]) expect(screen.getByText(t)).toBeInTheDocument();
     expect(statusTone("rejected")).toBe("danger");
     expect(statusTone("something-else")).toBe("neutral");
   });

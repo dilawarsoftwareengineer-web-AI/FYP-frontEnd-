@@ -128,7 +128,7 @@ export function FeatureRows({ features }: { features: Feature[] }) {
         <div key={f.title} className="grid items-start gap-6 py-8 md:grid-cols-2 md:gap-12 lg:py-10">
           <div className={cn(i % 2 === 1 && "md:order-2")}>
             <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-md bg-primary-subtle text-violet">
+              <span className="flex size-9 items-center justify-center rounded-md bg-primary-subtle text-primary">
                 <f.icon className="size-5" strokeWidth={1.75} aria-hidden />
               </span>
               <h3 className="text-lg font-semibold text-ink">{f.title}</h3>

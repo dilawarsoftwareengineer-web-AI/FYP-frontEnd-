@@ -26,7 +26,10 @@ Q GET /api/admin/users role,query,GET /api/admin/users,role,string|null,"enum=['
 Q GET /api/admin/users q,query,GET /api/admin/users,q,string|null,maxLength=100,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/users page,query,GET /api/admin/users,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/users size,query,GET /api/admin/users,size,integer,minimum=1; maximum=100,False,GET /api/admin/users,0,0,,NO DIRECT FIELD TEST
-Q GET /api/admin/verifications badge,query,GET /api/admin/verifications,badge,string|null,"enum=['awaiting', 'pending', 'verified', 'not_verified']",False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications badge,query,GET /api/admin/verifications,badge,string|null,"enum=['awaiting', 'escalated', 'pending', 'verified', 'not_verified']",False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications sort,query,GET /api/admin/verifications,sort,string,"enum=['updated', 'waiting']",False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications reason,query,GET /api/admin/verifications,reason,string|null,"enum=['admin_review', 'owner_action', 'unreadable']",False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
+Q GET /api/admin/verifications waiting_days,query,GET /api/admin/verifications,waiting_days,integer|null,minimum=0; maximum=3650,False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/verifications page,query,GET /api/admin/verifications,page,integer,minimum=1; maximum=1000000,False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/verifications size,query,GET /api/admin/verifications,size,integer,minimum=1; maximum=100,False,GET /api/admin/verifications,0,0,,NO DIRECT FIELD TEST
 Q GET /api/admin/alerts status,query,GET /api/admin/alerts,status,string|null,"enum=['open', 'dismissed', 'confirmed']",False,GET /api/admin/alerts,0,0,,NO DIRECT FIELD TEST
@@ -146,6 +149,9 @@ F-Envelope.ciphertext,request,Envelope,ciphertext,string,maxLength=21400,True,PO
 F-Envelope.iv,request,Envelope,iv,string,maxLength=24,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
 F-Envelope.sender_key,request,Envelope,sender_key,string,maxLength=200,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
 F-Envelope.recipient_key,request,Envelope,recipient_key,string,maxLength=200,True,POST /api/conversations/{conv_id}/messages,5,0,"5 passed, 0 failed",VERIFIED
+F-EscalateIn.reason,request,EscalateIn,reason,string,minLength=5; maxLength=2000,True,POST /api/admin/verifications/{business_id}/escalate,0,0,,UNVERIFIED
+F-EscalateIn.reason_code,request,EscalateIn,reason_code,string,maxLength=40,True,POST /api/admin/verifications/{business_id}/escalate,0,0,,UNVERIFIED
+F-EscalateIn.internal_note,request,EscalateIn,internal_note,string|null,maxLength=2000,False,POST /api/admin/verifications/{business_id}/escalate,0,0,,UNVERIFIED
 F-ExemptionDecisionIn.decision,request,ExemptionDecisionIn,decision,string,"enum=['approved', 'rejected']",True,POST /api/admin/official-checks/{business_id}/exemption/decision,6,2,"8 passed, 0 failed",VERIFIED
 F-ExemptionDecisionIn.reason,request,ExemptionDecisionIn,reason,string,minLength=5; maxLength=1000,True,POST /api/admin/official-checks/{business_id}/exemption/decision,8,2,"10 passed, 0 failed",VERIFIED
 F-ExemptionDecisionIn.next_check,request,ExemptionDecisionIn,next_check,string|null,format=date,False,POST /api/admin/official-checks/{business_id}/exemption/decision,3,0,"3 passed, 0 failed",VERIFIED

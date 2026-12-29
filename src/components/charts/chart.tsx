@@ -5,7 +5,8 @@ import { Bar, Line } from "react-chartjs-2";
 import { BarChart3, Download } from "lucide-react";
 import type { ChartOptions } from "chart.js";
 import type { ChartSeries } from "@/lib/api/types";
-import { AXIS, DASHES, NEGATIVE, SERIES, formatFull, formatTick } from "@/lib/charts/setup";
+import { AXIS, DASHES, NEGATIVE, SERIES, applyChartTheme, formatFull, formatTick } from "@/lib/charts/setup";
+import { useColorMode } from "@/lib/color-mode";
 import { EmptyState } from "@/components/shared/states";
 import { SegmentedControl } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,8 @@ export function SeriesChart({
   hideToggle?: boolean;
 }) {
   const [view, setView] = useState<"chart" | "table">("chart");
+  const { mode } = useColorMode();
+  applyChartTheme(); // cheap; reads the theme currently on <html>
   if (!hasChartData(series, minPoints)) {
     return (
       <EmptyState
@@ -222,9 +225,9 @@ export function SeriesChart({
       {view === "chart" ? (
         <div className="relative h-[200px] md:h-(--chart-h)" style={{ ["--chart-h" as string]: `${height}px` }}>
           {type === "bar" ? (
-            <Bar role="img" aria-label={label} data={data as never} options={options as ChartOptions<"bar">} />
+            <Bar key={mode} role="img" aria-label={label} data={data as never} options={options as ChartOptions<"bar">} />
           ) : (
-            <Line role="img" aria-label={label} data={data as never} options={options as ChartOptions<"line">} />
+            <Line key={mode} role="img" aria-label={label} data={data as never} options={options as ChartOptions<"line">} />
           )}
         </div>
       ) : (

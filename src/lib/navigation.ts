@@ -25,6 +25,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Messages", href: "/dashboard/messages", icon: "message", group: "Communication" },
     { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Communication" },
     { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
+    { label: "Help", href: "/dashboard/help", icon: "help", group: "bottom" },
   ],
   investor: [
     { label: "Discovery Feed", href: "/dashboard/recommendations", icon: "target", group: "Deal flow" },
@@ -37,6 +38,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Messages", href: "/dashboard/messages", icon: "message", group: "Communication" },
     { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Communication" },
     { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
+    { label: "Help", href: "/dashboard/help", icon: "help", group: "bottom" },
   ],
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: "home" },
@@ -55,6 +57,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Background Jobs", href: "/dashboard/admin/jobs", icon: "cpu", group: "Insights" },
     { label: "AI Assistant", href: "/dashboard/assistant", icon: "assistant", group: "Insights" },
     { label: "Settings", href: "/dashboard/settings", icon: "settings", group: "bottom" },
+    { label: "Help", href: "/dashboard/help", icon: "help", group: "bottom" },
   ],
 };
 

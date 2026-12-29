@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from "react";
+import { clearDrafts } from "@/lib/drafts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, onUnauthorized, resetCsrfCache } from "@/lib/api/client";
 import { authApi } from "@/lib/api/endpoints";
@@ -84,6 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout();
     } finally {
       await deviceKeys.clear();
+      clearDrafts();
       await qc.cancelQueries();
       resetCsrfCache();
       // Never qc.clear(): it detaches the identity query and the header keeps the old account.

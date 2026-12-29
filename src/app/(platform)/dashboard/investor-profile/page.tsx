@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { investorApi } from "@/lib/api/endpoints";
@@ -15,6 +15,10 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { cn, humanize } from "@/lib/utils";
+import { SetupProgress } from "@/components/onboarding/setup-progress";
+import { investorSetup } from "@/components/onboarding/use-setup-steps";
+import { readDraft, writeDraft } from "@/lib/drafts";
+import { useAuth } from "@/providers/auth-provider";
 
 function MultiCheck({ legend, options, value, onChange, error }: { legend: string; options: string[]; value: string[]; onChange: (v: string[]) => void; error?: string }) {
   return (
@@ -38,7 +42,7 @@ function MultiCheck({ legend, options, value, onChange, error }: { legend: strin
 
 function Form({ initial }: { initial: InvestorProfile | null }) {
   const qc = useQueryClient();
-  const [f, setF] = useState<InvestorProfileInput>({
+  const [saved, setSaved] = useState<InvestorProfileInput>(() => ({
     display_name: initial?.display_name ?? "",
     sectors: initial?.sectors ?? [],
     stages: initial?.stages ?? [],
@@ -48,13 +52,15 @@ function Form({ initial }: { initial: InvestorProfile | null }) {
     organization: initial?.organization ?? "",
     interest_text: initial?.interest_text ?? "",
     bio: initial?.bio ?? "",
-  });
-  const [initialRef, setInitialRef] = useState<InvestorProfileInput>(f);
+  }));
+  const draftKey = `investor.${useAuth().user?.user_id}`;
+  const [f, setF] = useState<InvestorProfileInput>(() => ({ ...saved, ...readDraft<InvestorProfileInput>(draftKey) }));
+  useEffect(() => writeDraft(draftKey, f, saved, Object.keys(saved) as (keyof InvestorProfileInput)[]), [draftKey, f, saved]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: (x: InvestorProfileInput) => investorApi.saveMe(x),
-    onSuccess: (d, saved) => {
-      setInitialRef(saved);
+    onSuccess: (d, sent) => {
+      setSaved(sent);
       qc.setQueryData(["investor", "me"], d);
       qc.invalidateQueries({ queryKey: ["recommendations"] });
       toast.success("Preferences saved. Recommendations will refresh.");
@@ -65,7 +71,7 @@ function Form({ initial }: { initial: InvestorProfile | null }) {
     },
   });
   const num = (s: string) => (s === "" ? null : Number(s));
-  const dirty = JSON.stringify(f) !== JSON.stringify(initialRef);
+  const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   return (
     <form
       noValidate
@@ -120,7 +126,7 @@ function Form({ initial }: { initial: InvestorProfile | null }) {
       </fieldset>
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface px-4 py-3 sm:mx-0 sm:rounded-lg sm:border">
         <p className="mr-auto text-sm text-muted" aria-live="polite">{dirty ? "You have unsaved changes." : "All changes saved."}</p>
-        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => { setF(initialRef); setErrors({}); }}>Cancel</Button>
+        <Button variant="secondary" disabled={!dirty || save.isPending} onClick={() => { setF(saved); setErrors({}); }}>Cancel</Button>
         <Button type="submit" loading={save.isPending} loadingLabel="Saving">Save changes</Button>
       </div>
     </form>
@@ -142,7 +148,12 @@ export default function InvestorProfilePage() {
   return (
     <>
       <PageHeader title="Investment preferences" description="Your sectors, stages and ticket size drive your recommendations." />
-      <QueryState query={q} loadingRows={6} errorTitle="Could not load your preferences">{(d) => <Form key={d?.investor_id ?? "new"} initial={d} />}</QueryState>
+      <QueryState query={q} loadingRows={6} errorTitle="Could not load your preferences">{(d) => (
+        <>
+          <SetupProgress steps={investorSetup(d)} current="identity" />
+          <Form key={d?.investor_id ?? "new"} initial={d} />
+        </>
+      )}</QueryState>
     </>
   );
 }

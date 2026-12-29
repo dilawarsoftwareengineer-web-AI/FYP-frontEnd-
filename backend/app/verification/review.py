@@ -22,9 +22,12 @@ REASON_CODES = {
                "warning_list_confirmed": "Listed on a warning list", "documents_not_acceptable": "Documents are not acceptable"},
     "resubmission": {"unreadable": "Unreadable", "wrong_document": "Wrong document", "outdated": "Out of date",
                      "incomplete": "Incomplete"},
+    # A marker for another look. It does not change the badge or the score.
+    "escalate": {"second_opinion": "Needs a second opinion", "suspected_alteration": "Suspected alteration",
+                 "policy_question": "Policy question"},
 }
 OUTCOMES = {"approve": "verified", "reject": "failed_verification", "resubmission": "incomplete",
-            "complaint": "confirmed_fraud"}
+            "complaint": "confirmed_fraud", "escalate": "escalated"}
 CORRECTABLE = ("name", "owner", "ntn", "address", "account_holder", "tax_year", "registration_no", "bank")
 MANUAL_STATUSES = {"registration_secp": ("active", "inactive", "struck_off", "not_found", "not_applicable"),
                    "tax_status_fbr": ("active", "inactive", "not_found", "not_applicable")}
@@ -277,7 +280,7 @@ def history(db: Session, business_id: int, internal: bool) -> list[dict]:
                       .order_by(m.VerificationDecision.id.desc())).all()
     out = []
     for r in rows:
-        if r.decision == "complaint" and not internal:
+        if r.decision in ("complaint", "escalate") and not internal:
             continue
         item = {"id": r.id, "decision": r.decision, "reason_code": r.reason_code,
                 "reason": REASON_CODES.get(r.decision, {}).get(r.reason_code, r.reason_code), "note": r.note,

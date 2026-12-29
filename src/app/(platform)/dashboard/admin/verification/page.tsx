@@ -21,8 +21,15 @@ import { WarningLists } from "@/components/verification/warning-lists";
 import { ComparisonTable, stateLine } from "@/components/verification/comparison";
 import { OfficialChecksAdmin } from "@/components/verification/official-checks-admin";
 import { Observations } from "@/components/verification/observations";
+import { PreviewPane } from "@/components/verification/preview-pane";
+import { Select } from "@/components/ui/select";
 
-type BadgeTab = "awaiting" | "pending" | "not_verified" | "verified" | "all";
+const waitingFor = (since: string) => {
+  const days = Math.floor((Date.now() - new Date(since).getTime()) / 86_400_000);
+  return days < 1 ? "Waiting since today" : `Waiting ${days} ${days === 1 ? "day" : "days"}`;
+};
+
+type BadgeTab = "awaiting" | "escalated" | "pending" | "not_verified" | "verified" | "all";
 type Decision = "approve" | "reject";
 
 /** Rule checks and a wrong-category upload ask for review; neither is a sign of fraud. */
@@ -39,7 +46,9 @@ function OcrFields({ fields }: { fields: Record<string, number> | null }) {
   );
 }
 
-function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumentSet: (key?: string, revision?: number) => void }) {
+type Previewed = { id: number; label: string };
+
+function Evidence({ businessId, onDocumentSet, onPreview }: { businessId: number; onDocumentSet: (key?: string, revision?: number) => void; onPreview: (p: Previewed) => void }) {
   const qc = useQueryClient();
   const [reupload, setReupload] = useState<{ id: number; label: string } | null>(null);
   const requestReupload = useMutation({
@@ -67,24 +76,6 @@ function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumen
   const documentSet = q.data?.document_set;
   const revision = q.data?.decision_revision;
   useEffect(() => onDocumentSet(documentSet, revision), [documentSet, revision, onDocumentSet]);
-  const [busy, setBusy] = useState<number | null>(null);
-  const preview = async (docId: number) => {
-    setBusy(docId);
-    // Open the tab synchronously so pop-up blockers allow it, then point it at the blob.
-    const win = window.open("", "_blank");
-    try {
-      const blob = await adminExtraApi.documentFile(docId);
-      const url = URL.createObjectURL(blob);
-      if (win) win.location.href = url;
-      else window.location.assign(url);
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (e) {
-      win?.close();
-      toast.error(errorMessage(e));
-    } finally {
-      setBusy(null);
-    }
-  };
   return (
     <>
     <QueryState
@@ -150,7 +141,7 @@ function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumen
                   )}
                 </dl>
                 <div className="flex flex-wrap gap-1">
-                  <Button size="sm" variant="secondary" loading={busy === doc.document_id} onClick={() => preview(doc.document_id)} aria-label={`Preview ${label}`}>Redacted preview</Button>
+                  <Button size="sm" variant="secondary" onClick={() => onPreview({ id: doc.document_id, label })} aria-label={`Preview ${label}`}>Redacted preview</Button>
                   {state && (
                     <>
                       <Button size="sm" variant="ghost" onClick={() => setReview({ id: doc.document_id, label, decision: "approve" })} aria-label={`Approve ${label}`}>Approve</Button>
@@ -188,7 +179,7 @@ function Evidence({ businessId, onDocumentSet }: { businessId: number; onDocumen
   );
 }
 
-function Detail({ b, onDecide, onDocumentSet }: { b: BusinessProfile; onDecide: (d: Decision) => void; onDocumentSet: (key?: string, revision?: number) => void }) {
+function Detail({ b, onDecide, onEscalate, onDocumentSet, onPreview }: { b: BusinessProfile; onDecide: (d: Decision) => void; onEscalate: () => void; onDocumentSet: (key?: string, revision?: number) => void; onPreview: (p: Previewed) => void }) {
   return (
     <Card as="section" aria-labelledby="ver-detail">
       <CardHeader
@@ -205,7 +196,7 @@ function Detail({ b, onDecide, onDocumentSet }: { b: BusinessProfile; onDecide: 
         </dl>
         <div>
           <h3 className="mb-2 text-sm font-medium text-ink">Documents and OCR results</h3>
-          <Evidence key={b.business_id} businessId={b.business_id} onDocumentSet={onDocumentSet} />
+          <Evidence key={b.business_id} businessId={b.business_id} onDocumentSet={onDocumentSet} onPreview={onPreview} />
         </div>
         <div>
           <h3 className="mb-2 text-sm font-medium text-ink">Official checks</h3>
@@ -213,6 +204,7 @@ function Detail({ b, onDecide, onDocumentSet }: { b: BusinessProfile; onDecide: 
         </div>
       </CardContent>
       <CardFooter className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" className="mr-auto" onClick={onEscalate}>Escalate</Button>
         <Button variant="danger" onClick={() => onDecide("reject")}>Reject</Button>
         <Button onClick={() => onDecide("approve")}>Approve</Button>
       </CardFooter>
@@ -240,11 +232,25 @@ function VerificationQueue() {
   const onSeen = useCallback((documentSet?: string, revision?: number) => setSeen({ documentSet, revision }), []);
   const [action, setAction] = useState<{ b: BusinessProfile; decision: Decision } | null>(null);
   const [selected, setSelected] = useState<(string | number)[]>([]);
+  const [previewed, setPreviewed] = useState<(Previewed & { business: number }) | null>(null);
+  const [reason, setReason] = useState("");
+  const [age, setAge] = useState("");
+  const [sort, setSort] = useState("waiting");
   const [batch, setBatch] = useState<Decision | null>(null);
   const detailRef = useRef<HTMLDivElement>(null);
+  const [escalating, setEscalating] = useState<BusinessProfile | null>(null);
+  const escalate = useMutation({
+    mutationFn: ({ b, v }: { b: BusinessProfile; v: DecisionValues }) => adminReportsApi.escalate(b.business_id, v),
+    onSuccess: () => {
+      toast.success("Escalated. It is listed under Escalated until another decision is recorded.");
+      setEscalating(null);
+      qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   const q = useQuery({
-    queryKey: ["admin", "verifications", badge === "all" ? "" : badge, page, size],
-    queryFn: () => adminApi.verifications({ badge: badge === "all" ? undefined : badge, page, size }),
+    queryKey: ["admin", "verifications", badge === "all" ? "" : badge, page, size, sort, reason, age],
+    queryFn: () => adminApi.verifications({ badge: badge === "all" ? undefined : badge, page, size, sort, reason: reason || undefined, waiting_days: age || undefined }),
     placeholderData: keepPreviousData,
   });
   const override = useMutation({
@@ -280,6 +286,9 @@ function VerificationQueue() {
     enabled: activeId !== null && activeId === linked && !listed && !q.isPending,
   });
   const active = listed ?? (activeId === linked ? (linkedDetail.data?.business ?? null) : null);
+  // A preview belongs to the business it was opened from.
+  const preview = previewed && previewed.business === active?.business_id ? previewed : null;
+  const filtered = !!(reason || age);
 
   const open = (b: BusinessProfile) => {
     setActiveId(b.business_id);
@@ -312,6 +321,7 @@ function VerificationQueue() {
         <span className="block min-w-0">
           <span className="block font-medium text-ink">{b.name}</span>
           <span className="block text-xs text-muted">{b.sector ?? NOT_AVAILABLE} · Updated {formatDateTime(b.updated_at)}</span>
+          {b.waiting_since && <span className="block text-xs text-warning">{waitingFor(b.waiting_since)}</span>}
         </span>
       ),
     },
@@ -331,6 +341,7 @@ function VerificationQueue() {
             onChange={(v) => { setBadge(v); setPage(1); setActiveId(null); setSelected([]); }}
             items={[
               { value: "awaiting", label: "Awaiting review", count: badge === "awaiting" ? q.data?.total : undefined },
+              { value: "escalated", label: "Escalated" },
               { value: "pending", label: "Badge pending" },
               { value: "not_verified", label: "Not verified" },
               { value: "verified", label: "Verified" },
@@ -339,7 +350,16 @@ function VerificationQueue() {
           />
         }
       />
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="mb-4 flex flex-wrap items-end gap-3 [&>div]:w-full sm:[&>div]:w-56" role="group" aria-label="Queue filters">
+        <Select label="Order" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }}
+          options={[{ value: "waiting", label: "Longest waiting first" }, { value: "updated", label: "Recently updated" }]} />
+        <Select label="Waiting on" value={reason} onChange={(e) => { setReason(e.target.value); setPage(1); }}
+          options={[{ value: "", label: "Anything" }, { value: "admin_review", label: "Administrator review" }, { value: "owner_action", label: "Business action" }, { value: "unreadable", label: "Unreadable file" }]} />
+        <Select label="Waiting at least" value={age} onChange={(e) => { setAge(e.target.value); setPage(1); }}
+          options={[{ value: "", label: "Any time" }, { value: "1", label: "1 day" }, { value: "3", label: "3 days" }, { value: "7", label: "7 days" }]} />
+        {filtered && <Button size="sm" variant="ghost" onClick={() => { setReason(""); setAge(""); setPage(1); }}>Clear filters</Button>}
+      </div>
+      <div className={preview ? "grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(14rem,1fr)_minmax(0,2fr)_minmax(0,2fr)]" : "grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"}>
         <DataTable
           caption="Businesses in the verification queue"
           columns={columns}
@@ -361,15 +381,20 @@ function VerificationQueue() {
               <Button size="sm" variant="danger" onClick={() => setBatch("reject")}>Reject selected</Button>
             </>
           }
-          empty={<EmptyState bordered={false} icon={FileCheck2} title={badge === "awaiting" ? "Queue is clear" : "No businesses here"} description={badge === "awaiting" ? "There are no verifications waiting for review." : undefined} />}
+          empty={<EmptyState bordered={false} icon={FileCheck2} title={filtered ? "Nothing matches these filters" : badge === "awaiting" ? "Queue is clear" : "No businesses here"} description={!filtered && badge === "awaiting" ? "There are no verifications waiting for review." : undefined} />}
           rowActions={(b) => (
             <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); open(b); }} aria-label={`Review ${b.name}`}>Review</Button>
           )}
           footer={q.data && q.data.total > 0 ? <Pagination inPanel page={q.data.page} size={q.data.size} total={q.data.total} onPage={(p) => { setPage(p); setActiveId(null); }} onSizeChange={(s) => { setSize(s); setPage(1); }} /> : undefined}
         />
-        <div ref={detailRef} className="scroll-mt-20 xl:sticky xl:top-20 xl:self-start">
+        {preview && (
+          <div className="min-w-0 2xl:sticky 2xl:top-20 2xl:self-start">
+            <PreviewPane key={preview.id} documentId={preview.id} label={preview.label} onClose={() => setPreviewed(null)} />
+          </div>
+        )}
+        <div ref={detailRef} className="min-w-0 scroll-mt-20 2xl:self-start">
           {active ? (
-            <Detail b={active} onDocumentSet={onSeen} onDecide={(decision) => setAction({ b: active, decision })} />
+            <Detail b={active} onEscalate={() => setEscalating(active)} onDocumentSet={onSeen} onPreview={(p) => setPreviewed({ ...p, business: active.business_id })} onDecide={(decision) => setAction({ b: active, decision })} />
           ) : items.length > 0 ? (
             <EmptyState icon={FileText} title="Select a business to review" description="Choose an item from the queue. Press J and K to move between items." />
           ) : null}
@@ -382,6 +407,14 @@ function VerificationQueue() {
         loading={override.isPending}
         onClose={() => setAction(null)}
         onConfirm={(v) => action && override.mutate({ ...action, v })}
+      />
+      <DecisionDialog
+        decision={escalating ? "escalate" : null}
+        title={escalating ? `Escalate ${escalating.name}` : ""}
+        confirmLabel="Escalate"
+        loading={escalate.isPending}
+        onClose={() => setEscalating(null)}
+        onConfirm={(v) => escalating && escalate.mutate({ b: escalating, v })}
       />
       <DecisionDialog
         decision={batch}

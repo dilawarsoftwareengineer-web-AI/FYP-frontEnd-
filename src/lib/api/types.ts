@@ -43,6 +43,8 @@ export interface BusinessProfile {
   average_rating?: number | null;
   review_count?: number | null;
   updated_at?: string | null;
+  /** Admin verification queue only: the oldest undecided upload. */
+  waiting_since?: string | null;
 }
 
 export type BusinessProfileInput = Pick<

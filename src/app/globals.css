@@ -58,16 +58,17 @@
 }
 
 @theme {
-  /* Brand constants used by the public marketing pages */
-  --color-violet: #7026c8;
-  --color-lavender: #b58aef;
-  --color-champagne: #f4d8b9;
-  --color-navy: #101323;
-  --color-navy-hover: #1d2038;
-  --color-navy-active: #2e2352;
-  --color-navy-border: #272a42;
-  --color-navy-text: #cbcee0;
-  --color-navy-label: #9a9db8;
+  /* Brand constants: navy structure, emerald highlight on navy, violet for AI content */
+  --color-navy: #0b172a;
+  --color-navy-hover: #14264a;
+  --color-navy-active: #1b3361;
+  --color-navy-border: #1f3355;
+  --color-navy-text: #d3ddee;
+  --color-navy-label: #9fb0ca;
+  --color-highlight: #34d399;
+  --color-ai: light-dark(#7c3aed, #b79af0);
+  --color-tier-gold: light-dark(#755800, #e9cd7a);
+  --color-tier-gold-bg: light-dark(#faf0d2, #38301a);
 
   /* Typography */
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -89,9 +90,9 @@
 
   /* Shadows: floating layers only */
   --shadow-xs: 0 1px 2px rgb(16 19 35 / 0.05);
-  --shadow-sm: 0 1px 2px rgb(16 19 35 / 0.05), 0 6px 20px rgb(56 30 100 / 0.06);
-  --shadow-md: 0 8px 24px rgb(56 30 100 / 0.12), 0 1px 3px rgb(16 19 35 / 0.06);
-  --shadow-lg: 0 24px 64px rgb(30 14 66 / 0.24), 0 2px 8px rgb(16 19 35 / 0.08);
+  --shadow-sm: 0 1px 2px rgb(16 19 35 / 0.05), 0 6px 20px rgb(11 23 42 / 0.06);
+  --shadow-md: 0 8px 24px rgb(11 23 42 / 0.12), 0 1px 3px rgb(16 19 35 / 0.06);
+  --shadow-lg: 0 24px 64px rgb(11 23 42 / 0.24), 0 2px 8px rgb(16 19 35 / 0.08);
 
   /* Motion */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -155,54 +156,29 @@
 
 /* ---------------------------------------------------------------- Brand surfaces */
 
-/* Hero gradient: champagne -> lavender -> royal violet -> midnight. Stops are in px around --split,
-   the line where the headline changes from navy to white, so both halves keep their contrast. */
+/* Navy hero with a soft emerald glow. */
 @utility vb-hero {
-  --split: 184px;
   color: #fff;
   background:
-    radial-gradient(520px 420px at 0% 0%, rgb(244 216 185 / 0.95), transparent 70%),
-    linear-gradient(177deg,
-      #f4d8b9 0px,
-      #e5c4d4 calc(var(--split) - 120px),
-      #bd93ea calc(var(--split) - 50px),
-      #8a45d4 calc(var(--split) + 6px),
-      #6c27c2 calc(var(--split) + 90px),
-      #5824a8 calc(var(--split) + 260px),
-      #31175f calc(var(--split) + 520px),
-      #101323 100%);
-  @media (min-width: 48rem) { --split: 248px; }
-  @media (min-width: 64rem) {
-    --split: 290px;
-    background:
-      radial-gradient(620px 520px at 0% 0%, rgb(244 216 185 / 0.95), transparent 70%),
-      radial-gradient(44% 62% at 76% 52%, #6c27c2 0%, rgb(88 36 168 / 0.92) 40%, transparent 100%),
-      linear-gradient(177deg,
-        #f4d8b9 0px,
-        #e5c4d4 calc(var(--split) - 170px),
-        #bd93ea calc(var(--split) - 60px),
-        #8a45d4 calc(var(--split) + 8px),
-        #6c27c2 calc(var(--split) + 100px),
-        #46208a calc(var(--split) + 300px),
-        #101323 100%);
-  }
+    radial-gradient(48% 70% at 82% 30%, rgb(52 211 153 / 0.2), transparent 70%),
+    radial-gradient(40% 60% at 0% 100%, rgb(37 99 235 / 0.16), transparent 70%),
+    #0b172a;
 }
 
 /* Soft wash behind the title of inner public pages. */
 @utility vb-wash {
   background:
-    radial-gradient(60% 120% at 0% 0%, rgb(244 216 185 / 0.75), transparent 70%),
-    radial-gradient(55% 130% at 100% 0%, rgb(181 138 239 / 0.42), transparent 70%),
+    radial-gradient(60% 120% at 0% 0%, color-mix(in srgb, #34d399 16%, transparent), transparent 70%),
+    radial-gradient(55% 130% at 100% 0%, color-mix(in srgb, #2563eb 10%, transparent), transparent 70%),
     var(--color-page);
 }
 
-/* Deep violet band (closing call to action). */
+/* Navy band (closing call to action). */
 @utility vb-deep {
   color: #fff;
   background:
-    radial-gradient(60% 90% at 85% 0%, rgb(112 38 200 / 0.85), transparent 70%),
-    radial-gradient(40% 70% at 0% 100%, rgb(181 138 239 / 0.3), transparent 70%),
-    #101323;
+    radial-gradient(60% 90% at 85% 0%, rgb(52 211 153 / 0.22), transparent 70%),
+    #0b172a;
 }
 
 @keyframes vb-float {

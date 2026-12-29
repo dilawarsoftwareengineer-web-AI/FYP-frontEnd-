@@ -8,6 +8,8 @@ import { businessApi } from "@/lib/api/endpoints";
 import { ApiError, errorMessage } from "@/lib/api/client";
 import type { FinancialRecord } from "@/lib/api/types";
 import { useMyBusiness } from "@/lib/hooks/use-my-business";
+import { SetupProgress } from "@/components/onboarding/setup-progress";
+import { useBusinessSetup } from "@/components/onboarding/use-setup-steps";
 import { validateFinancial } from "@/lib/validation";
 import { KpiGrid, KpiTile, PageHeader, Table, Td } from "@/components/shared/misc";
 import { FileSpreadsheet } from "lucide-react";
@@ -105,6 +107,7 @@ function RecordDialog({ initial, existing, startup, onClose }: { initial: Financ
 
 export default function FinancialsPage() {
   const biz = useMyBusiness();
+  const setup = useBusinessSetup();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<{ rec: FinancialRecord; existing: boolean } | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
@@ -154,6 +157,7 @@ export default function FinancialsPage() {
         description="Year-wise figures used for charts, ranking and analytics. One record per year."
         actions={<Button onClick={() => setEditing({ rec: blank(nextYear()), existing: false })} disabled={!biz.data}>Add year</Button>}
       />
+      {setup && <SetupProgress steps={setup} current="financials" />}
       <div className="space-y-4">
         {biz.isError ? (
           <ErrorState title="Could not load your business profile" error={biz.error} onRetry={() => biz.refetch()} />

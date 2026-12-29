@@ -79,6 +79,9 @@ export function BusinessOverview() {
     { done: b.badge === "verified", label: "Earn the Verified badge", href: "/dashboard/verification" },
   ];
 
+  // The one thing to do next: a rejected file first, then the first unfinished step.
+  const nextStep = badDocs > 0 ? null : steps.find((s) => !s.done);
+
   return (
     <>
       {header(
@@ -96,6 +99,13 @@ export function BusinessOverview() {
             tone="warning"
             title={`${badDocs} ${badDocs === 1 ? "document needs" : "documents need"} to be re-uploaded.`}
             action={<Link href="/dashboard/verification" className={buttonClasses("secondary", "sm")}>Review</Link>}
+          />
+        )}
+        {nextStep && !financials.isPending && !verification.isPending && (
+          <InlineAlert
+            tone="info"
+            title={`Next: ${nextStep.label}`}
+            action={<Link href={nextStep.href} className={buttonClasses("primary", "sm")}>Continue</Link>}
           />
         )}
         <KpiGrid cols={4}>

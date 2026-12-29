@@ -81,9 +81,20 @@ export function RatingLabel({ value }: { value: number | null | undefined }) {
   return <span className="tabular whitespace-nowrap">{value.toFixed(1)} / 5</span>;
 }
 
+/** Muted gold, blue and emerald. The label always carries the meaning, so colour is never the only cue. */
+const TIER_STYLE: Record<string, string> = {
+  tier_1: "bg-tier-gold-bg text-tier-gold",
+  tier_2: "bg-info-bg text-info",
+  tier_3: "bg-primary-subtle text-primary",
+};
+
 export function TierBadge({ tier }: { tier: string | null | undefined }) {
-  if (!tier) return <span className="text-xs text-muted">No tier</span>;
-  return <Badge tone="neutral">{humanize(tier)}</Badge>;
+  if (!tier) return <span className="text-xs text-muted">Awaiting classification</span>;
+  return (
+    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold", TIER_STYLE[tier] ?? "bg-subtle text-ink-2")}>
+      {humanize(tier)}
+    </span>
+  );
 }
 
 const STATUS_TONE: Record<string, BadgeTone> = {

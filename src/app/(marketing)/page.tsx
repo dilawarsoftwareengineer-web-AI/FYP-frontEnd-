@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, BarChart3, FileCheck2, FileText, Gauge, KeyRound, Lock, ScrollText, ShieldCheck, Target, Trash2 } from "lucide-react";
-import { Orbit } from "@/components/brand/orbit";
+import { BridgeLines } from "./_components/bridge-lines";
+import { HeroPreview } from "./_components/hero-preview";
 import { buttonClasses } from "@/components/ui/button";
-import { BulletList, CtaPair, FeatureRows, MSection, SectionHeading, Steps, type Feature } from "./_components/marketing";
+import { CtaPair, FeatureRows, MSection, SectionHeading, Steps, type Feature } from "./_components/marketing";
 import { FaqAccordion } from "./_components/faq-accordion";
 import { FAQ_HOME } from "./_components/faq-data";
 
@@ -41,6 +42,31 @@ const CAPABILITIES = [
   { icon: FileText, label: "PDF diagnostic report" },
 ];
 
+const WALKTHROUGHS = [
+  {
+    title: "For businesses",
+    href: "/for-businesses",
+    link: "Learn more for businesses",
+    steps: [
+      ["Build your profile", "Add your company, industry, location and the funding you need."],
+      ["Add financial records", "Revenue, profit, expenses and cash for each year."],
+      ["Verify your documents", "Upload registration, tax and CNIC documents and follow their review."],
+      ["Meet investors", "See who your visibility allows and reply to introduction requests."],
+    ],
+  },
+  {
+    title: "For investors",
+    href: "/for-investors",
+    link: "Learn more for investors",
+    steps: [
+      ["Set your preferences", "Choose sectors, stages and your ticket range."],
+      ["Review recommendations", "Each one says why it matches."],
+      ["Compare and save", "Put businesses side by side using their reported figures."],
+      ["Start a conversation", "Message a business once you are matched or it accepts your request."],
+    ],
+  },
+];
+
 const SECURITY = [
   { icon: Lock, title: "Encrypted storage", body: "Documents are encrypted at rest; messages are end-to-end encrypted." },
   { icon: KeyRound, title: "Role-based access", body: "Business, investor and admin roles see only what they are allowed to. Sessions use HttpOnly cookies." },
@@ -51,34 +77,34 @@ const SECURITY = [
 export default function HomePage() {
   return (
     <>
-      <section aria-labelledby="hero-title" className="vb-hero -mt-[65px] overflow-hidden lg:-mt-[73px]">
-        <div className="mx-auto max-w-(--container-content) px-4 pt-24 sm:px-6 md:pt-[120px] lg:px-8 lg:pt-[152px]">
-          <div className="grid items-start gap-12 pb-14 lg:grid-cols-[1.08fr_1fr] lg:gap-8 lg:pb-20">
+      <section aria-labelledby="hero-title" className="vb-hero relative overflow-hidden">
+        <BridgeLines />
+        <div className="relative mx-auto max-w-(--container-content) px-4 pt-12 sm:px-6 lg:px-8 lg:pt-20">
+          <div className="grid items-center gap-10 pb-12 lg:grid-cols-[1.15fr_1fr] lg:pb-16">
             <div className="vb-rise">
-              <h1 id="hero-title" className="text-[2rem] leading-[2.5rem] min-[375px]:text-[2.25rem] min-[375px]:leading-[2.875rem] font-extrabold tracking-tight md:text-[3.5rem] md:leading-[3.875rem] lg:text-[3.25rem] lg:leading-[4.375rem] xl:text-[3.5rem] xl:leading-[4.25rem]">
-                <span className="block max-w-[11.5em] text-navy">Where Ambitious Businesses</span>{" "}
-                <span className="block max-w-[13em] text-white">Meet Their Next Investment Opportunity.</span>
+              <h1 id="hero-title" className="max-w-[13em] text-[2.25rem] font-extrabold leading-[1.12] tracking-tight text-white md:text-[3.5rem] xl:text-[4rem]">
+                Where promising businesses meet the right investors.
               </h1>
-              <p className="mt-6 max-w-xl text-md text-white/90 sm:text-lg sm:leading-8">
-                Discover verified businesses, intelligent investment opportunities and data-driven connections through one unified investment platform.
+              <p className="mt-6 max-w-xl text-md text-navy-text sm:text-lg sm:leading-8">
+                Discover emerging businesses across Pakistan, review their credentials and connect through personalized recommendations.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link href="/explore" className={buttonClasses("primary", "lg", "h-13 bg-navy px-7 shadow-[0_14px_34px_rgb(16_19_35/0.45)] hover:-translate-y-0.5 hover:bg-navy-hover active:bg-navy-active focus-visible:outline-white")}>
-                  Explore Opportunities
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link href="/explore" className={buttonClasses("primary", "lg", "h-12 bg-highlight px-7 text-navy hover:bg-highlight/90 active:bg-highlight/80 focus-visible:outline-white")}>
+                  Explore Businesses
                   <ArrowRight aria-hidden />
                 </Link>
-                <Link href="/register" className={buttonClasses("secondary", "lg", "h-13 border-white/40 bg-white/10 px-7 text-white backdrop-blur-sm hover:bg-white/20 active:bg-white/25 focus-visible:outline-white")}>
-                  Join Venture Bridge
+                <Link href="/register?role=business" className={buttonClasses("secondary", "lg", "h-12 border-white/35 bg-transparent px-7 text-white hover:bg-white/10 active:bg-white/15 focus-visible:outline-white")}>
+                  Raise Funding
                 </Link>
               </div>
-              <p className="mt-5 text-sm text-white/75">VentureBridge does not guarantee funding or returns.</p>
+              <p className="mt-5 text-sm text-navy-label">VentureBridge does not guarantee funding or returns.</p>
             </div>
-            <Orbit className="max-w-[min(100%,540px)] lg:-mt-12" />
+            <HeroPreview />
           </div>
-          <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t border-white/15 py-7 text-sm font-semibold text-white/80 lg:justify-between" aria-label="Platform capabilities">
+          <ul className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 border-t border-white/15 py-6 text-sm font-semibold text-navy-text lg:justify-between" aria-label="Platform capabilities">
             {CAPABILITIES.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-2.5">
-                <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+                <Icon className="size-5 text-highlight" strokeWidth={1.75} aria-hidden />
                 {label}
               </li>
             ))}
@@ -100,36 +126,27 @@ export default function HomePage() {
       </MSection>
 
       <MSection tone="page" labelledBy="audience-title">
-        <h2 id="audience-title" className="sr-only">Who it is for</h2>
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">
-            <h3 className="text-lg font-semibold text-ink">For businesses</h3>
-            <BulletList
-              items={[
-                "Record year-wise revenue, profit, expenses and cash balance",
-                "Verify registration, tax and CNIC documents",
-                "Download a Fundability Diagnostic Report",
-                "Discover investors whose visibility allows it",
-              ]}
-            />
-            <Link href="/for-businesses" className={buttonClasses("secondary", "md", "mt-6")}>
-              Learn more for businesses
-            </Link>
-          </div>
-          <div className="rounded-lg border border-border bg-surface p-6 sm:p-8">
-            <h3 className="text-lg font-semibold text-ink">For investors</h3>
-            <BulletList
-              items={[
-                "Set sectors, stages and ticket size once",
-                "Get ranked recommendations with reasons",
-                "Filter and compare businesses side by side",
-                "Control who can see your profile",
-              ]}
-            />
-            <Link href="/for-investors" className={buttonClasses("secondary", "md", "mt-6")}>
-              Learn more for investors
-            </Link>
-          </div>
+        <h2 id="audience-title" className="text-xl font-bold tracking-tight text-ink sm:text-2xl">Your path, step by step</h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {WALKTHROUGHS.map((w) => (
+            <div key={w.title} className="flex flex-col rounded-lg border border-border bg-surface p-6 sm:p-8">
+              <h3 className="text-lg font-semibold text-ink">{w.title}</h3>
+              <ol className="mt-4 space-y-4">
+                {w.steps.map(([title, body], i) => (
+                  <li key={title} className="flex gap-3">
+                    <span aria-hidden className="tabular flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-sm font-semibold text-primary">{i + 1}</span>
+                    <span>
+                      <span className="block text-base font-semibold text-ink">{title}</span>
+                      <span className="block text-base text-ink-2">{body}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-auto pt-6">
+                <Link href={w.href} className={buttonClasses("secondary", "md")}>{w.link}</Link>
+              </div>
+            </div>
+          ))}
         </div>
       </MSection>
 

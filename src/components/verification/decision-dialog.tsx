@@ -67,12 +67,12 @@ export function DecisionDialog({ decision, title, confirmLabel, loading, interna
           options={Object.entries(REASON_CODES[decision]).map(([value, label]) => ({ value, label }))}
         />
         <Textarea
-          label="Note to the business"
+          label={decision === "escalate" ? "Why it needs another look (reviewers only)" : "Note to the business"}
           value={note}
           onChange={(e) => setNote(e.target.value)}
           error={touched && note.trim().length < 5 ? "Write at least 5 characters." : undefined}
         />
-        {internal && <Textarea label="Internal note (reviewers only, optional)" value={privateNote} onChange={(e) => setPrivateNote(e.target.value)} />}
+        {internal && decision !== "escalate" && <Textarea label="Internal note (reviewers only, optional)" value={privateNote} onChange={(e) => setPrivateNote(e.target.value)} />}
       </div>
     </Dialog>
   );

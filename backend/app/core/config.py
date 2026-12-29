@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     qwen_max_retries: int = Field(default=2, ge=0, le=5)
     qwen_allow_cloud: bool = False
     fbr_atl_mode: Literal["off", "manual_import"] = "manual_import"  # nothing is fetched from FBR
+    secp_remote_lookup: bool = False  # no authorised service yet; see app/trust/secp_connector.py
     secp_approved_hosts: str = ""  # exact hosts, comma separated; empty until confirmed from a real certificate
     fbr_atl_max_age_days: int = Field(default=14, ge=1)  # suggested; older releases are inconclusive
 
