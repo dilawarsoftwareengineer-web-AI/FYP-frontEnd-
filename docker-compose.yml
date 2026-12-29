@@ -45,11 +45,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-venturebridge}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-venturebridge}
       MONGO_URL: mongodb://${MONGO_USER:-venturebridge}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
-      STORAGE_DIR: /app/storage
       JOB_RUNNER: external
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*' --timeout-graceful-shutdown 20"]
-    volumes:
-      - storage:/app/storage
+    # uploads are held in memory while they are checked; nothing is kept in the container
+    tmpfs: ["/tmp:size=256m"]
     depends_on:
       postgres: { condition: service_healthy }
       mongo: { condition: service_healthy }
@@ -67,11 +66,10 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-venturebridge}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-venturebridge}
       MONGO_URL: mongodb://${MONGO_USER:-venturebridge}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
-      STORAGE_DIR: /app/storage
       JOB_RUNNER: external
     command: ["python", "-m", "app.jobs.worker"]
-    volumes:
-      - storage:/app/storage
+    # uploads are held in memory while they are checked; nothing is kept in the container
+    tmpfs: ["/tmp:size=256m"]
     depends_on:
       backend: { condition: service_healthy }
     healthcheck:
@@ -103,6 +101,7 @@ services:
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
+    tmpfs: ["/var/cache/nginx"]   # request bodies are buffered in memory, never on disk
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/security-headers.conf:/etc/nginx/snippets/security-headers.conf:ro
@@ -117,4 +116,3 @@ services:
 volumes:
   pgdata:
   mongodata:
-  storage:

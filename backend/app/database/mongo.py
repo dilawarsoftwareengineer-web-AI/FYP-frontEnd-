@@ -1,9 +1,11 @@
-"""MongoDB 7 integration (SDS SI-2 / ADR-2): analytics events, application logs, audit mirror.
+"""MongoDB 7 integration (SDS SI-2 / ADR-2): the connection, analytics events, application logs, audit mirror.
+
+Uploaded files live here too (``app.storage.service``); that code refuses to work without a connection.
 
 Design:
-- Optional. When MONGO_URL is unset, pymongo is not installed, or the server is
-  unreachable, every call is a no-op that returns False and the failure is
-  logged once per back-off window. Core functions never depend on MongoDB.
+- MONGO_URL is required by ``Settings``. Event, log and audit-mirror writes are
+  best effort: while the server is unreachable they return False and the failure is
+  logged once per back-off window.
 - Append-only collections: `analytics_events`, `app_logs`, `audit_logs`.
 - Retention by TTL indexes: app_logs 90 days, audit_logs >= 365 days,
   analytics_events 365 days (SDS 4.6).

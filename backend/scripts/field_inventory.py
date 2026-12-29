@@ -15,7 +15,8 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _scratch = tempfile.mkdtemp(prefix="vb-inventory-")
 os.environ.update(ENVIRONMENT="test", DATABASE_URL=f"sqlite:///{_scratch}/inventory.db".replace("\\", "/"),
-                  STORAGE_DIR=_scratch, SMTP_HOST="")
+                  SMTP_HOST="")
+os.environ.setdefault("MONGO_URL", "mongodb://127.0.0.1:27018")  # settings require it; the inventory never connects
 
 from app.database.session import Base  # noqa: E402
 from app.main import app  # noqa: E402

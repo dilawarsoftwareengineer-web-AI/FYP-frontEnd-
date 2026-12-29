@@ -150,6 +150,21 @@ def postgres_step(run: Run, python: str) -> None:
         docker("rm", "-f", "-v", name, check=False)
 
 
+def start_test_mongo() -> str | None:
+    """A throwaway MongoDB for every backend step: uploads are stored there. Returns its container name."""
+    if not docker_available():
+        return None
+    name, port = f"{PREFIX}-testdb", free_port()
+    docker("rm", "-f", "-v", name, check=False)
+    docker("run", "-d", "--name", name, "-p", f"127.0.0.1:{port}:27017", "mongo:7")
+    for _ in range(60):
+        if docker("exec", name, "mongosh", "--quiet", "--eval", "db.runCommand({ping:1})", check=False).returncode == 0:
+            break
+        time.sleep(1)
+    os.environ["VB_TEST_MONGO_URL"] = os.environ["MONGO_URL"] = f"mongodb://127.0.0.1:{port}"
+    return name
+
+
 def mongo_step(run: Run, python: str) -> None:
     """The audit-log mirror is tested against a real, throwaway MongoDB."""
     if not docker_available():
@@ -214,14 +229,18 @@ def browser_step(run: Run, browsers: list[str]) -> None:
     server = subprocess.Popen([exe("node"), str(ROOT / "node_modules" / "next" / "dist" / "bin" / "next"), "start", "-p", str(web_port)],
                               cwd=ROOT, stdout=server_log, stderr=subprocess.STDOUT, env={**os.environ, **build_env})
     container, volume = f"{PREFIX}-backend", f"{PREFIX}-data"
+    network, web_mongo = f"{PREFIX}-net", f"{PREFIX}-web-mongo"
+    docker("network", "create", network, check=False)
     try:
         wait_http(web)
         for browser in browsers:
             password = "Vv1!" + secrets.token_urlsafe(16)
             docker("rm", "-f", container, check=False)
             docker("volume", "rm", "-f", volume, check=False)
+            docker("rm", "-f", "-v", web_mongo, check=False)  # a fresh database for each browser
+            docker("run", "-d", "--name", web_mongo, "--network", network, "mongo:7")
             env = {"ENVIRONMENT": "development", "SECRET_KEY": secrets.token_hex(32), "DATABASE_URL": "sqlite:////app/storage/verify.db",
-                   "STORAGE_DIR": "/app/storage/files", "CORS_ORIGINS": web, "FRONTEND_URL": web, "COOKIE_SECURE": "false",
+                   "MONGO_URL": f"mongodb://{web_mongo}:27017", "CORS_ORIGINS": web, "FRONTEND_URL": web, "COOKIE_SECURE": "false",
                    "JOB_RUNNER": "inprocess",
                    # a slow stand-in model (scripts/stub_model.py) so Stop and Retry can be driven; not a quality test
                    "ASSISTANT_PROVIDER": "openai", "OPENAI_API_KEY": "stand-in", "OPENAI_BASE_URL": "http://127.0.0.1:9009/v1",
@@ -229,7 +248,7 @@ def browser_step(run: Run, browsers: list[str]) -> None:
                    "DEMO_ADMIN_PASSWORD": password, "DEMO_BUSINESS_PASSWORD": password, "DEMO_INVESTOR_PASSWORD": password}
             flags = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
             docker("run", "-d", "--name", container, "-p", f"127.0.0.1:{api_port}:8000", "-v", f"{BACKEND}:/code:ro",
-                   "-v", f"{volume}:/app/storage", "-w", "/code", *flags, image)
+                   "--network", network, "-v", f"{volume}:/app/storage", "-w", "/code", *flags, image)
             wait_http(f"{api}/api/health")
             docker("exec", "-d", container, "python", "-m", "scripts.stub_model")
             if not run.step(f"seed-{browser}", [exe("docker"), "exec", container, "python", "-m", "scripts.seed_demo", "--pipeline"]):
@@ -255,6 +274,8 @@ def browser_step(run: Run, browsers: list[str]) -> None:
             fh.write(got.stdout + got.stderr)
         docker("rm", "-f", container, check=False)
         docker("volume", "rm", "-f", volume, check=False)
+        docker("rm", "-f", "-v", web_mongo, check=False)
+        docker("network", "rm", network, check=False)
         server.terminate()
         server_log.close()
 
@@ -342,6 +363,9 @@ def main() -> int:
         print(f"Install the backend dependencies or set VB_PYTHON. See {DOCS / 'VERIFY.md'}")
     if not (ROOT / "node_modules").exists() or not node():
         run.skip("frontend", "Node or node_modules is missing (run npm ci)")
+    test_mongo = start_test_mongo()
+    if not test_mongo and not os.environ.get("VB_TEST_MONGO_URL"):
+        print("Start Docker, or set VB_TEST_MONGO_URL: the backend tests need MongoDB.")
     run.step("collect", [python, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"], cwd=BACKEND)
     pytest_step(run, "backend", python, ["tests"])
     subprocess.run([exe("git"), "checkout", "--", "backend/tests/intelligence/recommendation_perf.json"], cwd=ROOT, capture_output=True)
@@ -362,6 +386,8 @@ def main() -> int:
         browser_step(run, [b.strip() for b in args.browsers.split(",") if b.strip()])
 
     fields = field_coverage(run, python)
+    if test_mongo:
+        docker("rm", "-f", "-v", test_mongo, check=False)
     rows = report.build_rows(report.load_requirements(DOCS / "requirements.json"), run.results)
     headline, code = report.verdict(rows, run.suites, args.fast)
     report.write_matrix(rows, DOCS / "REQUIREMENTS_MATRIX.csv")

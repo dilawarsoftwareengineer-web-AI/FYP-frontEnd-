@@ -49,6 +49,9 @@ jobs:
       mongo:
         image: mongo:7
         ports: ["27017:27017"]
+    env:
+      MONGO_URL: mongodb://localhost:27017          # required: uploaded files are stored in MongoDB
+      VB_TEST_MONGO_URL: mongodb://localhost:27017
     defaults:
       run: { working-directory: backend }
     steps:
@@ -65,8 +68,6 @@ jobs:
           DATABASE_URL: postgresql+psycopg://ci:ci_only_password@localhost:5432/venturebridge_test
       - name: Tests
         run: pytest -q --cov=app --cov-report=term
-        env:
-          VB_TEST_MONGO_URL: mongodb://localhost:27017
       - name: Data-layer and core tests on PostgreSQL
         run: |
           psql postgresql://ci:ci_only_password@localhost:5432/venturebridge_test -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"

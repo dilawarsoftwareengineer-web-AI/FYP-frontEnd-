@@ -72,5 +72,5 @@ docker run -d --name vbvision --network vbvision-net --memory 2200m --memory-swa
 ```
 
 Then run `python -m scripts.evaluate_documents OUT.md` in the backend image on the same network, with
-`QWEN_MODE=local`, `QWEN_BASE_URL=http://vbvision:8080/v1`, `QWEN_VISION_MODEL=Qwen2-VL-2B-Instruct-Q4_K_M`,
+`MONGO_URL` (any valid address), `QWEN_MODE=local`, `QWEN_BASE_URL=http://vbvision:8080/v1`, `QWEN_VISION_MODEL=Qwen2-VL-2B-Instruct-Q4_K_M`,
 `QWEN_TIMEOUT_SECONDS=600` and `QWEN_MAX_RETRIES=0`.

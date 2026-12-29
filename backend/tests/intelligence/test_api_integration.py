@@ -19,7 +19,6 @@ from app.security.tokens import create_access_token  # noqa: E402
 def env(monkeypatch, tmp_path):
     for k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY", "ASSISTANT_PROVIDER"):
         monkeypatch.delenv(k, raising=False)
-    monkeypatch.setattr(settings, "storage_dir", str(tmp_path / "store"))
     eng = make_engine(f"sqlite:///{tmp_path / 't.db'}")
     Base.metadata.create_all(eng)
     S = sessionmaker(bind=eng, autoflush=False, expire_on_commit=False)

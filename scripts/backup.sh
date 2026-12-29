@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Daily backup of PostgreSQL, MongoDB and uploaded document storage (RPO <= 24h when run from cron).
+# Daily backup of PostgreSQL and MongoDB, which includes the uploaded files (RPO <= 24h when run from cron).
+# PostgreSQL is dumped first, so every file it refers to is in the MongoDB dump taken after it.
 # Usage: scripts/backup.sh   (run from repo root, compose stack running)
 set -eu
 export MSYS_NO_PATHCONV=1  # Git Bash on Windows would rewrite /app inside the container
@@ -17,9 +18,6 @@ docker compose exec -T postgres pg_dump -U "${POSTGRES_USER:-venturebridge}" -d 
 echo "[backup] mongo -> $OUT/mongo.archive.gz"
 docker compose exec -T mongo mongodump --quiet --archive --gzip \
   -u "${MONGO_USER:-venturebridge}" -p "${MONGO_PASSWORD}" --authenticationDatabase admin > "$OUT/mongo.archive.gz"
-
-echo "[backup] storage -> $OUT/storage.tar.gz"
-docker compose exec -T backend tar -C /app -czf - storage > "$OUT/storage.tar.gz"
 
 ( cd "$OUT" && sha256sum * > SHA256SUMS )
 find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -mtime +"$RETENTION" -exec rm -rf {} +

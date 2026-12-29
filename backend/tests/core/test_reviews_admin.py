@@ -75,7 +75,7 @@ def test_encrypted_storage_and_admin_download(db):
     _, bp = business_client()
     pdf = b"%PDF-1.4\n synthetic test document \n%%EOF"
     stored = storage.save_upload(pdf, "doc.pdf")
-    raw = (storage._root() / f"{stored.storage_key}.bin").read_bytes()
+    raw = storage.get_blob(stored.storage_key)
     assert b"synthetic test document" not in raw
     assert storage.read_bytes(stored.storage_key) == pdf
     db.add(VerificationDocument(business_id=bp["id"], doc_type="registration", original_filename="doc.pdf", storage_key=stored.storage_key,

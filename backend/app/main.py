@@ -29,9 +29,7 @@ MODULES = ["auth", "businesses", "investors", "search", "messaging", "notificati
 def create_app() -> FastAPI:
     validate_runtime(settings)  # raises StartupConfigError on fatal misconfiguration
     TierConfig.from_env()  # raises ValueError on invalid ranking weights or thresholds
-    if settings.mongo_url:
-        handler = mongo.MongoLogHandler(level=logging.WARNING)
-        logging.getLogger("venturebridge").addHandler(handler)
+    logging.getLogger("venturebridge").addHandler(mongo.MongoLogHandler(level=logging.WARNING))
     app = FastAPI(title=settings.app_name, version="1.0.0",
                   docs_url=None if settings.environment == "production" else "/docs",
                   redoc_url=None, openapi_url=None if settings.environment == "production" else "/openapi.json")
@@ -80,8 +78,9 @@ def create_app() -> FastAPI:
             db.execute(text("SELECT 1"))
         except Exception:  # noqa: BLE001
             db_ok = False
-        return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "unavailable",
-                "mongodb": mongo.status(),
+        files = mongo.status()
+        return {"status": "ok" if db_ok and files == "ok" else "degraded", "database": "ok" if db_ok else "unavailable",
+                "mongodb": files,
                 "modules": {"loaded": app.state.loaded_modules, "missing": app.state.missing_modules}}
 
     return app

@@ -75,7 +75,7 @@ def test_account_deletion_removes_documents_files_and_user(db):
     d = _doc(db, b)
     keys = [d.storage_key, d.ocr_text_ref]
     bid = b.id
-    assert all(storage._path(k).exists() for k in keys)
+    assert all(storage.exists(k) for k in keys)
 
     assert c.post("/api/account/deletion", json={"password": "wrong-password"}).status_code == 400
     r = c.post("/api/account/deletion", json={"password": PASSWORD})
@@ -90,7 +90,7 @@ def test_account_deletion_removes_documents_files_and_user(db):
     assert db.scalar(select(User).where(User.email == "biz@example.com")) is None
     assert db.get(BusinessProfile, bid) is None
     assert db.scalars(select(VerificationDocument)).all() == []
-    assert not any(storage._path(k).exists() for k in keys)
+    assert not any(storage.exists(k) for k in keys)
     # Session is dead: the account no longer exists.
     assert c.get("/api/auth/me").status_code == 401
     # Audit evidence retained without personal data.
@@ -137,7 +137,7 @@ def test_business_document_purge_resets_badge(db):
     db.expire_all()
     b = db.get(BusinessProfile, bid)
     assert b.badge == "not_verified" and b.trust_score is None
-    assert not storage._path(doc_key).exists()
+    assert not storage.exists(doc_key)
 
 
 def test_investor_cannot_purge_documents():
@@ -154,7 +154,7 @@ def test_retention_purges_old_audit_and_orphans(db, tmp_path):
     out = privacy.run_retention(db, sweep_min_age_hours=0)
     assert out["audit_logs_purged"] == 1
     assert out["orphan_files_removed"] >= 1
-    assert not storage._path(orphan).exists()
+    assert not storage.exists(orphan)
     assert [a.action for a in db.scalars(select(AuditLog))] == ["new"]
 
 
@@ -164,12 +164,11 @@ def test_purge_command_dry_run(capsys):
     assert '"pending_deletion_requests": 0' in capsys.readouterr().out
 
 
-# ------------------------------------------------------------------ MongoDB fallback
-def test_mongo_absent_is_graceful(monkeypatch):
-    monkeypatch.setattr(settings, "mongo_url", None)
-    mongo.reset()
-    assert mongo.log_event("profile_view", 1) is False
-    assert mongo.status() == "disabled"
+# ------------------------------------------------------------------ MongoDB
+def test_settings_refuse_a_missing_mongo_url(monkeypatch):
+    monkeypatch.delenv("MONGO_URL", raising=False)
+    with pytest.raises(ValueError, match="MONGO_URL is required"):
+        Settings(_env_file=None)
 
 
 def test_mongo_unreachable_is_graceful(monkeypatch):
@@ -189,11 +188,11 @@ def test_scrub_removes_sensitive_keys():
 
 
 # ------------------------------------------------------------------ startup validation
-def test_startup_rejects_sqlite_in_production(tmp_path):
+def test_startup_rejects_sqlite_in_production():
     import base64, os
     k = base64.b64encode(os.urandom(32)).decode()
     cfg = Settings(environment="production", secret_key="x" * 40, message_encryption_key=k, storage_encryption_key=k,
-                   cookie_secure=True, database_url="sqlite:///x.db", storage_dir=str(tmp_path), _env_file=None)
+                   cookie_secure=True, database_url="sqlite:///x.db", _env_file=None)
     with pytest.raises(StartupConfigError):
         validate_runtime(cfg)
     ok = cfg.model_copy(update={"database_url": "postgresql+psycopg://u:p@h/db"})

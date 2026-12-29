@@ -14,7 +14,7 @@ RUN pip install --upgrade pip \
  && if [ -f requirements-ml.txt ]; then pip install -r requirements-ml.txt; fi
 COPY . .
 RUN useradd --create-home --uid 1001 appuser \
- && mkdir -p /app/storage && chown -R appuser:appuser /app
+ && chown -R appuser:appuser /app
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

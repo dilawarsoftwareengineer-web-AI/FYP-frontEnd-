@@ -93,7 +93,6 @@ class Settings(BaseSettings):
     # base64-encoded 32-byte keys (AES-256-GCM)
     message_encryption_key: str | None = None
     storage_encryption_key: str | None = None
-    storage_dir: str = "./storage_private"
     max_upload_mb: int = 10
 
     trust_score_verified_threshold: int = 70
@@ -103,8 +102,8 @@ class Settings(BaseSettings):
     model_timeout_seconds: float = Field(default=10.0, gt=0)
     runway_warning_months: float = 6.0  # FR-10.3: warn when runway falls below this
 
-    # MongoDB 7 (SDS SI-2: analytics events, application logs, audit trail mirror).
-    # Optional: when unset or unreachable the app keeps working (failure logged).
+    # MongoDB 7: required. Holds uploaded files (GridFS), analytics events, application logs and the audit mirror.
+    # While it is unreachable, file features answer 503; event and log writes are skipped and logged.
     mongo_url: str | None = None
     mongo_db: str = "venturebridge"
     mongo_timeout_ms: int = 2000
@@ -146,7 +145,9 @@ class Settings(BaseSettings):
             raise ValueError("APP_LOG_RETENTION_DAYS must be positive")
         if not self.database_url.startswith(("sqlite", "postgresql")):
             raise ValueError("DATABASE_URL must be a sqlite:// or postgresql:// URL")
-        if self.mongo_url and not self.mongo_url.startswith(("mongodb://", "mongodb+srv://")):
+        if not self.mongo_url:
+            raise ValueError("MONGO_URL is required: uploaded files are stored in MongoDB")
+        if not self.mongo_url.startswith(("mongodb://", "mongodb+srv://")):
             raise ValueError("MONGO_URL must start with mongodb:// or mongodb+srv://")
         if self.environment == "production":
             problems = []

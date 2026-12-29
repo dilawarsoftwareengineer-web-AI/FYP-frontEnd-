@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -70,12 +69,12 @@ def _delete_files(keys: list[str]) -> int:
     n = 0
     for k in keys:
         try:
-            path = storage._path(k)  # validates key format
-            if path.exists():
+            if storage.exists(k):  # also validates the key format
                 storage.delete(k)
                 n += 1
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("could not delete stored file (%s)", exc.__class__.__name__)
+        except ValueError:
+            logger.warning("skipped a malformed storage key")
+        # An unavailable store raises: the deletion request stays pending and is retried.
     return n
 
 
@@ -161,9 +160,6 @@ def purge_old_audit_logs(db: Session) -> int:
 
 def sweep_orphan_files(db: Session, min_age_hours: int = 24) -> int:
     """Delete encrypted files that no DB row references (e.g. upload aborted mid-transaction)."""
-    root = Path(settings.storage_dir).resolve()
-    if not root.exists():
-        return 0
     referenced: set[str] = set()
     for key, ocr in db.execute(select(VerificationDocument.storage_key, VerificationDocument.ocr_text_ref)):
         referenced.add(key)
@@ -174,11 +170,10 @@ def sweep_orphan_files(db: Session, min_age_hours: int = 24) -> int:
         for (result,) in db.execute(select(job.result)):
             if result and result.get("storage_key"):
                 referenced.add(result["storage_key"])
-    cutoff = _now().timestamp() - min_age_hours * 3600
     n = 0
-    for f in root.glob("*.bin"):
-        if f.stem not in referenced and f.stat().st_mtime < cutoff:
-            f.unlink()
+    for key in storage.keys(uploaded_before=_now() - timedelta(hours=min_age_hours)):
+        if key not in referenced:
+            storage.delete(key)
             n += 1
     return n
 
