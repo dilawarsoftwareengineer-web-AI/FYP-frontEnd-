@@ -18,7 +18,7 @@ Documents describe `feature/storage-migration`: uploads in GridFS, financial rec
 | Scope document | approved text unchanged; status appendix added |
 | Test and performance evidence | done; run `20261229T201501Z`: backend 0 failed, one intermittent Chromium check |
 | Audit files | done (`07_Documentation_Audit/`) |
-| Commit / push | not done (not asked for) |
+| Commit / push | done, 2026-12-30: `7eb4650` on `feature/storage-migration` (also carries `78b00da`); not merged into `main` |
 
 Remaining, needs a person: confirm the elicitation claims and the approved scope version, fill the approval tables
 (see `07_Documentation_Audit/Documentation_Changes.md`). Open product defect: DB pool exhausted at 100 users.
