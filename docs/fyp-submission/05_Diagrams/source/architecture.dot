@@ -1,0 +1,54 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ compound=true; newrank=true; nodesep=0.2; ranksep=0.45;
+ subgraph cluster_p { label="Presentation layer: Next.js 16 / React 19 / TypeScript / Tailwind CSS (browser)"; style="rounded,filled"; fillcolor="#eef3fa"; color="#44607f";
+  p0 [label="Public website and\nauthentication", width=2.3, height=0.55];
+  p1 [label="Business portal", width=2.3, height=0.55];
+  p2 [label="Investor portal", width=2.3, height=0.55];
+  p3 [label="Administration portal", width=2.3, height=0.55];
+  p4 [label="Secure chat\n(encrypts in browser)", width=2.3, height=0.55];
+  p5 [label="Charts and\nAI assistant", width=2.3, height=0.55];
+  p0 -> p3 [style=invis];
+  p1 -> p4 [style=invis];
+  p2 -> p5 [style=invis];
+ }
+ subgraph cluster_s { label="Application layer: FastAPI (REST + WebSocket), JWT cookie, CSRF, role checks"; style="rounded,filled"; fillcolor="#eef5e8"; color="#44607f";
+  s0 [label="Authentication\n(M-1)", width=2.3, height=0.55];
+  s1 [label="Profiles\n(M-2, M-3)", width=2.3, height=0.55];
+  s2 [label="Verification and\nTrust Score (M-4)", width=2.3, height=0.55];
+  s3 [label="Recommendation and\nTier (M-5, M-6)", width=2.3, height=0.55];
+  s4 [label="Search (M-7)\nReviews (M-11)", width=2.3, height=0.55];
+  s5 [label="Chat (M-8)\nNotifications", width=2.3, height=0.55];
+  s6 [label="Analytics, prediction,\nassistant (M-9, M-10)", width=2.3, height=0.55];
+  s7 [label="Administration\n(M-12)", width=2.3, height=0.55];
+  s8 [label="Job worker\n(separate process)", width=2.3, height=0.55];
+  s0 -> s3 [style=invis];
+  s3 -> s6 [style=invis];
+  s1 -> s4 [style=invis];
+  s4 -> s7 [style=invis];
+  s2 -> s5 [style=invis];
+  s5 -> s8 [style=invis];
+ }
+ subgraph cluster_d { label="Data and AI layer"; style="rounded,filled"; fillcolor="#fdf0dd"; color="#44607f";
+  d0 [label="PostgreSQL 15\naccounts, profiles, scores,\nmessages, financial records", width=2.3, height=0.55];
+  d1 [label="MongoDB 7 GridFS\nencrypted uploaded files\nand OCR text", width=2.3, height=0.55];
+  d2 [label="MongoDB 7\naudit mirror and\napplication logs", width=2.3, height=0.55];
+  d3 [label="Tesseract OCR\n+ OpenCV", width=2.3, height=0.55];
+  d4 [label="scikit-learn models\n(v1, v2, v3)", width=2.3, height=0.55];
+  d5 [label="llama.cpp\nlanguage model", width=2.3, height=0.55];
+  d0 -> d3 [style=invis];
+  d1 -> d4 [style=invis];
+  d2 -> d5 [style=invis];
+ }
+ p3 -> s0 [style=invis];
+ s6 -> d0 [style=invis];
+ p4 -> s1 [style=invis];
+ s7 -> d1 [style=invis];
+ p5 -> s2 [style=invis];
+ s8 -> d2 [style=invis];
+ p4 -> s1 [ltail=cluster_p, lhead=cluster_s, label="  HTTPS and WSS through Nginx"];
+ s7 -> d1 [ltail=cluster_s, lhead=cluster_d, label="  SQL, Mongo driver, library calls"];
+
+}

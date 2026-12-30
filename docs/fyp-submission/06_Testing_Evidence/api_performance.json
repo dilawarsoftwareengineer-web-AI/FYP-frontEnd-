@@ -1,0 +1,155 @@
+{
+  "login_ms": {
+    "business": 719.2,
+    "investor": 622.8,
+    "admin": 563.8
+  },
+  "sequential_50": {
+    "GET /api/health": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 12.6,
+      "median_ms": 12.1,
+      "p95_ms": 18.4,
+      "max_ms": 24.1,
+      "requests_per_second": 79.1
+    },
+    "GET /api/businesses/me": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 40.5,
+      "median_ms": 26.9,
+      "p95_ms": 105.9,
+      "max_ms": 155.0,
+      "requests_per_second": 24.6
+    },
+    "GET /api/verification/status": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 50.2,
+      "median_ms": 43.7,
+      "p95_ms": 92.8,
+      "max_ms": 171.0,
+      "requests_per_second": 19.9
+    },
+    "GET /api/businesses/{id}/analytics": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 44.4,
+      "median_ms": 36.0,
+      "p95_ms": 77.7,
+      "max_ms": 155.1,
+      "requests_per_second": 22.5
+    },
+    "GET /api/businesses/{id}": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 16.3,
+      "median_ms": 14.7,
+      "p95_ms": 26.9,
+      "max_ms": 30.5,
+      "requests_per_second": 61.2
+    },
+    "GET /api/recommendations": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 32.8,
+      "median_ms": 31.2,
+      "p95_ms": 41.0,
+      "max_ms": 57.2,
+      "requests_per_second": 30.5
+    },
+    "GET /api/search": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 35.2,
+      "median_ms": 25.5,
+      "p95_ms": 95.4,
+      "max_ms": 103.8,
+      "requests_per_second": 28.4
+    },
+    "GET /api/notifications": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 16.8,
+      "median_ms": 15.7,
+      "p95_ms": 21.4,
+      "max_ms": 21.9,
+      "requests_per_second": 59.2
+    },
+    "GET /api/admin/verifications": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 35.3,
+      "median_ms": 33.3,
+      "p95_ms": 63.6,
+      "max_ms": 66.0,
+      "requests_per_second": 28.3
+    },
+    "GET /api/admin/analytics": {
+      "requests": 50,
+      "errors": 0,
+      "mean_ms": 47.0,
+      "median_ms": 37.4,
+      "p95_ms": 133.8,
+      "max_ms": 168.6,
+      "requests_per_second": 21.2
+    }
+  },
+  "concurrent": {
+    "GET /api/recommendations x10": {
+      "requests": 30,
+      "errors": 0,
+      "mean_ms": 280.5,
+      "median_ms": 233.0,
+      "p95_ms": 690.1,
+      "max_ms": 715.2,
+      "requests_per_second": 32.6
+    },
+    "GET /api/recommendations x50": {
+      "requests": 150,
+      "errors": 0,
+      "mean_ms": 1716.4,
+      "median_ms": 1633.8,
+      "p95_ms": 3362.5,
+      "max_ms": 4306.1,
+      "requests_per_second": 26.0
+    },
+    "GET /api/recommendations x100": {
+      "requests": 300,
+      "errors": 83,
+      "mean_ms": 18324.1,
+      "median_ms": 3444.3,
+      "p95_ms": 62656.7,
+      "max_ms": 67926.9,
+      "requests_per_second": 4.3
+    },
+    "GET /api/search x10": {
+      "requests": 30,
+      "errors": 0,
+      "mean_ms": 239.4,
+      "median_ms": 223.0,
+      "p95_ms": 345.6,
+      "max_ms": 544.3,
+      "requests_per_second": 38.9
+    },
+    "GET /api/search x50": {
+      "requests": 150,
+      "errors": 0,
+      "mean_ms": 1427.0,
+      "median_ms": 1405.3,
+      "p95_ms": 2168.5,
+      "max_ms": 3164.2,
+      "requests_per_second": 31.0
+    },
+    "GET /api/search x100": {
+      "requests": 300,
+      "errors": 89,
+      "mean_ms": 21788.3,
+      "median_ms": 32265.8,
+      "p95_ms": 60279.2,
+      "max_ms": 60323.9,
+      "requests_per_second": 4.3
+    }
+  }
+}

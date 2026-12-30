@@ -1,0 +1,39 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ rankdir=LR; nodesep=0.18; ranksep=1.3;
+ node [shape=ellipse, style=filled];
+ b [label="Business User", shape=box, fillcolor=white];
+ i [label="Investor", shape=box, fillcolor=white];
+ a [label="Administrator", shape=box, fillcolor=white];
+ subgraph cluster_s { label="Venture Bridge"; color="#1f4e79"; fontsize=13;
+  u1 [label="UC-1\nRegister and Log In"];
+  u2 [label="UC-2\nCreate / Manage\nBusiness Profile"];
+  u3 [label="UC-3\nSubmit Documents\nfor Verification"];
+  u4 [label="UC-4\nView AI\nRecommendations"];
+  u5 [label="UC-5\nSearch and Filter"];
+  u6 [label="UC-6\nChat with\nMatched Party"];
+  u7 [label="UC-7\nView Analytics and\nFundability Report"];
+  u8 [label="UC-8\nRate and Review\na Business"];
+  u9 [label="UC-9\nReview Verification\nand Moderate"];
+  u10 [label="UC-10\nAsk the\nAI Assistant"];
+ }
+ b -> u1 [arrowhead=none];
+ b -> u2 [arrowhead=none];
+ b -> u3 [arrowhead=none];
+ b -> u6 [arrowhead=none];
+ b -> u7 [arrowhead=none];
+ b -> u10 [arrowhead=none];
+ i -> u1 [arrowhead=none];
+ i -> u4 [arrowhead=none];
+ i -> u5 [arrowhead=none];
+ i -> u6 [arrowhead=none];
+ i -> u7 [arrowhead=none];
+ i -> u8 [arrowhead=none];
+ i -> u10 [arrowhead=none];
+ u1 -> a [arrowhead=none];
+ u9 -> a [arrowhead=none];
+ u10 -> a [arrowhead=none];
+
+}

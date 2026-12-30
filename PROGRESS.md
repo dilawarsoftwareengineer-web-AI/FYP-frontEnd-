@@ -3,6 +3,26 @@
 Older histories are kept: `docs/redesign/PROGRESS.md` (website redesign), `docs/IMPLEMENTATION_PROGRESS.md`,
 `docs/testing/`. This file tracks the storage migration (brief: "PostgreSQL and MongoDB migration", 29 December 2026).
 
+## Documentation task (FYP documents, started 29 December 2026)
+
+Session `770c800c` started it and was shut down during screenshot capture; continued on 30 December.
+Output folder: `docs/fyp-submission/`. Storage migration below is paused at commit `78b00da`.
+Documents describe `feature/storage-migration`: uploads in GridFS, financial records still in PostgreSQL.
+
+| Step | State |
+|---|---|
+| Originals backed up with checksums | done (`01_Original_Backup/`) |
+| Diagrams, screenshots | done (`05_Diagrams/`, `04_Screenshots/`) |
+| SRS/SDS edited in place, new Chapters 7 and 8, Appendix F | done, 161 pages, contents updated, contact sheets checked |
+| Final Technical Report | updated (103 pages); some diagrams and unchanged module text not re-checked |
+| Scope document | approved text unchanged; status appendix added |
+| Test and performance evidence | done; run `20261229T201501Z`: backend 0 failed, one intermittent Chromium check |
+| Audit files | done (`07_Documentation_Audit/`) |
+| Commit / push | not done (not asked for) |
+
+Remaining, needs a person: confirm the elicitation claims and the approved scope version, fill the approval tables
+(see `07_Documentation_Audit/Documentation_Changes.md`). Open product defect: DB pool exhausted at 100 users.
+
 ## NEXT SESSION — RESUME FROM HERE
 
 Branch `feature/storage-migration` (from `feature/website-redesign` at `20ae4fd`, which is pushed).

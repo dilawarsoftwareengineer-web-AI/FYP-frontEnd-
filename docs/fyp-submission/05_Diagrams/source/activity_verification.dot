@@ -1,0 +1,45 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ nodesep=0.35;
+ s [shape=circle, label="", width=0.2, fillcolor=black];
+ e [shape=doublecircle, label="", width=0.18, fillcolor=black];
+ u [label="Business user uploads\ndocuments"];
+ v [label="Valid type and size?", shape=diamond];
+ rej [label="Refuse the file and\nshow the reason"];
+ st [label="Encrypt and store\nin GridFS"];
+ ocr [label="Read text with OCR\n(Tesseract; EasyOCR if installed)"];
+ r [label="Readable and right\nkind of document?", shape=diamond];
+ ask [label="Mark unreadable or failed;\nask for a clearer copy"];
+ cmp [label="Extract fields; compare with profile\n(Levenshtein similarity)"];
+ rules [label="Rule checks: CNIC, registration,\nNTN, expiry, QR or barcode"];
+ score [label="Trust Score =\nround(100 x (0.45S + 0.35V + 0.20C))"];
+ fr [label="Any fraud indicator\nor open rule check?", shape=diamond];
+ hold [label="Badge = Pending\n(administrator review)", fillcolor="#fff2cc"];
+ th [label="Score >= 70 and all 3\nrequired documents readable?", shape=diamond];
+ ver [label="Badge = Verified", fillcolor="#dce9d0"];
+ pen [label="Badge = Pending", fillcolor="#fff2cc"];
+ rt [label="Store score history; re-tier;\nclear cached recommendations"];
+ s -> u;
+ u -> v;
+ v -> rej [label="  no"];
+ v -> st [label="  yes"];
+ st -> ocr;
+ ocr -> r;
+ r -> ask [label="  no"];
+ r -> cmp [label="  yes"];
+ cmp -> rules;
+ rules -> score;
+ ask -> score [label="  counts as 0"];
+ score -> fr;
+ fr -> hold [label="  yes"];
+ fr -> th [label="  no"];
+ th -> ver [label="  yes"];
+ th -> pen [label="  no"];
+ hold -> rt;
+ ver -> rt;
+ pen -> rt;
+ rt -> e;
+
+}

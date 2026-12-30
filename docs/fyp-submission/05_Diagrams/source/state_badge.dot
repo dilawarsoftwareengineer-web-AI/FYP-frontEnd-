@@ -1,0 +1,18 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ rankdir=TB; nodesep=0.9;
+ s [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+ n [label="Not Verified", fillcolor="#f4cccc"];
+ p [label="Pending", fillcolor="#fff2cc"];
+ v [label="Verified", fillcolor="#dce9d0"];
+ s -> n [label="  business registers"];
+ n -> p [label="  documents processed: below 70,\nfewer than 3 readable,\nor flagged"];
+ n -> v [label="  score >= 70, 3 readable,\nno flag"];
+ p -> v [label="  re-upload passes, or\nadministrator approves"];
+ v -> p [label="  new flag, or documents\nor identity fields change"];
+ p -> n [label="  administrator rejects, or\nall documents removed"];
+ v -> n [label="  administrator revokes"];
+
+}

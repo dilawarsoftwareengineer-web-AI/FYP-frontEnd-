@@ -1,0 +1,47 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ layout=dot; rankdir=TB; nodesep=0.25; ranksep=0.8;
+ B [label="Business User", shape=box];
+ I [label="Investor", shape=box];
+ A [label="Administrator", shape=box];
+ p1 [label="1.0 Manage\nAccounts", shape=ellipse, style=filled];
+ p2 [label="2.0 Manage\nProfiles", shape=ellipse, style=filled];
+ p3 [label="3.0 Verify\nDocuments", shape=ellipse, style=filled];
+ p4 [label="4.0 Match, Rank\nand Search", shape=ellipse, style=filled];
+ p5 [label="5.0 Predict and\nVisualise", shape=ellipse, style=filled];
+ p6 [label="6.0 Secure\nChat", shape=ellipse, style=filled];
+ p7 [label="7.0 Rate, Review\nand Administer", shape=ellipse, style=filled];
+ p8 [label="8.0 AI\nAssistant", shape=ellipse, style=filled];
+ d1 [label="D1 Users", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ d2 [label="D2 Profiles and\nfinancials", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ d3 [label="D3 Encrypted files\n(GridFS)", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ d4 [label="D4 Scores, tiers and\nrecommendations", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ d5 [label="D5 Messages\n(ciphertext)", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ d6 [label="D6 Reviews and\naudit records", shape=cds, style=filled, fillcolor="#f8dcb0"];
+ B -> p1 [label="  credentials"];
+ I -> p1;
+ p1 -> d1;
+ B -> p2 [label="  profile, figures"];
+ I -> p2 [label="  preferences"];
+ p2 -> d2;
+ B -> p3 [label="  documents"];
+ p3 -> d3;
+ d2 -> p3;
+ p3 -> d4 [label="  score, badge"];
+ d2 -> p4;
+ d4 -> p4;
+ p4 -> I [label="  ranked list"];
+ d2 -> p5;
+ p5 -> B [label="  analytics"];
+ B -> p6 [label="  message"];
+ p6 -> d5;
+ p6 -> I;
+ I -> p7 [label="  rating"];
+ A -> p7 [label="  decisions"];
+ p7 -> d6;
+ B -> p8 [label="  question"];
+ d2 -> p8 [label="  own records"];
+
+}

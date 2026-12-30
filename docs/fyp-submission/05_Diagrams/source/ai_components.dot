@@ -1,0 +1,37 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ rankdir=LR; nodesep=0.2;
+ i0 [label="Document images", fillcolor="#dbe5f1"];
+ m0 [label="OpenCV cleaning +\nTesseract OCR +\nrules", fillcolor="#dce9d0"];
+ o0 [label="Fields and checks\nfor the Trust Score", fillcolor="#f8dcb0"];
+ i0 -> m0;
+ m0 -> o0;
+ i1 [label="Investor text and\nbusiness text", fillcolor="#dbe5f1"];
+ m1 [label="TF-IDF + cosine\nsimilarity + stage\nand amount fit", fillcolor="#dce9d0"];
+ o1 [label="Match score", fillcolor="#f8dcb0"];
+ i1 -> m1;
+ m1 -> o1;
+ i2 [label="Growth, margin, age,\nTrust Score, rating,\nticket fit", fillcolor="#dbe5f1"];
+ m2 [label="v1 logistic regression\n(synthetic training data)", fillcolor="#dce9d0"];
+ o2 [label="Funding probability\nand risk category", fillcolor="#f8dcb0"];
+ i2 -> m2;
+ m2 -> o2;
+ i3 [label="Revenue, margin, age,\nfunding sought", fillcolor="#dbe5f1"];
+ m3 [label="v2 gradient boosting\n(US SEC filings)\nexperimental", fillcolor="#dce9d0"];
+ o3 [label="Second opinion,\nnever merged", fillcolor="#f8dcb0"];
+ i3 -> m3;
+ m3 -> o3;
+ i4 [label="Financial ratios", fillcolor="#dbe5f1"];
+ m4 [label="v3 local outlier factor\n(PSX companies)\nexperimental", fillcolor="#dce9d0"];
+ o4 [label="'Unusual figures' note", fillcolor="#f8dcb0"];
+ i4 -> m4;
+ m4 -> o4;
+ i5 [label="Question and the\nuser's own records", fillcolor="#dbe5f1"];
+ m5 [label="Local language model\nwith fixed platform facts", fillcolor="#dce9d0"];
+ o5 [label="Assistant answer", fillcolor="#f8dcb0"];
+ i5 -> m5;
+ m5 -> o5;
+
+}

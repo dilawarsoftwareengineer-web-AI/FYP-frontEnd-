@@ -1,0 +1,15 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ rankdir=LR; nodesep=0.25;
+ api [label="FastAPI services\nand job worker", fillcolor="#dce9d0"];
+ pg [label="PostgreSQL 15 (system of record)\n53 tables: accounts, profiles, financial records,\nverification results, scores, predictions,\nmessages, reviews, audit log", fillcolor="#f8dcb0", shape=cylinder];
+ fs [label="MongoDB GridFS bucket 'vault'\nuploaded documents and OCR text,\nAES-256-GCM encrypted", fillcolor="#f8dcb0", shape=cylinder];
+ lg [label="MongoDB collections\naudit-log mirror, application logs,\nanalytics events", fillcolor="#f8dcb0", shape=cylinder];
+ api -> pg [label="  SQLAlchemy"];
+ api -> fs [label="  encrypt / decrypt"];
+ api -> lg [label="  append"];
+ pg -> fs [style=dashed, arrowhead=none, label="  storage_key"];
+
+}

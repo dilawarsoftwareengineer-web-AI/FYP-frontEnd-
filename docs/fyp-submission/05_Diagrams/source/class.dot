@@ -1,0 +1,36 @@
+digraph G {
+ graph [fontname="Helvetica", fontsize=12, bgcolor=white, pad=0.2];
+ node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", fillcolor="#dbe5f1", color="#44607f"];
+ edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ rankdir=TB; nodesep=0.3; ranksep=0.6;
+ User [shape=record, style=filled, fontsize=10, label="{User|id\lemail\lpassword_hash\lrole\lis_active\ltoken_version\l}"];
+ BusinessProfile [shape=record, style=filled, fontsize=10, label="{BusinessProfile|name, owner_name, owner_cnic (encrypted)\lsector, business_type, year\lfunding_sought, trust_score\lbadge, tier, tier_score\l}"];
+ InvestorProfile [shape=record, style=filled, fontsize=10, label="{InvestorProfile|display_name, stages\lticket_min, ticket_max\linterest_text\l}"];
+ FinancialRecord [shape=record, style=filled, fontsize=10, label="{FinancialRecord|year, revenue, profit_margin\lgrowth_rate, cash_balance\lmonthly_expenses\l}"];
+ VerificationDocument [shape=record, style=filled, fontsize=10, label="{VerificationDocument|doc_type, sha256\lstorage_key, status\l}"];
+ VerificationResult [shape=record, style=filled, fontsize=10, label="{VerificationResult|similarity, rules_passed\lfindings\l}"];
+ TrustScoreRecord [shape=record, style=filled, fontsize=10, label="{TrustScoreRecord|score, badge, source\l}"];
+ TrustEngine [shape=record, style=filled, fontsize=10, label="{TrustEngine|weights 0.45, 0.35, 0.20\l|extract_fields()\lcompare_document()\ltrust_score()\lfraud_indicators()\l}"];
+ RecommendationScorer [shape=record, style=filled, fontsize=10, label="{RecommendationScorer|weights 0.5, 0.3, 0.2\l|rank()\l}"];
+ TierRanker [shape=record, style=filled, fontsize=10, label="{TierRanker|TierConfig\l|assign_tier()\lrecompute_tier()\l}"];
+ FundingPredictor [shape=record, style=filled, fontsize=10, label="{FundingPredictor|model version\l|predict_proba()\lexplain()\l}"];
+ Conversation [shape=record, style=filled, fontsize=10, label="{Conversation|participants\l}"];
+ Message [shape=record, style=filled, fontsize=10, label="{Message|ciphertext, sent_at\l}"];
+ Review [shape=record, style=filled, fontsize=10, label="{Review|stars, text, status\l}"];
+ User -> BusinessProfile [arrowhead=none, label="  0..1"];
+ User -> InvestorProfile [arrowhead=none, label="  0..1"];
+ BusinessProfile -> FinancialRecord [arrowhead=none, label="  0..*"];
+ BusinessProfile -> VerificationDocument [arrowhead=none, label="  0..*"];
+ VerificationDocument -> VerificationResult [arrowhead=none, label="  0..*"];
+ BusinessProfile -> TrustScoreRecord [arrowhead=none, label="  0..*"];
+ BusinessProfile -> Review [arrowhead=none, label="  0..*"];
+ InvestorProfile -> Conversation [arrowhead=none, label="  0..*"];
+ BusinessProfile -> Conversation [arrowhead=none, label="  0..*"];
+ Conversation -> Message [arrowhead=none, label="  0..*"];
+ TrustEngine -> VerificationResult [style=dashed];
+ TrustEngine -> TrustScoreRecord [style=dashed];
+ RecommendationScorer -> InvestorProfile [style=dashed];
+ TierRanker -> BusinessProfile [style=dashed];
+ FundingPredictor -> BusinessProfile [style=dashed];
+
+}

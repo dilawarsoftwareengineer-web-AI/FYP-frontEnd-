@@ -1,0 +1,3 @@
+Chromium, e2e/specs/12-investor-journey.spec.ts 'search, sort and scroll survive opening a business and going back'
+Full run 20261229T201501Z: failed once (scroll position off by 374 px, limit 80).
+Repeat run rerun-scroll-030618 with --repeat-each=5: 5 passed.
